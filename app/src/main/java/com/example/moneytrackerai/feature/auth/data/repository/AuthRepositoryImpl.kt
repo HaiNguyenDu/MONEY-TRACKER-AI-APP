@@ -84,7 +84,7 @@ class AuthRepositoryImpl @Inject constructor(
     private suspend fun saveAuthSession(authSession: AuthSession): AppResult<AuthSession> {
         if (authSession.accessToken.isNullOrBlank()) {
             return AppResult.Error(
-                AppError.Validation("Authentication response did not include an access token."),
+                AppError.Unknown(),
             )
         }
 

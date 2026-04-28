@@ -24,7 +24,6 @@ class ErrorMapperTest {
 
         assertTrue(error is AppError.Unauthorized)
         assertEquals("Invalid email or password", (error as AppError.Unauthorized).message)
-        assertEquals("Invalid email or password", error.toUserMessage())
     }
 
     @Test
@@ -42,8 +41,8 @@ class ErrorMapperTest {
 
         assertTrue(error is AppError.Validation)
         assertEquals(
-            "email must be an email\npassword should not be empty",
-            error.toUserMessage(),
+            listOf("email must be an email", "password should not be empty"),
+            (error as AppError.Validation).details,
         )
     }
 
@@ -56,7 +55,7 @@ class ErrorMapperTest {
         )
 
         assertTrue(error is AppError.Server)
-        assertEquals("Internal Server Error", error.toUserMessage())
+        assertEquals("Internal Server Error", (error as AppError.Server).message)
     }
 
     @Test
@@ -64,10 +63,6 @@ class ErrorMapperTest {
         val error = ErrorMapper.fromThrowable(IOException("offline"))
 
         assertEquals(AppError.Network, error)
-        assertEquals(
-            "Unable to connect. Please check your internet or server address.",
-            error.toUserMessage(),
-        )
     }
 
     @Test
@@ -75,6 +70,5 @@ class ErrorMapperTest {
         val error = ErrorMapper.fromThrowable(SocketTimeoutException("timeout"))
 
         assertEquals(AppError.Timeout, error)
-        assertEquals("The request timed out. Please try again.", error.toUserMessage())
     }
 }

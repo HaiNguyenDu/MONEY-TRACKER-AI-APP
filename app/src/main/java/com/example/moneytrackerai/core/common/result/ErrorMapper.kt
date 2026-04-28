@@ -9,7 +9,7 @@ import retrofit2.HttpException
 object ErrorMapper {
 
     fun fromEmptyBody(): AppError {
-        return AppError.Unknown("Empty response body")
+        return AppError.Unknown()
     }
 
     fun fromThrowable(throwable: Throwable): AppError {
@@ -40,7 +40,7 @@ object ErrorMapper {
 
         return when (code) {
             400, 409, 422 -> AppError.Validation(
-                message = message ?: "Please check the entered information.",
+                message = message,
                 details = details,
             )
             401 -> AppError.Unauthorized(

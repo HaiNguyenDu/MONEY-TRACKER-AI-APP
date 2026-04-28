@@ -3,8 +3,8 @@ package com.example.moneytrackerai.feature.auth.presentation.signup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
-import com.example.moneytrackerai.core.common.result.toUserMessage
 import com.example.moneytrackerai.feature.auth.domain.usecase.RegisterUseCase
+import com.example.moneytrackerai.shared.component.UiMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
@@ -71,7 +71,7 @@ class SignUpViewModel @Inject constructor(
             }
 
             SignUpUiEvent.SubmitClicked -> submit()
-            SignUpUiEvent.GoogleAuthClicked -> sendMessage("Google sign up will be connected later.")
+            SignUpUiEvent.GoogleAuthClicked -> sendMessage(UiMessage.AuthGoogleSignUpLater)
             SignUpUiEvent.SignInClicked -> sendEffect(SignUpUiEffect.NavigateToSignIn)
         }
     }
@@ -79,12 +79,12 @@ class SignUpViewModel @Inject constructor(
     private fun submit() {
         val state = _uiState.value
         if (state.isLoading) return
-        val fullNameError = if (state.fullName.isBlank()) "Full name is required." else null
-        val emailError = if (state.email.isBlank()) "Email is required." else null
-        val passwordError = if (state.password.isBlank()) "Password is required." else null
+        val fullNameError = if (state.fullName.isBlank()) UiMessage.AuthFullNameRequired else null
+        val emailError = if (state.email.isBlank()) UiMessage.AuthEmailRequired else null
+        val passwordError = if (state.password.isBlank()) UiMessage.AuthPasswordRequired else null
         val confirmPasswordError = when {
             state.confirmPassword.isBlank() -> null
-            state.confirmPassword != state.password -> "Passwords do not match."
+            state.confirmPassword != state.password -> UiMessage.AuthPasswordsDoNotMatch
             else -> null
         }
 
@@ -120,7 +120,7 @@ class SignUpViewModel @Inject constructor(
                 is AppResult.Success -> _effect.send(SignUpUiEffect.NavigateHome)
                 is AppResult.Error -> {
                     _uiState.update {
-                        it.copy(generalError = result.error.toUserMessage())
+                        it.copy(generalError = result.error)
                     }
                 }
             }
@@ -129,7 +129,7 @@ class SignUpViewModel @Inject constructor(
         }
     }
 
-    private fun sendMessage(message: String) {
+    private fun sendMessage(message: UiMessage) {
         sendEffect(SignUpUiEffect.ShowMessage(message))
     }
 

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.MoneyTrackerTypography
@@ -49,7 +50,7 @@ fun GoogleAuthButton(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_google),
-                contentDescription = "Google logo",
+                contentDescription = stringResource(R.string.cd_google_logo),
                 modifier = Modifier.size(24.dp),
             )
             Text(

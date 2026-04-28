@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +37,8 @@ import com.example.moneytrackerai.feature.auth.presentation.component.GoogleAuth
 import com.example.moneytrackerai.shared.component.BackgroundType
 import com.example.moneytrackerai.shared.component.InlineErrorBanner
 import com.example.moneytrackerai.shared.component.ScreenBackground
+import com.example.moneytrackerai.shared.component.localizedMessage
+import com.example.moneytrackerai.shared.component.localizedString
 
 @Composable
 fun SignUpScreen(
@@ -55,13 +58,13 @@ fun SignUpScreen(
             AuthHeader()
             Spacer(modifier = Modifier.height(MtSpacing.xl))
             Text(
-                text = "Create Account",
+                text = stringResource(R.string.auth_sign_up_title),
                 color = MtColors.TextPrimary,
                 style = MoneyTrackerTypography.displayMedium,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = "Start tracking smarter with AI",
+                text = stringResource(R.string.auth_sign_up_subtitle),
                 modifier = Modifier.padding(top = MtSpacing.sm),
                 color = MtColors.TextSecondary,
                 style = MoneyTrackerTypography.bodyLarge,
@@ -75,12 +78,12 @@ fun SignUpScreen(
                     .widthIn(max = AuthContentMaxWidth),
                 verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
             ) {
-                AuthFieldLabel(text = "Full Name")
+                AuthFieldLabel(text = stringResource(R.string.auth_full_name_label))
                 MtTextField(
                     value = uiState.fullName,
                     onValueChange = { onEvent(SignUpUiEvent.FullNameChanged(it)) },
-                    placeholder = "e.g. Sarah Jenkins",
-                    supportingText = uiState.fullNameError,
+                    placeholder = stringResource(R.string.auth_full_name_placeholder),
+                    supportingText = uiState.fullNameError?.localizedString(),
                     isError = uiState.fullNameError != null,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     leadingIcon = {
@@ -93,12 +96,12 @@ fun SignUpScreen(
                 )
 
                 Spacer(modifier = Modifier.height(MtSpacing.sm))
-                AuthFieldLabel(text = "Email Address")
+                AuthFieldLabel(text = stringResource(R.string.auth_email_label))
                 MtTextField(
                     value = uiState.email,
                     onValueChange = { onEvent(SignUpUiEvent.EmailChanged(it)) },
-                    placeholder = "Enter your email",
-                    supportingText = uiState.emailError,
+                    placeholder = stringResource(R.string.auth_email_enter_placeholder),
+                    supportingText = uiState.emailError?.localizedString(),
                     isError = uiState.emailError != null,
                     keyboardType = KeyboardType.Email,
                     keyboardOptions = KeyboardOptions(
@@ -115,26 +118,26 @@ fun SignUpScreen(
                 )
 
                 Spacer(modifier = Modifier.height(MtSpacing.sm))
-                AuthFieldLabel(text = "Password")
+                AuthFieldLabel(text = stringResource(R.string.auth_password_label))
                 AuthPasswordTextField(
                     value = uiState.password,
                     onValueChange = { onEvent(SignUpUiEvent.PasswordChanged(it)) },
-                    placeholder = "Create a password",
+                    placeholder = stringResource(R.string.auth_create_password_placeholder),
                     isPasswordVisible = uiState.isPasswordVisible,
                     onTogglePasswordVisibility = {
                         onEvent(SignUpUiEvent.TogglePasswordVisibility)
                     },
-                    errorText = uiState.passwordError,
+                    errorText = uiState.passwordError?.localizedString(),
                     imeAction = ImeAction.Done,
                 )
 
                 InlineErrorBanner(
-                    message = uiState.generalError,
+                    message = uiState.generalError?.localizedMessage(),
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 MtPrimaryButton(
-                    text = "Sign Up",
+                    text = stringResource(R.string.auth_sign_up_button),
                     onClick = { onEvent(SignUpUiEvent.SubmitClicked) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !uiState.isLoading,
@@ -143,14 +146,14 @@ fun SignUpScreen(
             }
 
             AuthDivider(
-                text = "OR SIGN UP WITH",
+                text = stringResource(R.string.auth_or_sign_up_with),
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = AuthContentMaxWidth)
                     .padding(top = 52.dp),
             )
             GoogleAuthButton(
-                text = "Sign up with Google",
+                text = stringResource(R.string.auth_sign_up_with_google),
                 onClick = { onEvent(SignUpUiEvent.GoogleAuthClicked) },
                 modifier = Modifier
                     .widthIn(max = AuthContentMaxWidth)
@@ -158,8 +161,8 @@ fun SignUpScreen(
                 enabled = !uiState.isLoading,
             )
             AuthBottomSwitchText(
-                prompt = "Already have an account?",
-                actionText = "Sign In",
+                prompt = stringResource(R.string.auth_already_have_account),
+                actionText = stringResource(R.string.auth_sign_in_button),
                 onActionClick = { onEvent(SignUpUiEvent.SignInClicked) },
                 modifier = Modifier.padding(top = MtSpacing.xs),
             )

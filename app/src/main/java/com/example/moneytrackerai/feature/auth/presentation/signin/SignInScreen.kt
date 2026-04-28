@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,6 +39,8 @@ import com.example.moneytrackerai.feature.auth.presentation.component.GoogleAuth
 import com.example.moneytrackerai.shared.component.BackgroundType
 import com.example.moneytrackerai.shared.component.InlineErrorBanner
 import com.example.moneytrackerai.shared.component.ScreenBackground
+import com.example.moneytrackerai.shared.component.localizedMessage
+import com.example.moneytrackerai.shared.component.localizedString
 
 @Composable
 fun SignInScreen(
@@ -57,13 +60,13 @@ fun SignInScreen(
             AuthHeader()
             Spacer(modifier = Modifier.height(MtSpacing.xl))
             Text(
-                text = "Welcome Back",
+                text = stringResource(R.string.auth_sign_in_title),
                 color = MtColors.TextPrimary,
                 style = MoneyTrackerTypography.displayMedium,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = "Sign in to Money Tracker AI",
+                text = stringResource(R.string.auth_sign_in_subtitle),
                 modifier = Modifier.padding(top = MtSpacing.xs),
                 color = MtColors.TextSecondary,
                 style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Medium),
@@ -77,12 +80,12 @@ fun SignInScreen(
                     .widthIn(max = AuthContentMaxWidth),
                 verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
             ) {
-                AuthFieldLabel(text = "Email Address")
+                AuthFieldLabel(text = stringResource(R.string.auth_email_label))
                 MtTextField(
                     value = uiState.email,
                     onValueChange = { onEvent(SignInUiEvent.EmailChanged(it)) },
-                    placeholder = "sarah.jenkins@example.com",
-                    supportingText = uiState.emailError,
+                    placeholder = stringResource(R.string.auth_email_placeholder),
+                    supportingText = uiState.emailError?.localizedString(),
                     isError = uiState.emailError != null,
                     keyboardType = KeyboardType.Email,
                     keyboardOptions = KeyboardOptions(
@@ -99,16 +102,16 @@ fun SignInScreen(
                 )
 
                 Spacer(modifier = Modifier.height(MtSpacing.sm))
-                AuthFieldLabel(text = "Password")
+                AuthFieldLabel(text = stringResource(R.string.auth_password_label))
                 AuthPasswordTextField(
                     value = uiState.password,
                     onValueChange = { onEvent(SignInUiEvent.PasswordChanged(it)) },
-                    placeholder = "Password",
+                    placeholder = stringResource(R.string.auth_password_placeholder),
                     isPasswordVisible = uiState.isPasswordVisible,
                     onTogglePasswordVisibility = {
                         onEvent(SignInUiEvent.TogglePasswordVisibility)
                     },
-                    errorText = uiState.passwordError,
+                    errorText = uiState.passwordError?.localizedString(),
                 )
 
                 TextButton(
@@ -116,19 +119,19 @@ fun SignInScreen(
                     modifier = Modifier.align(Alignment.End),
                 ) {
                     Text(
-                        text = "Forgot Password?",
+                        text = stringResource(R.string.auth_forgot_password),
                         color = MtColors.SecondaryAccent,
                         style = MoneyTrackerTypography.bodySmall.copy(fontWeight = FontWeight.Bold),
                     )
                 }
 
                 InlineErrorBanner(
-                    message = uiState.generalError,
+                    message = uiState.generalError?.localizedMessage(),
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 MtPrimaryButton(
-                    text = "Sign In",
+                    text = stringResource(R.string.auth_sign_in_button),
                     onClick = { onEvent(SignInUiEvent.SubmitClicked) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !uiState.isLoading,
@@ -137,14 +140,14 @@ fun SignInScreen(
             }
 
             AuthDivider(
-                text = "OR CONTINUE WITH",
+                text = stringResource(R.string.auth_or_continue_with),
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = AuthContentMaxWidth)
                     .padding(top = 52.dp),
             )
             GoogleAuthButton(
-                text = "Continue with Google",
+                text = stringResource(R.string.auth_continue_with_google),
                 onClick = { onEvent(SignInUiEvent.GoogleAuthClicked) },
                 modifier = Modifier
                     .widthIn(max = AuthContentMaxWidth)
@@ -152,8 +155,8 @@ fun SignInScreen(
                 enabled = !uiState.isLoading,
             )
             AuthBottomSwitchText(
-                prompt = "Don't have an account?",
-                actionText = "Sign Up",
+                prompt = stringResource(R.string.auth_dont_have_account),
+                actionText = stringResource(R.string.auth_sign_up_button),
                 onActionClick = { onEvent(SignInUiEvent.SignUpClicked) },
                 modifier = Modifier.padding(top = MtSpacing.xs),
             )

@@ -1,5 +1,8 @@
 package com.example.moneytrackerai.feature.auth.presentation.signup
 
+import com.example.moneytrackerai.core.common.result.AppError
+import com.example.moneytrackerai.shared.component.UiMessage
+
 data class SignUpUiState(
     val fullName: String = "",
     val email: String = "",
@@ -8,9 +11,9 @@ data class SignUpUiState(
     val isPasswordVisible: Boolean = false,
     val isConfirmPasswordVisible: Boolean = false,
     val isLoading: Boolean = false,
-    val fullNameError: String? = null,
-    val emailError: String? = null,
-    val passwordError: String? = null,
-    val confirmPasswordError: String? = null,
-    val generalError: String? = null,
+    val fullNameError: UiMessage? = null,
+    val emailError: UiMessage? = null,
+    val passwordError: UiMessage? = null,
+    val confirmPasswordError: UiMessage? = null,
+    val generalError: AppError? = null,
 )

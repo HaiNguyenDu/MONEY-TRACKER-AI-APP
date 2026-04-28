@@ -9,11 +9,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.moneytrackerai.R
 import com.example.moneytrackerai.feature.auth.presentation.signin.SignInRoute
 import com.example.moneytrackerai.feature.auth.presentation.signup.SignUpRoute
 import com.example.moneytrackerai.feature.splash.presentation.SplashRoute
@@ -109,11 +111,11 @@ private fun HomePlaceholder() {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "Home",
+            text = stringResource(R.string.home_title),
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            text = "Dashboard skeleton",
+            text = stringResource(R.string.dashboard_skeleton),
             style = MaterialTheme.typography.bodyMedium,
         )
     }

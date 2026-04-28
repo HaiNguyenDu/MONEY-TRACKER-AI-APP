@@ -3,7 +3,6 @@ package com.example.moneytrackerai.feature.auth.presentation.login
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
-import com.example.moneytrackerai.core.common.result.toUserMessage
 import com.example.moneytrackerai.feature.auth.domain.usecase.LoginUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -29,13 +28,13 @@ class LoginViewModel @Inject constructor(
         when (event) {
             is LoginUiEvent.EmailChanged -> {
                 _uiState.update { state ->
-                    state.copy(email = event.value, errorMessage = null)
+                    state.copy(email = event.value, error = null)
                 }
             }
 
             is LoginUiEvent.PasswordChanged -> {
                 _uiState.update { state ->
-                    state.copy(password = event.value, errorMessage = null)
+                    state.copy(password = event.value, error = null)
                 }
             }
 
@@ -46,13 +45,13 @@ class LoginViewModel @Inject constructor(
     private fun submit() {
         val state = _uiState.value
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update { it.copy(isLoading = true, error = null) }
 
             when (val result = loginUseCase(state.email, state.password)) {
                 is AppResult.Success -> _effect.send(LoginUiEffect.NavigateHome)
                 is AppResult.Error -> {
                     _uiState.update {
-                        it.copy(errorMessage = result.error.toUserMessage())
+                        it.copy(error = result.error)
                     }
                 }
             }

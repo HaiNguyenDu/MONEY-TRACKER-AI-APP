@@ -10,13 +10,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.component.AppButton
 import com.example.moneytrackerai.core.designsystem.component.AppErrorView
 import com.example.moneytrackerai.core.designsystem.component.AppLoading
 import com.example.moneytrackerai.core.designsystem.component.AppTextField
+import com.example.moneytrackerai.shared.component.localizedMessage
 
 @Composable
 fun LoginScreen(
@@ -33,41 +36,41 @@ fun LoginScreen(
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
-                text = "Sign in",
+                text = stringResource(R.string.auth_sign_in_button),
                 style = MaterialTheme.typography.headlineMedium,
             )
             Text(
-                text = "Money Tracker Ai",
+                text = stringResource(R.string.app_name),
                 modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
                 style = MaterialTheme.typography.bodyLarge,
             )
             AppTextField(
                 value = uiState.email,
                 onValueChange = { onEvent(LoginUiEvent.EmailChanged(it)) },
-                label = "Email",
+                label = stringResource(R.string.auth_email_label),
                 modifier = Modifier.fillMaxWidth(),
                 keyboardType = KeyboardType.Email,
-                isError = uiState.errorMessage != null,
+                isError = uiState.error != null,
             )
             AppTextField(
                 value = uiState.password,
                 onValueChange = { onEvent(LoginUiEvent.PasswordChanged(it)) },
-                label = "Password",
+                label = stringResource(R.string.auth_password_label),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp),
                 keyboardType = KeyboardType.Password,
                 visualTransformation = PasswordVisualTransformation(),
-                isError = uiState.errorMessage != null,
+                isError = uiState.error != null,
             )
-            if (uiState.errorMessage != null) {
+            if (uiState.error != null) {
                 AppErrorView(
-                    message = uiState.errorMessage,
+                    message = uiState.error.localizedMessage(),
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
             AppButton(
-                text = "Sign in",
+                text = stringResource(R.string.auth_sign_in_button),
                 onClick = { onEvent(LoginUiEvent.SubmitClicked) },
                 modifier = Modifier
                     .fillMaxWidth()

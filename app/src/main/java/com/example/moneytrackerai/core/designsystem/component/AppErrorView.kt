@@ -2,6 +2,8 @@ package com.example.moneytrackerai.core.designsystem.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.example.moneytrackerai.R
 
 @Composable
 fun AppErrorView(
@@ -10,7 +12,7 @@ fun AppErrorView(
     onRetry: (() -> Unit)? = null,
 ) {
     MtErrorState(
-        title = "Something went wrong",
+        title = stringResource(R.string.error_unknown_title),
         description = message,
         modifier = modifier,
         onActionClick = onRetry,

@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.MtSpacing
@@ -27,7 +28,7 @@ fun AuthHeader(
     ) {
         Image(
             painter = painterResource(id = logoResId),
-            contentDescription = "Coiny AI mascot",
+            contentDescription = stringResource(R.string.cd_coiny_ai_logo),
             modifier = Modifier
                 .size(104.dp)
                 .padding(MtSpacing.xs),

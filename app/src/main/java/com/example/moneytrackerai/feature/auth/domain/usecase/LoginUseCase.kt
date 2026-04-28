@@ -16,7 +16,7 @@ class LoginUseCase @Inject constructor(
     ): AppResult<AuthSession> {
         if (identifier.isBlank() || password.isBlank()) {
             return AppResult.Error(
-                AppError.Validation("Identifier and password are required."),
+                AppError.Validation(),
             )
         }
 

@@ -18,13 +18,13 @@ class RegisterUseCase @Inject constructor(
     ): AppResult<AuthSession> {
         if (fullName.isBlank() || email.isBlank() || password.isBlank()) {
             return AppResult.Error(
-                AppError.Validation("Full name, email, and password are required."),
+                AppError.Validation(),
             )
         }
 
         if (confirmPassword != null && confirmPassword != password) {
             return AppResult.Error(
-                AppError.Validation("Passwords do not match."),
+                AppError.Validation(),
             )
         }
 

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -64,7 +65,7 @@ fun SplashScreen(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.img_mascot_scan_bill),
-                contentDescription = "AI bill scanning mascot",
+                contentDescription = stringResource(R.string.cd_ai_bill_scanning_mascot),
                 modifier = Modifier.size(SplashMascotSize),
                 contentScale = ContentScale.Fit,
             )
@@ -72,7 +73,7 @@ fun SplashScreen(
             Spacer(modifier = Modifier.height(MtSpacing.xxl))
 
             Text(
-                text = "Money Tracker Ai",
+                text = stringResource(R.string.app_name),
                 modifier = Modifier.fillMaxWidth(),
                 style = MtTypography.displayLarge.copy(color = MtColors.TextPrimary),
                 textAlign = TextAlign.Center,
@@ -81,7 +82,7 @@ fun SplashScreen(
             Spacer(modifier = Modifier.height(MtSpacing.sm))
 
             Text(
-                text = "Coiny AI: Track smarter. Spend better.",
+                text = stringResource(R.string.splash_tagline),
                 modifier = Modifier.fillMaxWidth(),
                 style = MtTypography.bodyMedium.copy(
                     color = MtColors.TextSecondary,
@@ -96,7 +97,7 @@ fun SplashScreen(
         }
 
         Text(
-            text = "v$versionName",
+            text = stringResource(R.string.version_format, versionName),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
@@ -113,6 +114,7 @@ fun SplashScreen(
 private fun SplashLoadingAnimation(
     modifier: Modifier = Modifier,
 ) {
+    val loadingDescription = stringResource(R.string.common_loading)
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.anim_loading_splash))
     val progress by animateLottieCompositionAsState(
         composition = composition,
@@ -124,7 +126,7 @@ private fun SplashLoadingAnimation(
         progress = { progress },
         modifier = modifier
             .size(SplashLoadingSize)
-            .semantics { contentDescription = "Loading" },
+            .semantics { contentDescription = loadingDescription },
     )
 }
 

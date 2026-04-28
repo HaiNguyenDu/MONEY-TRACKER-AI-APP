@@ -11,6 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.MtColors
 import com.example.moneytrackerai.core.designsystem.MtGradient
 import com.example.moneytrackerai.core.designsystem.MtSpacing
@@ -22,9 +24,12 @@ fun MtWalletCard(
     balance: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    balanceLabel: String? = null,
     leadingIcon: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
+    val resolvedBalanceLabel = balanceLabel ?: stringResource(R.string.wallet_available_balance)
+
     MtGradientCard(
         modifier = modifier.fillMaxWidth(),
         brush = MtGradient.wallet,
@@ -65,7 +70,7 @@ fun MtWalletCard(
                 )
                 Spacer(modifier = Modifier.height(MtSpacing.xs))
                 Text(
-                    text = "Available balance",
+                    text = resolvedBalanceLabel,
                     color = MtColors.TextSecondary,
                     style = MtTypography.caption,
                 )

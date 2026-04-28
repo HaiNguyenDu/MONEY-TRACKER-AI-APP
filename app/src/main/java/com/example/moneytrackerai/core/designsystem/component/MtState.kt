@@ -15,8 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.MtColors
 import com.example.moneytrackerai.core.designsystem.MtSpacing
 import com.example.moneytrackerai.core.designsystem.MtTypography
@@ -62,7 +64,7 @@ fun MtEmptyState(
 @Composable
 fun MtLoadingOverlay(
     modifier: Modifier = Modifier,
-    message: String = "AI is scanning bill...",
+    message: String? = null,
 ) {
     Box(
         modifier = modifier
@@ -83,7 +85,7 @@ fun MtLoadingOverlay(
                     strokeWidth = 3.dp,
                 )
                 Text(
-                    text = message,
+                    text = message ?: stringResource(R.string.bill_scan_loading_message),
                     color = MtColors.TextPrimary,
                     style = MtTypography.bodyMedium,
                     textAlign = TextAlign.Center,
@@ -98,9 +100,11 @@ fun MtErrorState(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
-    actionText: String? = "Retry",
+    actionText: String? = null,
     onActionClick: (() -> Unit)? = null,
 ) {
+    val resolvedActionText = actionText ?: stringResource(R.string.common_try_again)
+
     MtCard(
         modifier = modifier.fillMaxWidth(),
         containerColor = MtColors.SurfaceCardAlt,
@@ -117,9 +121,9 @@ fun MtErrorState(
                 color = MtColors.TextSecondary,
                 style = MtTypography.bodyMedium,
             )
-            if (actionText != null && onActionClick != null) {
+            if (onActionClick != null) {
                 MtOutlinedButton(
-                    text = actionText,
+                    text = resolvedActionText,
                     onClick = onActionClick,
                 )
             }

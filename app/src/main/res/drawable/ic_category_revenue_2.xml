@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+  <path
+      android:pathData="M213.33,112l21.33,0l0,122.67l-21.33,0zM181.33,149.33l21.33,0l0,85.33l-21.33,0zM149.33,122.67l21.33,0l0,112l-21.33,0zM117.33,154.67l21.33,0l0,80l-21.33,0zM85.33,170.67l21.33,0l0,64l-21.33,0zM53.33,160l21.33,0l0,74.67l-21.33,0zM21.33,181.33l21.33,0l0,53.33l-21.33,0z"
+      android:strokeLineJoin="miter"
+      android:strokeWidth="5.33"
+      android:fillColor="#219ee5"
+      android:fillType="nonZero"
+      android:strokeLineCap="butt"/>
+  <path
+      android:pathData="M213.87,48.53l-32.53,32.53l-21.33,-21.33l-53.33,53.33l-26.67,-26.67l-55.47,55.47l14.93,14.93l40.53,-40.53l26.67,26.67l53.33,-53.33l21.33,21.33l47.47,-47.47z"
+      android:strokeLineJoin="miter"
+      android:strokeWidth="5.33"
+      android:fillColor="#219ee5"
+      android:fillType="nonZero"
+      android:strokeLineCap="butt"/>
+  <path
+      android:pathData="M234.67,42.67l-48,0l48,48z"
+      android:strokeLineJoin="miter"
+      android:strokeWidth="5.33"
+      android:fillColor="#219ee5"
+      android:fillType="nonZero"
+      android:strokeLineCap="butt"/>
+</vector>

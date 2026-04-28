@@ -1,6 +1,5 @@
 package com.example.moneytrackerai.feature.auth.presentation.signin
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +36,7 @@ import com.example.moneytrackerai.feature.auth.presentation.component.AuthIcon
 import com.example.moneytrackerai.feature.auth.presentation.component.AuthPasswordTextField
 import com.example.moneytrackerai.feature.auth.presentation.component.GoogleAuthButton
 import com.example.moneytrackerai.shared.component.BackgroundType
+import com.example.moneytrackerai.shared.component.InlineErrorBanner
 import com.example.moneytrackerai.shared.component.ScreenBackground
 
 @Composable
@@ -45,7 +45,7 @@ fun SignInScreen(
     onEvent: (SignInUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ScreenBackground(modifier = modifier, backgroundType = BackgroundType.STAR) {
+    ScreenBackground(modifier = modifier, backgroundType = BackgroundType.DEFAULT) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -122,16 +122,18 @@ fun SignInScreen(
                     )
                 }
 
-                TextButton(
+                InlineErrorBanner(
+                    message = uiState.generalError,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                MtPrimaryButton(
+                    text = "Sign In",
                     onClick = { onEvent(SignInUiEvent.SubmitClicked) },
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                ) {
-                    Text(
-                        text = "Sign In",
-                        color = MtColors.White,
-                        style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    )
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !uiState.isLoading,
+                    isLoading = uiState.isLoading,
+                )
             }
 
             AuthDivider(

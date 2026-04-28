@@ -2,10 +2,12 @@ package com.example.moneytrackerai.feature.auth.presentation.signup
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.common.result.toUserMessage
+import com.example.moneytrackerai.feature.auth.domain.usecase.RegisterUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -13,7 +15,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class SignUpViewModel @Inject constructor() : ViewModel() {
+class SignUpViewModel @Inject constructor(
+    private val registerUseCase: RegisterUseCase,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SignUpUiState())
     val uiState = _uiState.asStateFlow()
@@ -24,11 +28,15 @@ class SignUpViewModel @Inject constructor() : ViewModel() {
     fun onEvent(event: SignUpUiEvent) {
         when (event) {
             is SignUpUiEvent.FullNameChanged -> {
-                _uiState.update { it.copy(fullName = event.value, fullNameError = null) }
+                _uiState.update {
+                    it.copy(fullName = event.value, fullNameError = null, generalError = null)
+                }
             }
 
             is SignUpUiEvent.EmailChanged -> {
-                _uiState.update { it.copy(email = event.value, emailError = null) }
+                _uiState.update {
+                    it.copy(email = event.value, emailError = null, generalError = null)
+                }
             }
 
             is SignUpUiEvent.PasswordChanged -> {
@@ -37,13 +45,18 @@ class SignUpViewModel @Inject constructor() : ViewModel() {
                         password = event.value,
                         passwordError = null,
                         confirmPasswordError = null,
+                        generalError = null,
                     )
                 }
             }
 
             is SignUpUiEvent.ConfirmPasswordChanged -> {
                 _uiState.update {
-                    it.copy(confirmPassword = event.value, confirmPasswordError = null)
+                    it.copy(
+                        confirmPassword = event.value,
+                        confirmPasswordError = null,
+                        generalError = null,
+                    )
                 }
             }
 
@@ -65,30 +78,54 @@ class SignUpViewModel @Inject constructor() : ViewModel() {
 
     private fun submit() {
         val state = _uiState.value
+        if (state.isLoading) return
         val fullNameError = if (state.fullName.isBlank()) "Full name is required." else null
         val emailError = if (state.email.isBlank()) "Email is required." else null
         val passwordError = if (state.password.isBlank()) "Password is required." else null
+        val confirmPasswordError = when {
+            state.confirmPassword.isBlank() -> null
+            state.confirmPassword != state.password -> "Passwords do not match."
+            else -> null
+        }
 
         if (
             fullNameError != null ||
             emailError != null ||
-            passwordError != null
+            passwordError != null ||
+            confirmPasswordError != null
         ) {
             _uiState.update {
                 it.copy(
                     fullNameError = fullNameError,
                     emailError = emailError,
                     passwordError = passwordError,
+                    confirmPasswordError = confirmPasswordError,
+                    generalError = null,
                 )
             }
             return
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            delay(350)
+            _uiState.update { it.copy(isLoading = true, generalError = null) }
+
+            when (
+                val result = registerUseCase(
+                    fullName = state.fullName,
+                    email = state.email,
+                    password = state.password,
+                    confirmPassword = state.confirmPassword.takeIf { it.isNotBlank() },
+                )
+            ) {
+                is AppResult.Success -> _effect.send(SignUpUiEffect.NavigateHome)
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(generalError = result.error.toUserMessage())
+                    }
+                }
+            }
+
             _uiState.update { it.copy(isLoading = false) }
-            _effect.send(SignUpUiEffect.NavigateHome)
         }
     }
 

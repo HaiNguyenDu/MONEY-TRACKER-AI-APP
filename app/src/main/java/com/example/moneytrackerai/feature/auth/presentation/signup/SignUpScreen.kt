@@ -13,11 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -34,10 +32,9 @@ import com.example.moneytrackerai.feature.auth.presentation.component.AuthFieldL
 import com.example.moneytrackerai.feature.auth.presentation.component.AuthHeader
 import com.example.moneytrackerai.feature.auth.presentation.component.AuthIcon
 import com.example.moneytrackerai.feature.auth.presentation.component.AuthPasswordTextField
-import com.example.moneytrackerai.feature.auth.presentation.component.AuthScreenBackground
 import com.example.moneytrackerai.feature.auth.presentation.component.GoogleAuthButton
-import com.example.moneytrackerai.feature.auth.presentation.signin.SignInUiEvent
 import com.example.moneytrackerai.shared.component.BackgroundType
+import com.example.moneytrackerai.shared.component.InlineErrorBanner
 import com.example.moneytrackerai.shared.component.ScreenBackground
 
 @Composable
@@ -131,18 +128,18 @@ fun SignUpScreen(
                     imeAction = ImeAction.Done,
                 )
 
-                Spacer(modifier = Modifier.height(MtSpacing.xs))
+                InlineErrorBanner(
+                    message = uiState.generalError,
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
-                TextButton(
+                MtPrimaryButton(
+                    text = "Sign Up",
                     onClick = { onEvent(SignUpUiEvent.SubmitClicked) },
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                ) {
-                    Text(
-                        text = "Sign Up",
-                        color = MtColors.White,
-                        style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    )
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !uiState.isLoading,
+                    isLoading = uiState.isLoading,
+                )
             }
 
             AuthDivider(

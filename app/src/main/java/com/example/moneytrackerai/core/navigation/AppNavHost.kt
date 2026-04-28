@@ -14,9 +14,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.moneytrackerai.core.designsystem.component.AppButton
 import com.example.moneytrackerai.feature.auth.presentation.signin.SignInRoute
 import com.example.moneytrackerai.feature.auth.presentation.signup.SignUpRoute
+import com.example.moneytrackerai.feature.splash.presentation.SplashRoute
 
 @Composable
 fun AppNavHost(
@@ -29,7 +29,14 @@ fun AppNavHost(
     ) {
         composable(AppRoute.Splash.route) {
             SplashRoute(
-                onContinue = {
+                onAuthenticated = {
+                    navController.navigate(AppRoute.Home.route) {
+                        popUpTo(AppRoute.Splash.route) {
+                            inclusive = true
+                        }
+                    }
+                },
+                onUnauthenticated = {
                     navController.navigate(AppRoute.SignIn.route) {
                         popUpTo(AppRoute.Splash.route) {
                             inclusive = true
@@ -89,29 +96,6 @@ fun AppNavHost(
         composable(AppRoute.Home.route) {
             HomePlaceholder()
         }
-    }
-}
-
-@Composable
-private fun SplashRoute(
-    onContinue: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = "Money Tracker Ai",
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        AppButton(
-            text = "Continue",
-            onClick = onContinue,
-            modifier = Modifier.padding(top = 24.dp),
-        )
     }
 }
 

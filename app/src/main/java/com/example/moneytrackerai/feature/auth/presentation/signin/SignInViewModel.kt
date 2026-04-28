@@ -2,10 +2,12 @@ package com.example.moneytrackerai.feature.auth.presentation.signin
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.common.result.toUserMessage
+import com.example.moneytrackerai.feature.auth.domain.usecase.LoginUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -13,7 +15,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class SignInViewModel @Inject constructor() : ViewModel() {
+class SignInViewModel @Inject constructor(
+    private val loginUseCase: LoginUseCase,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SignInUiState())
     val uiState = _uiState.asStateFlow()
@@ -25,13 +29,13 @@ class SignInViewModel @Inject constructor() : ViewModel() {
         when (event) {
             is SignInUiEvent.EmailChanged -> {
                 _uiState.update {
-                    it.copy(email = event.value, emailError = null)
+                    it.copy(email = event.value, emailError = null, generalError = null)
                 }
             }
 
             is SignInUiEvent.PasswordChanged -> {
                 _uiState.update {
-                    it.copy(password = event.value, passwordError = null)
+                    it.copy(password = event.value, passwordError = null, generalError = null)
                 }
             }
 
@@ -50,6 +54,8 @@ class SignInViewModel @Inject constructor() : ViewModel() {
 
     private fun submit() {
         val state = _uiState.value
+        if (state.isLoading) return
+
         val emailError = if (state.email.isBlank()) "Email is required." else null
         val passwordError = if (state.password.isBlank()) "Password is required." else null
 
@@ -58,16 +64,25 @@ class SignInViewModel @Inject constructor() : ViewModel() {
                 it.copy(
                     emailError = emailError,
                     passwordError = passwordError,
+                    generalError = null,
                 )
             }
             return
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            delay(350)
+            _uiState.update { it.copy(isLoading = true, generalError = null) }
+
+            when (val result = loginUseCase(state.email, state.password)) {
+                is AppResult.Success -> _effect.send(SignInUiEffect.NavigateHome)
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(generalError = result.error.toUserMessage())
+                    }
+                }
+            }
+
             _uiState.update { it.copy(isLoading = false) }
-            _effect.send(SignInUiEffect.NavigateHome)
         }
     }
 

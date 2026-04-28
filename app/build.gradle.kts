@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,6 +7,30 @@ plugins {
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.ksp)
 }
+
+val localProperties = Properties().apply {
+    val localPropertiesFile = rootProject.file("local.properties")
+    if (localPropertiesFile.exists()) {
+        localPropertiesFile.inputStream().use(::load)
+    }
+}
+
+fun String.asBuildConfigString(): String {
+    return "\"${replace("\\", "\\\\").replace("\"", "\\\"")}\""
+}
+
+val apiBaseUrl = localProperties
+    .getProperty("API_BASE_URL")
+    .orEmpty()
+    .trim()
+    .trim('"', '\'')
+    .let { value ->
+        when {
+            value.isBlank() -> value
+            value.endsWith("/") -> value
+            else -> "$value/"
+        }
+    }
 
 android {
     namespace = "com.example.moneytrackerai"
@@ -20,6 +46,7 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "API_BASE_URL", apiBaseUrl.asBuildConfigString())
     }
 
     buildTypes {
@@ -70,8 +97,11 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
     implementation(libs.okhttp)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    implementation("com.airbnb.android:lottie-compose:6.4.0")
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
 }

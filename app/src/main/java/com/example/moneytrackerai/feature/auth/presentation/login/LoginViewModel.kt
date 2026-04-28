@@ -2,8 +2,8 @@ package com.example.moneytrackerai.feature.auth.presentation.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.moneytrackerai.core.common.result.AppError
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.common.result.toUserMessage
 import com.example.moneytrackerai.feature.auth.domain.usecase.LoginUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -52,24 +52,12 @@ class LoginViewModel @Inject constructor(
                 is AppResult.Success -> _effect.send(LoginUiEffect.NavigateHome)
                 is AppResult.Error -> {
                     _uiState.update {
-                        it.copy(errorMessage = result.error.toMessage())
+                        it.copy(errorMessage = result.error.toUserMessage())
                     }
                 }
             }
 
             _uiState.update { it.copy(isLoading = false) }
-        }
-    }
-
-    private fun AppError.toMessage(): String {
-        return when (this) {
-            AppError.Forbidden -> "You do not have access."
-            AppError.Network -> "Check your connection and try again."
-            AppError.NotFound -> "The requested resource was not found."
-            AppError.Unauthorized -> "Authentication is required."
-            is AppError.Server -> message ?: "Server error $code."
-            is AppError.Unknown -> throwable?.message ?: "Something went wrong."
-            is AppError.Validation -> message ?: "Check the entered information."
         }
     }
 }

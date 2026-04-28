@@ -299,6 +299,117 @@ Guidelines:
 - Keep composables small and reusable.
 - Prefer Material 3 components.
 - Keep preview functions lightweight and optional.
+- Use `$android-jetpack-compose` skill when implementing Jetpack Compose UI, animation, navigation, state handling, and Material 3 styling if available.
+
+
+
+### Motion / Animation Experience Rule
+
+The app should feel premium, smooth, and modern through thoughtful motion design. When coding UI, add animations and screen transitions where they improve user experience, but keep performance optimized.
+
+Use motion to make the app feel:
+
+```text
+polished, responsive, delightful, premium, modern, calm, intentional
+```
+
+Do not add animations that feel distracting, slow, excessive, or expensive.
+
+Animation priorities:
+
+- Smooth screen transitions between major destinations.
+- Subtle enter/exit animations for auth, onboarding, dashboard, AI scan, and empty states.
+- Press/interaction feedback for important cards, buttons, chips, and list rows.
+- Animated loading states, especially AI scanning and upload flows.
+- Animated visibility for errors, banners, snackbars, bottom sheets, and overlays.
+- Small value/count/progress animations for financial summaries, budgets, and report cards.
+- Subtle mascot/logo motion only when appropriate, such as onboarding, success, or AI scan states.
+
+Recommended Compose APIs:
+
+```kotlin
+AnimatedVisibility
+AnimatedContent
+Crossfade
+animate*AsState
+updateTransition
+rememberInfiniteTransition
+animateItemPlacement
+Modifier.animateContentSize
+```
+
+Navigation transition guidance:
+
+- Use fade + slight slide for most screen transitions.
+- Use shared motion patterns consistently across the app.
+- Auth/onboarding transitions can be slightly more expressive.
+- Main app tab changes should feel fast and lightweight.
+- Avoid heavy custom transitions unless explicitly requested.
+
+Suggested default timings:
+
+```text
+Fast interaction feedback: 100ms - 180ms
+Screen/content transition: 220ms - 350ms
+Loading shimmer/pulse loop: 900ms - 1400ms
+```
+
+Performance rules:
+
+- Prefer simple alpha, scale, offset, and color animations.
+- Avoid animating large layouts unnecessarily.
+- Avoid infinite animations on many list items.
+- Do not run expensive animations in LazyColumn rows unless needed.
+- Keep animations state-driven and lifecycle-safe.
+- Avoid blocking recomposition-heavy logic inside animation lambdas.
+- Do not introduce heavy animation libraries unless explicitly requested.
+- Respect reduced-motion/accessibility principles when possible.
+- Keep animation helpers reusable if used in multiple places.
+
+Placement rules:
+
+```text
+App-wide motion tokens/helpers      → core/designsystem or core/designsystem/motion
+Reusable animated UI components     → shared/component
+Feature-specific motion             → feature/<feature>/presentation/component
+Navigation transitions              → core/navigation
+```
+
+Recommended reusable motion utilities if useful:
+
+```text
+core/designsystem/motion/MtMotion.kt
+core/designsystem/motion/MtEnterExitTransitions.kt
+shared/component/AnimatedPressCard.kt
+shared/component/AnimatedGradientBackground.kt
+shared/component/MascotFloatingHeader.kt
+shared/component/PulseLoadingIndicator.kt
+```
+
+UI implementation guidance:
+
+- Add animations incrementally; do not rewrite unrelated screens just to add motion.
+- Prefer clean reusable animation wrappers instead of copy-pasting animation code.
+- Animations must not break ViewModel/state architecture.
+- Screens should still use StateFlow/UiState and send events upward.
+- Motion should support the Money Tracker Ai dark FinTech design system and use existing tokens.
+- When unsure, choose a subtle animation over a flashy one.
+
+Examples of desired motion:
+
+- Sign In / Sign Up: content fades and slides up on first composition; password errors animate in/out.
+- Buttons/cards: slight scale on press.
+- Loading overlay: fade in/out with a soft pulse indicator.
+- AI bill scan: mascot or scan card has a subtle floating/pulse motion.
+- Empty state: mascot fades/slides in with CTA appearing after a short delay.
+- Dashboard: cards stagger in lightly; numbers can animate from zero only when appropriate.
+- Bottom sheets/dialogs: smooth fade/slide transition.
+
+Validation expectation:
+
+- Animation code must compile.
+- Avoid adding animations that cause visible jank.
+- Keep previews simple.
 
 
 ### Shared UI Component Placement Rule

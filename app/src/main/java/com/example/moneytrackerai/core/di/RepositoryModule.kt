@@ -1,0 +1,28 @@
+package com.example.moneytrackerai.core.di
+
+import com.example.moneytrackerai.feature.auth.data.repository.AuthRepositoryImpl
+import com.example.moneytrackerai.feature.auth.domain.repository.AuthRepository
+import com.example.moneytrackerai.feature.wallet.data.repository.WalletRepositoryImpl
+import com.example.moneytrackerai.feature.wallet.domain.repository.WalletRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindAuthRepository(
+        authRepositoryImpl: AuthRepositoryImpl,
+    ): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWalletRepository(
+        walletRepositoryImpl: WalletRepositoryImpl,
+    ): WalletRepository
+}

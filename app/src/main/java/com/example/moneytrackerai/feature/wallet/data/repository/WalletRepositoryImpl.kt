@@ -1,0 +1,51 @@
+package com.example.moneytrackerai.feature.wallet.data.repository
+
+import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.feature.wallet.data.mapper.toDomain
+import com.example.moneytrackerai.feature.wallet.data.mapper.toWalletListResponseDto
+import com.example.moneytrackerai.feature.wallet.data.mapper.toWalletResponseDto
+import com.example.moneytrackerai.feature.wallet.data.remote.WalletRemoteDataSource
+import com.example.moneytrackerai.feature.wallet.data.remote.dto.CreateWalletRequestDto
+import com.example.moneytrackerai.feature.wallet.domain.model.Wallet
+import com.example.moneytrackerai.feature.wallet.domain.repository.WalletRepository
+import java.math.BigDecimal
+import javax.inject.Inject
+
+class WalletRepositoryImpl @Inject constructor(
+    private val remoteDataSource: WalletRemoteDataSource,
+) : WalletRepository {
+
+    override suspend fun getWallets(page: Int, limit: Int): AppResult<List<Wallet>> {
+        return when (val result = remoteDataSource.getWallets(page = page, limit = limit)) {
+            is AppResult.Success -> AppResult.Success(
+                result.data.toWalletListResponseDto().wallets.map { it.toDomain() }
+            )
+            is AppResult.Error -> result
+        }
+    }
+
+    override suspend fun createWallet(
+        name: String,
+        icon: String,
+        description: String?,
+        balance: BigDecimal,
+        currencyCode: String,
+        isDefault: Boolean,
+        isExcludedFromReport: Boolean,
+    ): AppResult<Wallet> {
+        val request = CreateWalletRequestDto(
+            name = name.trim(),
+            icon = icon,
+            description = description?.trim()?.takeIf { it.isNotEmpty() },
+            balance = balance,
+            currencyCode = currencyCode,
+            isDefault = isDefault,
+            isExcludedFromReport = isExcludedFromReport,
+        )
+
+        return when (val result = remoteDataSource.createWallet(request)) {
+            is AppResult.Success -> AppResult.Success(result.data.toWalletResponseDto().toDomain())
+            is AppResult.Error -> result
+        }
+    }
+}

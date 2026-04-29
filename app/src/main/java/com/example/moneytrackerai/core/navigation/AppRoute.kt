@@ -1,0 +1,33 @@
+package com.example.moneytrackerai.core.navigation
+
+sealed interface AppRoute : NavigationDestination {
+    data object Splash : AppRoute {
+        override val route: String = "splash"
+    }
+
+    data object Login : AppRoute {
+        override val route: String = "login"
+    }
+
+    data object SignIn : AppRoute {
+        override val route: String = "signin"
+    }
+
+    data object SignUp : AppRoute {
+        override val route: String = "signup"
+    }
+
+    data object Home : AppRoute {
+        override val route: String = "home"
+    }
+
+    data object AddWallet : AppRoute {
+        const val SetupRequiredArg = "setupRequired"
+        const val BaseRoute = "add_wallet"
+        override val route: String = "$BaseRoute?$SetupRequiredArg={$SetupRequiredArg}"
+
+        fun createRoute(setupRequired: Boolean = false): String {
+            return "$BaseRoute?$SetupRequiredArg=$setupRequired"
+        }
+    }
+}

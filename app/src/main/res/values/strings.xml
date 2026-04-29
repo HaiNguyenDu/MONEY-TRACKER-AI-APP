@@ -56,6 +56,49 @@
     <string name="error_validation">Please check the entered information.</string>
     <string name="login_error">Unable to sign in. Please check your email and password, then try again.</string>
 
+    <string name="notification_login_success">Login successful</string>
+    <string name="notification_success_title">Success</string>
+    <string name="notification_error_title">Error</string>
+    <string name="notification_warning_title">Warning</string>
+    <string name="notification_info_title">Notice</string>
+    <string name="notification_wallet_created">Wallet created</string>
+
+    <string name="wallet_add_title">Add Wallet</string>
+    <string name="wallet_add_subtitle">Create a wallet to organize your money smarter</string>
+    <string name="wallet_add_first_subtitle">Create your first wallet to start tracking your money</string>
+    <string name="wallet_live_preview">LIVE PREVIEW</string>
+    <string name="wallet_name_label">Wallet Name</string>
+    <string name="wallet_name_placeholder">e.g. Techcombank Main</string>
+    <string name="wallet_type_label">Wallet Type</string>
+    <string name="wallet_type_cash">Cash</string>
+    <string name="wallet_type_bank_account">Bank Account</string>
+    <string name="wallet_type_e_wallet">E-wallet</string>
+    <string name="wallet_type_savings">Savings</string>
+    <string name="wallet_type_credit_card">Credit Card</string>
+    <string name="wallet_currency_label">Currency</string>
+    <string name="wallet_initial_balance_label">Initial Balance</string>
+    <string name="wallet_initial_balance_placeholder">0</string>
+    <string name="wallet_color_label">Theme Color</string>
+    <string name="wallet_icon_label">Wallet Icon</string>
+    <string name="wallet_default_title">Set as default</string>
+    <string name="wallet_default_description">Main wallet for new transactions</string>
+    <string name="wallet_exclude_report_title">Exclude from reports</string>
+    <string name="wallet_exclude_report_description">Keep this wallet out of budgets and reports</string>
+    <string name="wallet_note_label">Note (Optional)</string>
+    <string name="wallet_note_placeholder">e.g. Salary account...</string>
+    <string name="wallet_create_button">Create Wallet</string>
+    <string name="wallet_create_first_button">Create First Wallet</string>
+    <string name="wallet_preview_name_placeholder">Wallet name</string>
+    <string name="wallet_error_name_required">Wallet name is required.</string>
+    <string name="wallet_error_balance_required">Initial balance is required.</string>
+    <string name="wallet_error_balance_invalid">Please enter a valid non-negative amount.</string>
+    <string name="wallet_color_selected">Selected wallet color</string>
+    <string name="wallet_icon_cash">Cash wallet icon</string>
+    <string name="wallet_icon_bank">Bank wallet icon</string>
+    <string name="wallet_icon_e_wallet">E-wallet icon</string>
+    <string name="wallet_icon_savings">Savings wallet icon</string>
+    <string name="wallet_icon_credit_card">Credit card wallet icon</string>
+
     <string name="dashboard_title">Dashboard</string>
     <string name="home_title">Home</string>
     <string name="dashboard_skeleton">Dashboard skeleton</string>
@@ -123,4 +166,6 @@
     <string name="cd_show_password">Show password</string>
     <string name="cd_hide_password">Hide password</string>
     <string name="cd_ai_bill_scanning_mascot">AI bill scanning mascot</string>
+    <string name="cd_notification_dismiss">Dismiss notification</string>
+    <string name="cd_wallet_setup_mascot">Wallet setup mascot</string>
 </resources>

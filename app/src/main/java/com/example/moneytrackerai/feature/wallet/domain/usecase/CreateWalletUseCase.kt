@@ -1,0 +1,31 @@
+package com.example.moneytrackerai.feature.wallet.domain.usecase
+
+import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.feature.wallet.domain.model.Wallet
+import com.example.moneytrackerai.feature.wallet.domain.repository.WalletRepository
+import java.math.BigDecimal
+import javax.inject.Inject
+
+class CreateWalletUseCase @Inject constructor(
+    private val repository: WalletRepository,
+) {
+    suspend operator fun invoke(
+        name: String,
+        icon: String,
+        description: String?,
+        balance: BigDecimal,
+        currencyCode: String,
+        isDefault: Boolean,
+        isExcludedFromReport: Boolean,
+    ): AppResult<Wallet> {
+        return repository.createWallet(
+            name = name,
+            icon = icon,
+            description = description,
+            balance = balance,
+            currencyCode = currencyCode,
+            isDefault = isDefault,
+            isExcludedFromReport = isExcludedFromReport,
+        )
+    }
+}

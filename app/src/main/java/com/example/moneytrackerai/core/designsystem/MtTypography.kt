@@ -96,7 +96,7 @@ val MoneyTrackerTypography = MoneyTrackerTextStyles(
         fontFamily = NimbusSans,
         fontSize = 12.sp,
         lineHeight = 18.sp,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.Medium,
         color = MtColors.TextSecondary,
         platformStyle = MoneyTrackerPlatformTextStyle,
     ),

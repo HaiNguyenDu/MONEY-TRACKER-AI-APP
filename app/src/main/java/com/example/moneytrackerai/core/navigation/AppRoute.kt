@@ -20,4 +20,14 @@ sealed interface AppRoute : NavigationDestination {
     data object Home : AppRoute {
         override val route: String = "home"
     }
+
+    data object AddWallet : AppRoute {
+        const val SetupRequiredArg = "setupRequired"
+        const val BaseRoute = "add_wallet"
+        override val route: String = "$BaseRoute?$SetupRequiredArg={$SetupRequiredArg}"
+
+        fun createRoute(setupRequired: Boolean = false): String {
+            return "$BaseRoute?$SetupRequiredArg=$setupRequired"
+        }
+    }
 }

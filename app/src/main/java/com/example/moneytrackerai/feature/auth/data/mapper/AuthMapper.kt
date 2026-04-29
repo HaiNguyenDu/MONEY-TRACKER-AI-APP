@@ -1,5 +1,6 @@
 package com.example.moneytrackerai.feature.auth.data.mapper
 
+import android.util.Log
 import com.example.moneytrackerai.core.datastore.SessionData
 import com.example.moneytrackerai.feature.auth.data.remote.dto.AuthResponseDto
 import com.example.moneytrackerai.feature.auth.data.remote.dto.UserDto
@@ -41,6 +42,7 @@ fun AuthSession.toSessionData(): SessionData {
 
 fun SessionData.toAuthSession(): AuthSession {
     val user = userId?.let {
+        Log.d("token",this.accessToken.toString())
         User(
             id = it,
             email = email,

@@ -56,6 +56,49 @@
     <string name="error_validation">Vui lòng kiểm tra lại thông tin đã nhập.</string>
     <string name="login_error">Không thể đăng nhập. Vui lòng kiểm tra email và mật khẩu rồi thử lại.</string>
 
+    <string name="notification_login_success">Đăng nhập thành công</string>
+    <string name="notification_success_title">Thành công</string>
+    <string name="notification_error_title">Lỗi</string>
+    <string name="notification_warning_title">Cảnh báo</string>
+    <string name="notification_info_title">Thông báo</string>
+    <string name="notification_wallet_created">Đã tạo ví</string>
+
+    <string name="wallet_add_title">Thêm ví</string>
+    <string name="wallet_add_subtitle">Tạo ví để quản lý tiền thông minh hơn</string>
+    <string name="wallet_add_first_subtitle">Tạo ví đầu tiên để bắt đầu theo dõi tiền của bạn</string>
+    <string name="wallet_live_preview">XEM TRƯỚC</string>
+    <string name="wallet_name_label">Tên ví</string>
+    <string name="wallet_name_placeholder">VD: Techcombank chính</string>
+    <string name="wallet_type_label">Loại ví</string>
+    <string name="wallet_type_cash">Tiền mặt</string>
+    <string name="wallet_type_bank_account">Tài khoản ngân hàng</string>
+    <string name="wallet_type_e_wallet">Ví điện tử</string>
+    <string name="wallet_type_savings">Tiết kiệm</string>
+    <string name="wallet_type_credit_card">Thẻ tín dụng</string>
+    <string name="wallet_currency_label">Tiền tệ</string>
+    <string name="wallet_initial_balance_label">Số dư ban đầu</string>
+    <string name="wallet_initial_balance_placeholder">0</string>
+    <string name="wallet_color_label">Màu chủ đề</string>
+    <string name="wallet_icon_label">Biểu tượng ví</string>
+    <string name="wallet_default_title">Đặt làm ví mặc định</string>
+    <string name="wallet_default_description">Ví chính cho giao dịch mới</string>
+    <string name="wallet_exclude_report_title">Không tính vào báo cáo</string>
+    <string name="wallet_exclude_report_description">Loại ví này khỏi ngân sách và báo cáo</string>
+    <string name="wallet_note_label">Ghi chú (tuỳ chọn)</string>
+    <string name="wallet_note_placeholder">VD: Tài khoản nhận lương...</string>
+    <string name="wallet_create_button">Tạo ví</string>
+    <string name="wallet_create_first_button">Tạo ví đầu tiên</string>
+    <string name="wallet_preview_name_placeholder">Tên ví</string>
+    <string name="wallet_error_name_required">Vui lòng nhập tên ví.</string>
+    <string name="wallet_error_balance_required">Vui lòng nhập số dư ban đầu.</string>
+    <string name="wallet_error_balance_invalid">Vui lòng nhập số tiền hợp lệ và không âm.</string>
+    <string name="wallet_color_selected">Màu ví đang chọn</string>
+    <string name="wallet_icon_cash">Biểu tượng ví tiền mặt</string>
+    <string name="wallet_icon_bank">Biểu tượng ví ngân hàng</string>
+    <string name="wallet_icon_e_wallet">Biểu tượng ví điện tử</string>
+    <string name="wallet_icon_savings">Biểu tượng ví tiết kiệm</string>
+    <string name="wallet_icon_credit_card">Biểu tượng ví thẻ tín dụng</string>
+
     <string name="dashboard_title">Bảng điều khiển</string>
     <string name="home_title">Trang chủ</string>
     <string name="dashboard_skeleton">Khung bảng điều khiển</string>
@@ -123,4 +166,6 @@
     <string name="cd_show_password">Hiện mật khẩu</string>
     <string name="cd_hide_password">Ẩn mật khẩu</string>
     <string name="cd_ai_bill_scanning_mascot">Linh vật quét hóa đơn AI</string>
+    <string name="cd_notification_dismiss">Đóng thông báo</string>
+    <string name="cd_wallet_setup_mascot">Linh vật thiết lập ví</string>
 </resources>

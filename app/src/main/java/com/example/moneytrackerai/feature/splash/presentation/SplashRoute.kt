@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun SplashRoute(
     onAuthenticated: () -> Unit,
+    onFirstWalletRequired: () -> Unit,
     onUnauthenticated: () -> Unit,
     viewModel: AppStartViewModel = hiltViewModel(),
 ) {
@@ -35,6 +36,10 @@ fun SplashRoute(
             AppStartUiState.Authenticated -> {
                 hasNavigated = true
                 onAuthenticated()
+            }
+            AppStartUiState.FirstWalletRequired -> {
+                hasNavigated = true
+                onFirstWalletRequired()
             }
             AppStartUiState.Unauthenticated -> {
                 hasNavigated = true

@@ -13,6 +13,10 @@ enum class UiMessage(@StringRes val stringResId: Int) {
     AuthPasswordsDoNotMatch(R.string.auth_error_password_not_match),
     AuthGoogleSignInLater(R.string.auth_google_sign_in_later),
     AuthGoogleSignUpLater(R.string.auth_google_sign_up_later),
+    WalletNameRequired(R.string.wallet_error_name_required),
+    WalletBalanceRequired(R.string.wallet_error_balance_required),
+    WalletBalanceInvalid(R.string.wallet_error_balance_invalid),
+    WalletCreated(R.string.notification_wallet_created),
 }
 
 @Composable

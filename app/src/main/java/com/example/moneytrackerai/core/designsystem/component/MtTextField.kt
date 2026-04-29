@@ -1,5 +1,6 @@
 package com.example.moneytrackerai.core.designsystem.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +57,7 @@ fun MtTextField(
                 .fillMaxWidth()
                 .heightIn(min = minHeight),
             enabled = enabled,
-            label = label?.let { { Text(text = it) } },
+            label = label?.let { { Text(text = it,modifier = Modifier.background(MtColors.Transparent), style = textStyle) } },
             textStyle = textStyle,
             placeholder = {
                 Text(

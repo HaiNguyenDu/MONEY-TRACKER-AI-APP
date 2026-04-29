@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
 import com.example.moneytrackerai.feature.auth.domain.usecase.RegisterUseCase
+import com.example.moneytrackerai.feature.wallet.domain.usecase.HasWalletsUseCase
 import com.example.moneytrackerai.shared.component.UiMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SignUpViewModel @Inject constructor(
     private val registerUseCase: RegisterUseCase,
+    private val hasWalletsUseCase: HasWalletsUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SignUpUiState())
@@ -117,7 +119,7 @@ class SignUpViewModel @Inject constructor(
                     confirmPassword = state.confirmPassword.takeIf { it.isNotBlank() },
                 )
             ) {
-                is AppResult.Success -> _effect.send(SignUpUiEffect.NavigateHome)
+                is AppResult.Success -> navigateAfterAuthSuccess()
                 is AppResult.Error -> {
                     _uiState.update {
                         it.copy(generalError = result.error)
@@ -126,6 +128,21 @@ class SignUpViewModel @Inject constructor(
             }
 
             _uiState.update { it.copy(isLoading = false) }
+        }
+    }
+
+    private suspend fun navigateAfterAuthSuccess() {
+        when (val result = hasWalletsUseCase()) {
+            is AppResult.Success -> {
+                _effect.send(
+                    if (result.data) {
+                        SignUpUiEffect.NavigateHome
+                    } else {
+                        SignUpUiEffect.NavigateFirstWalletSetup
+                    }
+                )
+            }
+            is AppResult.Error -> _effect.send(SignUpUiEffect.NavigateHome)
         }
     }
 

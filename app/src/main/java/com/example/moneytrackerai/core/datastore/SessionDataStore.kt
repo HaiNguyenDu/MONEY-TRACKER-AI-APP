@@ -28,6 +28,10 @@ class SessionDataStore @Inject constructor(
 
     fun observeSession(): Flow<SessionData> = sessionData
 
+    suspend fun getSessionData(): SessionData {
+        return sessionData.first()
+    }
+
     suspend fun saveSession(sessionData: SessionData) {
         dataStore.edit { preferences ->
             preferences.saveOrRemove(ACCESS_TOKEN_KEY, sessionData.accessToken)
@@ -43,6 +47,20 @@ class SessionDataStore @Inject constructor(
 
     suspend fun getAccessToken(): String? {
         return sessionData.first().accessToken
+    }
+
+    suspend fun getRefreshToken(): String? {
+        return sessionData.first().refreshToken
+    }
+
+    suspend fun saveTokens(
+        accessToken: String,
+        refreshToken: String,
+    ) {
+        dataStore.edit { preferences ->
+            preferences.saveOrRemove(ACCESS_TOKEN_KEY, accessToken)
+            preferences.saveOrRemove(REFRESH_TOKEN_KEY, refreshToken)
+        }
     }
 
     suspend fun clearSession() {

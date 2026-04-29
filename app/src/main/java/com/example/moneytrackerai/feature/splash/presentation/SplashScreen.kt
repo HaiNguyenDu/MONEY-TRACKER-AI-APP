@@ -48,7 +48,7 @@ fun SplashScreen(
             .background(MtColors.Background),
     ) {
         Image(
-            painter = painterResource(id = R.drawable.bg_screen_star),
+            painter = painterResource(id = R.drawable.bg_screen),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,

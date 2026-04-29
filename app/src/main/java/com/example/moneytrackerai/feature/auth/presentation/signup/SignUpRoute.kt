@@ -5,11 +5,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.moneytrackerai.shared.component.UiMessage
 
 @Composable
 fun SignUpRoute(
     onNavigateToSignIn: () -> Unit,
     onAuthSuccess: () -> Unit,
+    onFirstWalletRequired: () -> Unit,
+    onShowInfoMessage: (UiMessage) -> Unit = {},
     viewModel: SignUpViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -18,8 +21,9 @@ fun SignUpRoute(
         viewModel.effect.collect { effect ->
             when (effect) {
                 SignUpUiEffect.NavigateHome -> onAuthSuccess()
+                SignUpUiEffect.NavigateFirstWalletSetup -> onFirstWalletRequired()
                 SignUpUiEffect.NavigateToSignIn -> onNavigateToSignIn()
-                is SignUpUiEffect.ShowMessage -> Unit
+                is SignUpUiEffect.ShowMessage -> onShowInfoMessage(effect.message)
             }
         }
     }

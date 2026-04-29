@@ -23,11 +23,14 @@ fun String?.toServerErrorDto(): ServerErrorDto? {
         if (!root.isJsonObject) return@runCatching null
 
         val jsonObject = root.asJsonObject
+        val messageDetails = jsonObject.stringArrayOrEmpty("message")
+        val details = jsonObject.stringListOrEmpty("details").ifEmpty { messageDetails }
+
         ServerErrorDto(
             statusCode = jsonObject.intOrNull("statusCode"),
             message = jsonObject.messageStringOrNull("message"),
             error = jsonObject.stringOrNull("error"),
-            details = jsonObject.stringListOrEmpty("details"),
+            details = details,
         )
     }.getOrNull()
 }
@@ -67,6 +70,14 @@ private fun JsonObject.stringListOrEmpty(name: String): List<String> {
     return when {
         element.isJsonArray -> element.asJsonArray.mapNotNull { it.toDisplayString() }
         else -> listOfNotNull(element.toDisplayString())
+    }
+}
+
+private fun JsonObject.stringArrayOrEmpty(name: String): List<String> {
+    val element = get(name) ?: return emptyList()
+    return when {
+        element.isJsonArray -> element.asJsonArray.mapNotNull { it.toDisplayString() }
+        else -> emptyList()
     }
 }
 

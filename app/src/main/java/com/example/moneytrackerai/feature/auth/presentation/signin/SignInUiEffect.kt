@@ -6,5 +6,6 @@ sealed interface SignInUiEffect {
     data object NavigateToSignUp : SignInUiEffect
     data object NavigateForgotPassword : SignInUiEffect
     data object NavigateHome : SignInUiEffect
+    data object NavigateFirstWalletSetup : SignInUiEffect
     data class ShowMessage(val message: UiMessage) : SignInUiEffect
 }

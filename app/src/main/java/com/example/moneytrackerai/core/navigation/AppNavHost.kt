@@ -26,6 +26,7 @@ import com.example.moneytrackerai.core.common.notification.AppNotification
 import com.example.moneytrackerai.core.common.notification.AppNotificationType
 import com.example.moneytrackerai.feature.auth.presentation.signin.SignInRoute
 import com.example.moneytrackerai.feature.auth.presentation.signup.SignUpRoute
+import com.example.moneytrackerai.feature.home.presentation.HomeRoute
 import com.example.moneytrackerai.feature.splash.presentation.SplashRoute
 import com.example.moneytrackerai.feature.wallet.presentation.add.AddWalletRoute
 
@@ -238,13 +239,71 @@ fun AppNavHost(
             )
         }
         composable(AppRoute.Home.route) {
-            HomePlaceholder()
+            HomeRoute(
+                onNavigateToNotifications = {
+                    // Notifications screen will be wired when that feature exists.
+                },
+                onNavigateToWallets = {
+                    navController.navigate(AppRoute.Wallet.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToAddTransaction = {
+                    navController.navigate(AppRoute.Transactions.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToScanBill = {
+                    // AI bill scan route is not implemented yet.
+                },
+                onNavigateToAiChat = {
+                    navController.navigate(AppRoute.AiChat.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToReports = {
+                    // Reports route is not implemented yet.
+                },
+                onNavigateToTransactionDetail = {
+                    // Transaction detail route is not implemented yet.
+                },
+                onNavigateToMap = {
+                    // Map route is not implemented yet.
+                },
+            )
+        }
+        composable(AppRoute.Wallet.route) {
+            MainPlaceholder(
+                title = stringResource(R.string.wallet_title),
+                description = stringResource(R.string.wallet_skeleton),
+            )
+        }
+        composable(AppRoute.Transactions.route) {
+            MainPlaceholder(
+                title = stringResource(R.string.transaction_title),
+                description = stringResource(R.string.transaction_skeleton),
+            )
+        }
+        composable(AppRoute.Profile.route) {
+            MainPlaceholder(
+                title = stringResource(R.string.profile_title),
+                description = stringResource(R.string.profile_skeleton),
+            )
+        }
+        composable(AppRoute.AiChat.route) {
+            MainPlaceholder(
+                title = stringResource(R.string.nav_ai_chat),
+                description = stringResource(R.string.ai_chat_skeleton),
+            )
         }
     }
 }
 
 @Composable
-private fun HomePlaceholder() {
+private fun MainPlaceholder(
+    title: String,
+    description: String,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -253,11 +312,11 @@ private fun HomePlaceholder() {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = stringResource(R.string.home_title),
+            text = title,
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            text = stringResource(R.string.dashboard_skeleton),
+            text = description,
             style = MaterialTheme.typography.bodyMedium,
         )
     }

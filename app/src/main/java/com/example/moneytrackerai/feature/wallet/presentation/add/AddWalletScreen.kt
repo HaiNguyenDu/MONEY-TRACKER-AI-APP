@@ -32,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,8 +45,8 @@ import com.example.moneytrackerai.core.designsystem.MoneyTrackerTypography
 import com.example.moneytrackerai.core.designsystem.MtColors
 import com.example.moneytrackerai.core.designsystem.MtShapes
 import com.example.moneytrackerai.core.designsystem.MtSpacing
-import com.example.moneytrackerai.core.designsystem.component.MtCard
 import com.example.moneytrackerai.core.designsystem.component.MtGhostButton
+import com.example.moneytrackerai.core.designsystem.component.MtGradientCard
 import com.example.moneytrackerai.core.designsystem.component.MtPrimaryButton
 import com.example.moneytrackerai.core.designsystem.component.MtTextField
 import com.example.moneytrackerai.feature.wallet.domain.model.WalletCurrency
@@ -78,22 +77,13 @@ fun AddWalletScreen(
     }
     ScreenBackground(
         modifier = modifier
-        .fillMaxSize(),
+            .fillMaxSize(),
         backgroundType = BackgroundType.DEFAULT_WHITE,
 
-    ) {
+        ) {
         Box(
             modifier = modifier
                 .fillMaxSize()
-//                .background(
-//                    Brush.verticalGradient(
-//                        colors = listOf(
-//                            MtColors.Primary.copy(alpha = 0.36f),
-//                            MtColors.Background,
-//                            MtColors.SurfaceCard.copy(alpha = 0.78f),
-//                        )
-//                    )
-//                )
         ) {
             Image(
                 painter = painterResource(id = R.drawable.img_mascot_sitdown),
@@ -215,14 +205,15 @@ private fun WalletFormCard(
     uiState: AddWalletUiState,
     onEvent: (AddWalletUiEvent) -> Unit,
 ) {
-    MtCard(
+    MtGradientCard(
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize(),
-        containerColor = MtColors.SurfaceCard.copy(alpha = 0.82f),
-        border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.72f)),
+        borderColor = MtColors.Stroke.copy(alpha = 0.72f),
+        brush = MtColors.SurfaceCardWhiteGradient,
         contentPadding = PaddingValues(MtSpacing.lg),
     ) {
+
         Column(
             verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
             modifier = Modifier.fillMaxWidth(),

@@ -39,6 +39,7 @@
     <string name="auth_already_have_account">Already have an account?</string>
     <string name="auth_google_sign_in_later">Google sign in will be connected later.</string>
     <string name="auth_google_sign_up_later">Google sign up will be connected later.</string>
+    <string name="auth_session_expired">Session expired. Please sign in again.</string>
     <string name="auth_error_email_required">Email is required.</string>
     <string name="auth_error_identifier_required">Identifier is required.</string>
     <string name="auth_error_password_required">Password is required.</string>

@@ -6,8 +6,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.MoneyTrackerTypography
 import com.example.moneytrackerai.core.designsystem.MtColors
@@ -80,7 +85,7 @@ fun WalletPreviewCard(
         )
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top,
             ) {
@@ -96,7 +101,7 @@ fun WalletPreviewCard(
                     Text(
                         text = stringResource(id = walletType.labelRes()),
                         color = MtColors.TextPrimary,
-                        style = MoneyTrackerTypography.caption,
+                        style = MoneyTrackerTypography.bodyMedium.copy(fontSize = 12.sp),
                         modifier = Modifier
                             .clip(MtShapes.pill)
                             .border(
@@ -105,13 +110,15 @@ fun WalletPreviewCard(
                                 shape = MtShapes.pill
                             )
                             .background(MtColors.White.copy(alpha = 0.14f))
-                            .padding(horizontal = MtSpacing.sm, vertical = 6.dp),
+                            .padding(horizontal = MtSpacing.sm, vertical = 4.dp),
                     )
                 }
 
                 Box(
                     modifier = Modifier
-                        .size(58.dp)
+                        .fillMaxHeight()
+                        .aspectRatio(1f)
+                        .padding(8.dp)
                         .clip(RoundedCornerShape(20.dp))
                         .background(MtColors.White.copy(alpha = 0.13f))
                         .border(
@@ -125,7 +132,7 @@ fun WalletPreviewCard(
                         painter = painterResource(id = icon.drawableRes()),
                         contentDescription = stringResource(id = icon.contentDescriptionRes()),
                         tint = Color.White,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.fillMaxSize().padding(12.dp),
                     )
                 }
             }
@@ -135,7 +142,7 @@ fun WalletPreviewCard(
             Text(
                 text = stringResource(id = R.string.wallet_initial_balance_label),
                 color = MtColors.TextSecondary,
-                style = MoneyTrackerTypography.caption,
+                style = MoneyTrackerTypography.bodyMedium,
             )
             Text(
                 text = balanceText,

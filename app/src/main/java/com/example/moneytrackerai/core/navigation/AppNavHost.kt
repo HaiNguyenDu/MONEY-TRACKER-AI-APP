@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -19,6 +21,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.moneytrackerai.R
+import com.example.moneytrackerai.core.common.auth.AuthSessionExpiredViewModel
 import com.example.moneytrackerai.core.common.notification.AppNotification
 import com.example.moneytrackerai.core.common.notification.AppNotificationType
 import com.example.moneytrackerai.feature.auth.presentation.signin.SignInRoute
@@ -31,11 +34,32 @@ fun AppNavHost(
     navController: NavHostController = rememberNavController(),
     startDestination: String = AppRoute.Splash.route,
     onShowNotification: (AppNotification) -> Unit = {},
+    authSessionExpiredViewModel: AuthSessionExpiredViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val loginSuccessMessage = stringResource(id = R.string.notification_login_success)
+    val sessionExpiredMessage = stringResource(id = R.string.auth_session_expired)
     val successTitle = stringResource(id = R.string.notification_success_title)
+    val errorTitle = stringResource(id = R.string.notification_error_title)
     val infoTitle = stringResource(id = R.string.notification_info_title)
+
+    LaunchedEffect(navController, authSessionExpiredViewModel) {
+        authSessionExpiredViewModel.events.collect {
+            onShowNotification(
+                AppNotification(
+                    type = AppNotificationType.Error,
+                    title = errorTitle,
+                    message = sessionExpiredMessage,
+                )
+            )
+            navController.navigate(AppRoute.SignIn.route) {
+                popUpTo(navController.graph.id) {
+                    inclusive = true
+                }
+                launchSingleTop = true
+            }
+        }
+    }
 
     NavHost(
         navController = navController,

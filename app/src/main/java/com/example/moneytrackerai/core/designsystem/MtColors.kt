@@ -1,5 +1,6 @@
 package com.example.moneytrackerai.core.designsystem
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 object MtColors {
@@ -19,4 +20,12 @@ object MtColors {
     val Stroke = Color(0xFF3A3D73)
     val White = Color(0xFFFFFFFF)
     val Transparent = Color(0x00000000)
+    val SurfaceCardWhiteGradient = Brush.linearGradient(
+        colors = listOf(
+            MtColors.SurfaceCard,
+            Color.White.copy(alpha = 0.16f),
+            MtColors.SurfaceCard.copy(alpha = 0.92f),
+            Color.White.copy(alpha = 0.16f),
+        ),
+    )
 }

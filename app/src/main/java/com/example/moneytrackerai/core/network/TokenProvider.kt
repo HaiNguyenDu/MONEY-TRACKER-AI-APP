@@ -6,6 +6,7 @@ import kotlinx.coroutines.runBlocking
 
 interface TokenProvider {
     fun getAccessToken(): String?
+    fun getRefreshToken(): String?
 }
 
 class SessionTokenProvider @Inject constructor(
@@ -15,6 +16,12 @@ class SessionTokenProvider @Inject constructor(
     override fun getAccessToken(): String? {
         return runBlocking {
             sessionDataStore.getAccessToken()
+        }
+    }
+
+    override fun getRefreshToken(): String? {
+        return runBlocking {
+            sessionDataStore.getRefreshToken()
         }
     }
 }

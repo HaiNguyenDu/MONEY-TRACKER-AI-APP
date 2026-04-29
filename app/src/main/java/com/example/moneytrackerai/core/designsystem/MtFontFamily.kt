@@ -6,7 +6,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.example.moneytrackerai.R
 
 val NimbusSans = FontFamily(
-    Font(R.font.font_nimbussan_light, FontWeight.Light),
-    Font(R.font.font_nimbussan_regular, FontWeight.Normal),
-    Font(R.font.font_nimbussan_bold, FontWeight.Bold),
+    Font(R.font.font_regular, FontWeight.Normal),
+    Font(R.font.font_medium, FontWeight.Medium),
+    Font(R.font.font_bold, FontWeight.Bold),
 )

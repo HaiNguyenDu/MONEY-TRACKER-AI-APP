@@ -1,22 +1,42 @@
 package com.example.moneytrackerai.app
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.common.notification.AppNotificationViewModel
 import com.example.moneytrackerai.core.designsystem.MtTheme
 import com.example.moneytrackerai.core.navigation.AppNavHost
+import com.example.moneytrackerai.core.navigation.AppRoute
 import com.example.moneytrackerai.shared.component.AppNotificationHost
+import com.example.moneytrackerai.shared.component.CoinyBottomNavigationBar
 
 @Composable
 fun MoneyTrackerAiApp(
     notificationViewModel: AppNotificationViewModel = hiltViewModel(),
 ) {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
     MtTheme {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -24,8 +44,37 @@ fun MoneyTrackerAiApp(
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AppNavHost(
+                    navController = navController,
                     onShowNotification = notificationViewModel::show,
                 )
+                AnimatedVisibility(
+                    visible = currentRoute.shouldShowBottomBar(),
+                    enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
+                    exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 2 }),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 24.dp)
+                        .padding(bottom = 12.dp),
+                ) {
+                    CoinyBottomNavigationBar(
+                        selectedRoute = currentRoute,
+                        onHomeClick = { navController.navigateBottomTab(AppRoute.Home.route) },
+                        onWalletClick = { navController.navigateBottomTab(AppRoute.Wallet.route) },
+                        onTransactionsClick = { navController.navigateBottomTab(AppRoute.Transactions.route) },
+                        onProfileClick = { navController.navigateBottomTab(AppRoute.Profile.route) },
+                        onAiChatClick = {
+                            navController.navigate(AppRoute.AiChat.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        homeContentDescription = stringResource(R.string.nav_home),
+                        walletContentDescription = stringResource(R.string.nav_wallet),
+                        transactionsContentDescription = stringResource(R.string.nav_transactions),
+                        profileContentDescription = stringResource(R.string.nav_profile),
+                        aiChatContentDescription = stringResource(R.string.nav_ai_chat),
+                    )
+                }
                 AppNotificationHost(
                     notifications = notificationViewModel.notifications,
                     modifier = Modifier.align(Alignment.TopCenter),
@@ -34,3 +83,24 @@ fun MoneyTrackerAiApp(
         }
     }
 }
+
+private fun String?.shouldShowBottomBar(): Boolean {
+    return this in MainBottomRoutes
+}
+
+private fun NavHostController.navigateBottomTab(route: String) {
+    navigate(route) {
+        popUpTo(AppRoute.Home.route) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+private val MainBottomRoutes = setOf(
+    AppRoute.Home.route,
+    AppRoute.Wallet.route,
+    AppRoute.Transactions.route,
+    AppRoute.Profile.route,
+)

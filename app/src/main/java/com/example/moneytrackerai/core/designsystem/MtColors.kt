@@ -28,4 +28,12 @@ object MtColors {
             Color.White.copy(alpha = 0.16f),
         ),
     )
+
+    val SurfaceCardSecondaryAccentGradient = Brush.verticalGradient(
+        colors = listOf(
+            SurfaceCardAlt.copy(alpha = 0.96f),
+            SecondaryAccent.copy(alpha = 0.28f)
+        ),
+    )
+
 }

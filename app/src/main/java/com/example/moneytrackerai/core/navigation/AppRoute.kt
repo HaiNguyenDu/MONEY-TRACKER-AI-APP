@@ -21,6 +21,22 @@ sealed interface AppRoute : NavigationDestination {
         override val route: String = "home"
     }
 
+    data object Wallet : AppRoute {
+        override val route: String = "wallet"
+    }
+
+    data object Transactions : AppRoute {
+        override val route: String = "transactions"
+    }
+
+    data object Profile : AppRoute {
+        override val route: String = "profile"
+    }
+
+    data object AiChat : AppRoute {
+        override val route: String = "ai_chat"
+    }
+
     data object AddWallet : AppRoute {
         const val SetupRequiredArg = "setupRequired"
         const val BaseRoute = "add_wallet"

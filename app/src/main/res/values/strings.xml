@@ -153,6 +153,28 @@
     <string name="bill_scan_title">AI Bill Scan</string>
     <string name="bill_scan_loading_message">AI is scanning bill...</string>
 
+    <string name="time_period_select_date_range">Select date range</string>
+    <string name="time_period_select_month">Select month</string>
+    <string name="time_period_choose_one_day_or_range">Choose one day or a custom range</string>
+    <string name="time_period_choose_month_to_review">Choose the month you want to review</string>
+    <string name="time_period_day">Day</string>
+    <string name="time_period_month">Month</string>
+    <string name="time_period_year">Year</string>
+    <string name="time_period_show_amounts">Show amounts</string>
+    <string name="time_period_clear">Clear</string>
+    <string name="time_period_apply">Apply</string>
+    <string name="time_period_selected_date">Selected: %1$s</string>
+    <string name="time_period_selected_range">Selected: %1$s</string>
+    <string name="time_period_selected_month">Selected: %1$s</string>
+    <string name="time_period_no_date_selected">Selected: No date</string>
+    <string name="time_period_cd_close">Close time period picker</string>
+    <string name="time_period_cd_previous_month">Previous month</string>
+    <string name="time_period_cd_next_month">Next month</string>
+    <string name="time_period_cd_previous_year">Previous year</string>
+    <string name="time_period_cd_next_year">Next year</string>
+    <string name="time_period_cd_previous_year_range">Previous year range</string>
+    <string name="time_period_cd_next_year_range">Next year range</string>
+
     <string name="nav_home">Home</string>
     <string name="nav_wallet">Wallet</string>
     <string name="nav_transactions">Transactions</string>

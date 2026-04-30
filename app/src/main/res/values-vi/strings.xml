@@ -153,6 +153,28 @@
     <string name="bill_scan_title">Quét hóa đơn AI</string>
     <string name="bill_scan_loading_message">AI đang quét hóa đơn...</string>
 
+    <string name="time_period_select_date_range">Chọn khoảng ngày</string>
+    <string name="time_period_select_month">Chọn tháng</string>
+    <string name="time_period_choose_one_day_or_range">Chọn một ngày hoặc một khoảng tùy chỉnh</string>
+    <string name="time_period_choose_month_to_review">Chọn tháng bạn muốn xem</string>
+    <string name="time_period_day">Ngày</string>
+    <string name="time_period_month">Tháng</string>
+    <string name="time_period_year">Năm</string>
+    <string name="time_period_show_amounts">Hiện số tiền</string>
+    <string name="time_period_clear">Xóa</string>
+    <string name="time_period_apply">Áp dụng</string>
+    <string name="time_period_selected_date">Đã chọn: %1$s</string>
+    <string name="time_period_selected_range">Đã chọn: %1$s</string>
+    <string name="time_period_selected_month">Đã chọn: %1$s</string>
+    <string name="time_period_no_date_selected">Đã chọn: Chưa chọn ngày</string>
+    <string name="time_period_cd_close">Đóng bộ chọn thời gian</string>
+    <string name="time_period_cd_previous_month">Tháng trước</string>
+    <string name="time_period_cd_next_month">Tháng sau</string>
+    <string name="time_period_cd_previous_year">Năm trước</string>
+    <string name="time_period_cd_next_year">Năm sau</string>
+    <string name="time_period_cd_previous_year_range">Nhóm năm trước</string>
+    <string name="time_period_cd_next_year_range">Nhóm năm sau</string>
+
     <string name="nav_home">Trang chủ</string>
     <string name="nav_wallet">Ví</string>
     <string name="nav_transactions">Giao dịch</string>

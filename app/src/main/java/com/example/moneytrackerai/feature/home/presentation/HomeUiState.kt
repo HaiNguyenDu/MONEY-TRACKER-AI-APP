@@ -2,6 +2,9 @@ package com.example.moneytrackerai.feature.home.presentation
 
 import androidx.annotation.DrawableRes
 import com.example.moneytrackerai.R
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodDate
+import java.text.DateFormatSymbols
+import java.util.Locale
 
 data class HomeUiState(
     val userName: String = "Sarah Jenkins",
@@ -9,7 +12,10 @@ data class HomeUiState(
     val income: String = "$8,450.00",
     val expense: String = "$3,210.00",
     val selectedTimeframe: HomeTimeframe = HomeTimeframe.Month,
-    val monthLabel: String = "Apr 2026",
+    val selectedMonthYear: Int = currentHomeMonth().year,
+    val selectedMonth: Int = currentHomeMonth().month,
+    val monthLabel: String = formatHomeMonthLabel(selectedMonthYear, selectedMonth),
+    val isTimePeriodPickerVisible: Boolean = false,
     val wallets: List<HomeWalletUiModel> = defaultWallets,
     val quickActions: List<HomeQuickActionUiModel> = defaultQuickActions,
     val transactions: List<HomeTransactionUiModel> = defaultTransactions,
@@ -137,3 +143,14 @@ private val defaultTransactions = listOf(
         isIncome = false,
     ),
 )
+
+private fun currentHomeMonth(): TimePeriodDate = TimePeriodDate.today()
+
+fun formatHomeMonthLabel(year: Int, month: Int): String {
+    val monthName = DateFormatSymbols
+        .getInstance(Locale.ENGLISH)
+        .shortMonths
+        .getOrNull(month - 1)
+        .orEmpty()
+    return "$monthName $year"
+}

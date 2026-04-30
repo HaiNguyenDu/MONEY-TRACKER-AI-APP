@@ -1,8 +1,10 @@
 package com.example.moneytrackerai.core.di
 
+import com.example.moneytrackerai.BuildConfig
 import com.example.moneytrackerai.core.datastore.SessionDataStore
 import com.example.moneytrackerai.core.network.AuthInterceptor
 import com.example.moneytrackerai.core.network.RetrofitFactory
+import com.example.moneytrackerai.core.network.SafeHttpLogger
 import com.example.moneytrackerai.core.network.SessionTokenProvider
 import com.example.moneytrackerai.core.network.TokenAuthenticator
 import com.example.moneytrackerai.core.network.TokenProvider
@@ -16,6 +18,7 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Named
 import javax.inject.Singleton
 import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 
 @Module
@@ -43,9 +46,11 @@ object NetworkModule {
     fun provideOkHttpClient(
         authInterceptor: AuthInterceptor,
         tokenAuthenticator: TokenAuthenticator,
+        httpLoggingInterceptor: HttpLoggingInterceptor,
     ): OkHttpClient {
         return OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
+            .addInterceptor(httpLoggingInterceptor)
             .authenticator(tokenAuthenticator)
             .build()
     }
@@ -53,9 +58,27 @@ object NetworkModule {
     @Provides
     @Singleton
     @Named(PUBLIC_OKHTTP_CLIENT)
-    fun providePublicOkHttpClient(): OkHttpClient {
+    fun providePublicOkHttpClient(
+        httpLoggingInterceptor: HttpLoggingInterceptor,
+    ): OkHttpClient {
         return OkHttpClient.Builder()
+            .addInterceptor(httpLoggingInterceptor)
             .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideHttpLoggingInterceptor(): HttpLoggingInterceptor {
+        return HttpLoggingInterceptor(SafeHttpLogger()).apply {
+            level = if (BuildConfig.DEBUG) {
+                HttpLoggingInterceptor.Level.BODY
+            } else {
+                HttpLoggingInterceptor.Level.NONE
+            }
+//            redactHeader("Authorization")
+//            redactHeader("Cookie")
+//            redactHeader("Set-Cookie")
+        }
     }
 
     @Provides

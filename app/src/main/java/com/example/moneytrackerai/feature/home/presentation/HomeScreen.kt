@@ -23,6 +23,10 @@ import com.example.moneytrackerai.feature.home.presentation.component.RecentTran
 import com.example.moneytrackerai.feature.home.presentation.component.SpendingLocationMapPreview
 import com.example.moneytrackerai.feature.home.presentation.component.TotalBalanceCard
 import com.example.moneytrackerai.feature.home.presentation.component.WalletHorizontalList
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerBottomSheet
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerMode
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerResult
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodSelection
 
 @Composable
 fun HomeScreen(
@@ -136,5 +140,25 @@ fun HomeScreen(
                 )
             }
         }
+
+        TimePeriodPickerBottomSheet(
+            visible = uiState.isTimePeriodPickerVisible,
+            mode = TimePeriodPickerMode.DateRange,
+            onDismissRequest = {
+                onEvent(HomeUiEvent.OnTimePeriodPickerDismiss)
+            },
+            onApply = { result ->
+                if (result is TimePeriodPickerResult.Month) {
+                    onEvent(HomeUiEvent.OnMonthPickerApplied(result.year, result.month))
+                }
+            },
+            onClear = {
+                onEvent(HomeUiEvent.OnTimePeriodPickerClear)
+            },
+            initialSelection = TimePeriodSelection.Month(
+                year = uiState.selectedMonthYear,
+                month = uiState.selectedMonth,
+            ),
+        )
     }
 }

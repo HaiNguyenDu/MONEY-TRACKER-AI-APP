@@ -4,6 +4,9 @@ sealed interface HomeUiEvent {
     data object OnNotificationClick : HomeUiEvent
     data class OnTimeframeSelected(val timeframe: HomeTimeframe) : HomeUiEvent
     data object OnMonthClick : HomeUiEvent
+    data object OnTimePeriodPickerDismiss : HomeUiEvent
+    data object OnTimePeriodPickerClear : HomeUiEvent
+    data class OnMonthPickerApplied(val year: Int, val month: Int) : HomeUiEvent
     data class OnQuickActionClick(val actionType: HomeQuickActionType) : HomeUiEvent
     data class OnWalletClick(val walletId: String) : HomeUiEvent
     data object OnSeeAllWalletsClick : HomeUiEvent

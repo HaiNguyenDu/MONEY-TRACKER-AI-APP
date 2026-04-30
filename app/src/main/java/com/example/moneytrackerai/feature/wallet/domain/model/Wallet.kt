@@ -9,6 +9,7 @@ data class Wallet(
     val description: String?,
     val balance: BigDecimal,
     val currencyCode: String,
+    val color: String,
     val isDefault: Boolean,
     val isExcludedFromReport: Boolean,
 )

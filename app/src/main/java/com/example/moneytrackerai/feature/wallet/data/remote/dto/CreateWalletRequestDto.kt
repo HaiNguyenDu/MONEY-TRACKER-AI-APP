@@ -14,6 +14,8 @@ data class CreateWalletRequestDto(
     val balance: BigDecimal,
     @SerializedName("currencyCode")
     val currencyCode: String,
+    @SerializedName("color")
+    val color: String,
     @SerializedName("isDefault")
     val isDefault: Boolean,
     @SerializedName("isExcludedFromReport")

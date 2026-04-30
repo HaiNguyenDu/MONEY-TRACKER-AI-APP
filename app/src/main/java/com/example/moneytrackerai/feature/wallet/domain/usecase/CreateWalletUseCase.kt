@@ -15,6 +15,7 @@ class CreateWalletUseCase @Inject constructor(
         description: String?,
         balance: BigDecimal,
         currencyCode: String,
+        color:String,
         isDefault: Boolean,
         isExcludedFromReport: Boolean,
     ): AppResult<Wallet> {
@@ -24,6 +25,7 @@ class CreateWalletUseCase @Inject constructor(
             description = description,
             balance = balance,
             currencyCode = currencyCode,
+            color = color,
             isDefault = isDefault,
             isExcludedFromReport = isExcludedFromReport,
         )

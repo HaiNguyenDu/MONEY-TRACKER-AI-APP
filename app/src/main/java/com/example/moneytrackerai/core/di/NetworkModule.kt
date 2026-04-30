@@ -10,6 +10,7 @@ import com.example.moneytrackerai.core.network.TokenAuthenticator
 import com.example.moneytrackerai.core.network.TokenProvider
 import com.example.moneytrackerai.feature.auth.data.remote.AuthApi
 import com.example.moneytrackerai.feature.auth.data.remote.AuthRefreshApi
+import com.example.moneytrackerai.feature.budget_report.data.remote.BudgetApi
 import com.example.moneytrackerai.feature.wallet.data.remote.WalletApi
 import dagger.Module
 import dagger.Provides
@@ -108,6 +109,12 @@ object NetworkModule {
     @Singleton
     fun provideWalletApi(retrofit: Retrofit): WalletApi {
         return retrofit.create(WalletApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideBudgetApi(retrofit: Retrofit): BudgetApi {
+        return retrofit.create(BudgetApi::class.java)
     }
 
     @Provides

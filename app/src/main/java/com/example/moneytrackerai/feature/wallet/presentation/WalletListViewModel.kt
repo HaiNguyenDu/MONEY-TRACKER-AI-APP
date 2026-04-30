@@ -93,15 +93,18 @@ class WalletListViewModel @Inject constructor(
             isDefault = isDefault,
             isExcluded = isExcludedFromReport,
             iconKey = this.icon,
+            colorKey = color,
             iconRes = icon.drawableRes(),
         )
     }
 
     private fun BigDecimal.formatMoney(currencyCode: String): String {
         val normalizedCode = currencyCode.uppercase(Locale.US)
+        val isVND = normalizedCode == "VND"
+        val fractionDigits = if (isVND) 0 else 2
         val formatter = NumberFormat.getNumberInstance(Locale.US).apply {
-            minimumFractionDigits = 2
-            maximumFractionDigits = 2
+            minimumFractionDigits = fractionDigits
+            maximumFractionDigits = fractionDigits
         }
         val amount = setScale(2, RoundingMode.HALF_UP)
         return when (normalizedCode) {

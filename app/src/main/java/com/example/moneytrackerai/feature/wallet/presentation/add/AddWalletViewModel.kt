@@ -123,6 +123,7 @@ class AddWalletViewModel @Inject constructor(
                     balance = parsedBalance,
                     currencyCode = state.selectedCurrency.code,
                     isDefault = state.isDefault || state.isFirstWalletSetup,
+                    color = state.selectedColorKey,
                     isExcludedFromReport = state.isExcludedFromReport,
                 )
             ) {

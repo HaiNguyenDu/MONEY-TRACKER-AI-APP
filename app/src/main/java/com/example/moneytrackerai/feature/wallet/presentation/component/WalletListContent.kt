@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,10 +29,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,6 +47,7 @@ import com.example.moneytrackerai.core.designsystem.MtShapes
 import com.example.moneytrackerai.core.designsystem.MtSpacing
 import com.example.moneytrackerai.core.designsystem.MtTypography
 import com.example.moneytrackerai.feature.wallet.presentation.WalletUiModel
+import com.example.moneytrackerai.feature.wallet.presentation.add.WalletThemeColor
 import kotlinx.coroutines.delay
 
 @Composable
@@ -60,13 +65,13 @@ fun WalletListContent(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(animationSpec = tween(220)) +
-            slideInVertically(animationSpec = tween(260), initialOffsetY = { it / 5 }),
+        enter = fadeIn(animationSpec = tween(220)) + slideInVertically(
+            animationSpec = tween(260),
+            initialOffsetY = { it / 5 }),
         modifier = modifier,
     ) {
         WalletCardItem(
             wallet = wallet,
-            index = index,
             onClick = onWalletClick,
         )
     }
@@ -75,7 +80,6 @@ fun WalletListContent(
 @Composable
 fun WalletCardItem(
     wallet: WalletUiModel,
-    index: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -85,12 +89,12 @@ fun WalletCardItem(
         animationSpec = tween(120),
         label = "walletCardPressScale",
     )
-    val accent = wallet.accentColor(index)
-
+    val color = WalletThemeColor.fromKey(wallet.colorKey ?: "").toAccentColor()
+    val accent = wallet.accentColor(color.toArgb())
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(188.dp)
+            .wrapContentHeight()
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -132,11 +136,11 @@ fun WalletCardItem(
                     },
                 )
             }
-            .padding(MtSpacing.xl),
+            .padding(MtSpacing.lg),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -160,8 +164,6 @@ fun WalletCardItem(
                         )
                         if (wallet.isDefault) {
                             WalletBadge(type = WalletBadgeType.Default)
-                        } else if (wallet.isExcluded) {
-                            WalletBadge(type = WalletBadgeType.Excluded)
                         }
                     }
                     wallet.maskedValue?.let { maskedValue ->
@@ -176,8 +178,8 @@ fun WalletCardItem(
                 }
                 Box(
                     modifier = Modifier
-                        .size(62.dp)
-                        .clip(MtShapes.pill)
+                        .size(50.dp)
+                        .clip(MtShapes.medium)
                         .background(MtColors.White.copy(alpha = if (wallet.isDefault) 0.16f else 0.08f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -185,23 +187,43 @@ fun WalletCardItem(
                         painter = painterResource(id = wallet.iconRes),
                         contentDescription = stringResource(id = R.string.wallet_cd_wallet_icon),
                         tint = MtColors.TextPrimary,
-                        modifier = Modifier.size(30.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }
-            Spacer(modifier = Modifier.weight(1f))
+
             Text(
                 text = stringResource(id = R.string.wallet_balance_label),
                 color = MtColors.TextSecondary,
                 style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.Medium),
             )
-            Text(
-                text = wallet.balance,
-                color = MtColors.TextPrimary,
-                style = MtTypography.displayLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Text(
+                    text = wallet.balance,
+                    color = MtColors.TextPrimary,
+                    style = MtTypography.displayMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = true)
+                )
+
+                Spacer(modifier = Modifier.height(MtSpacing.sm))
+
+                Icon(
+                    painter = painterResource(
+                        id = R.drawable.ic_star
+                    ),
+                    contentDescription = null,
+                    tint = accent.copy(0.5f),
+                    modifier = Modifier
+                        .size(50.dp)
+                        .alpha(0.6f)
+                )
+            }
         }
     }
 }

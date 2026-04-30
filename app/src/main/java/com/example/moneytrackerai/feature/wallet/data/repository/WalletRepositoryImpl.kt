@@ -20,6 +20,7 @@ class WalletRepositoryImpl @Inject constructor(
             is AppResult.Success -> AppResult.Success(
                 result.data.toWalletListResponseDto().wallets.map { it.toDomain() }
             )
+
             is AppResult.Error -> result
         }
     }
@@ -29,6 +30,7 @@ class WalletRepositoryImpl @Inject constructor(
         icon: String,
         description: String?,
         balance: BigDecimal,
+        color: String,
         currencyCode: String,
         isDefault: Boolean,
         isExcludedFromReport: Boolean,
@@ -39,6 +41,7 @@ class WalletRepositoryImpl @Inject constructor(
             description = description?.trim()?.takeIf { it.isNotEmpty() },
             balance = balance,
             currencyCode = currencyCode,
+            color = color,
             isDefault = isDefault,
             isExcludedFromReport = isExcludedFromReport,
         )

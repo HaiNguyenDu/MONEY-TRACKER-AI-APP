@@ -12,6 +12,7 @@ interface WalletRepository {
         icon: String,
         description: String?,
         balance: BigDecimal,
+        color: String,
         currencyCode: String,
         isDefault: Boolean,
         isExcludedFromReport: Boolean,

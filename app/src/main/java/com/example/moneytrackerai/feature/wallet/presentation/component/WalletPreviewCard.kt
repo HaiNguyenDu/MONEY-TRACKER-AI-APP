@@ -85,7 +85,9 @@ fun WalletPreviewCard(
         )
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top,
             ) {
@@ -132,7 +134,9 @@ fun WalletPreviewCard(
                         painter = painterResource(id = icon.drawableRes()),
                         contentDescription = stringResource(id = icon.contentDescriptionRes()),
                         tint = Color.White,
-                        modifier = Modifier.fillMaxSize().padding(12.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp),
                     )
                 }
             }

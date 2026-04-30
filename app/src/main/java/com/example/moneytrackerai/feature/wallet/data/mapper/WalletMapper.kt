@@ -15,6 +15,7 @@ fun WalletResponseDto.toDomain(): Wallet {
         description = description,
         balance = balance.toMoneyOrZero(),
         currencyCode = currencyCode ?: "VND",
+        color = color ?: "purple",
         isDefault = isDefault == true,
         isExcludedFromReport = isExcludedFromReport == true,
     )
@@ -56,6 +57,7 @@ fun JsonElement.toWalletResponseDto(): WalletResponseDto {
         description = null,
         balance = null,
         currencyCode = null,
+        color = null,
         isDefault = null,
         isExcludedFromReport = null,
         createdAt = null,
@@ -72,6 +74,7 @@ private fun JsonElement.asWalletDtoOrNull(): WalletResponseDto? {
         description = objectValue.stringMember("description"),
         balance = objectValue.stringMember("balance"),
         currencyCode = objectValue.stringMember("currencyCode"),
+        color = objectValue.stringMember("color"),
         isDefault = objectValue.booleanMember("isDefault"),
         isExcludedFromReport = objectValue.booleanMember("isExcludedFromReport"),
         createdAt = objectValue.stringMember("createdAt"),

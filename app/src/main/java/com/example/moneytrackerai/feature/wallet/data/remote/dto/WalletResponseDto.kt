@@ -7,6 +7,7 @@ data class WalletResponseDto(
     val description: String?,
     val balance: String?,
     val currencyCode: String?,
+    val color:String?,
     val isDefault: Boolean?,
     val isExcludedFromReport: Boolean?,
     val createdAt: String?,

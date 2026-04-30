@@ -49,5 +49,6 @@ fun WalletThemeColor.toAccentColor(): Color {
         WalletThemeColor.Blue -> MtColors.AccentBlue
         WalletThemeColor.Green -> MtColors.Success
         WalletThemeColor.Amber -> MtColors.Warning
+        WalletThemeColor.Orange -> MtColors.Danger
     }
 }

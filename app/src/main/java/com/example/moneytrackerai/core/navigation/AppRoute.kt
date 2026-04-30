@@ -1,5 +1,7 @@
 package com.example.moneytrackerai.core.navigation
 
+import android.net.Uri
+
 sealed interface AppRoute : NavigationDestination {
     data object Splash : AppRoute {
         override val route: String = "splash"
@@ -23,6 +25,20 @@ sealed interface AppRoute : NavigationDestination {
 
     data object Wallet : AppRoute {
         override val route: String = "wallet"
+    }
+
+    data object WalletList : AppRoute {
+        override val route: String = "wallet_list"
+    }
+
+    data object WalletDetail : AppRoute {
+        const val WalletIdArg = "walletId"
+        const val BaseRoute = "wallet_detail"
+        override val route: String = "$BaseRoute/{$WalletIdArg}"
+
+        fun createRoute(walletId: String): String {
+            return "$BaseRoute/${Uri.encode(walletId)}"
+        }
     }
 
     data object Transactions : AppRoute {

@@ -1,5 +1,9 @@
 package com.example.moneytrackerai.core.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +32,8 @@ import com.example.moneytrackerai.feature.auth.presentation.signin.SignInRoute
 import com.example.moneytrackerai.feature.auth.presentation.signup.SignUpRoute
 import com.example.moneytrackerai.feature.home.presentation.HomeRoute
 import com.example.moneytrackerai.feature.splash.presentation.SplashRoute
+import com.example.moneytrackerai.feature.wallet.presentation.WalletDetailRoute
+import com.example.moneytrackerai.feature.wallet.presentation.WalletListRoute
 import com.example.moneytrackerai.feature.wallet.presentation.add.AddWalletRoute
 
 @Composable
@@ -244,7 +250,7 @@ fun AppNavHost(
                     // Notifications screen will be wired when that feature exists.
                 },
                 onNavigateToWallets = {
-                    navController.navigate(AppRoute.Wallet.route) {
+                    navController.navigate(AppRoute.WalletList.route) {
                         launchSingleTop = true
                     }
                 },
@@ -269,6 +275,72 @@ fun AppNavHost(
                 },
                 onNavigateToMap = {
                     // Map route is not implemented yet.
+                },
+            )
+        }
+        composable(
+            route = AppRoute.WalletList.route,
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(300),
+                    )
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(180))
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(220))
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) {
+            WalletListRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onNavigateToAddWallet = {
+                    navController.navigate(AppRoute.AddWallet.createRoute(setupRequired = false))
+                },
+                onNavigateToWalletDetail = { walletId ->
+                    navController.navigate(AppRoute.WalletDetail.createRoute(walletId))
+                },
+            )
+        }
+        composable(
+            route = AppRoute.WalletDetail.route,
+            arguments = listOf(
+                navArgument(AppRoute.WalletDetail.WalletIdArg) {
+                    type = NavType.StringType
+                }
+            ),
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) { backStackEntry ->
+            WalletDetailRoute(
+                walletId = backStackEntry.arguments
+                    ?.getString(AppRoute.WalletDetail.WalletIdArg)
+                    .orEmpty(),
+                onBackClick = {
+                    navController.popBackStack()
                 },
             )
         }

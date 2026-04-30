@@ -99,6 +99,20 @@
     <string name="wallet_icon_e_wallet">E-wallet icon</string>
     <string name="wallet_icon_savings">Savings wallet icon</string>
     <string name="wallet_icon_credit_card">Credit card wallet icon</string>
+    <string name="wallet_list_title">My Wallets</string>
+    <string name="wallet_total_balance">Total Balance</string>
+    <plurals name="wallet_hidden_count">
+        <item quantity="one">Excludes %d hidden wallet</item>
+        <item quantity="other">Excludes %d hidden wallets</item>
+    </plurals>
+    <string name="wallet_balance_label">Balance</string>
+    <string name="wallet_badge_default">Default</string>
+    <string name="wallet_badge_excluded">Excluded</string>
+    <string name="wallet_empty_title">No wallets yet</string>
+    <string name="wallet_empty_description">Create your first wallet to start tracking balances, spending, and AI insights.</string>
+    <string name="wallet_detail_title">Wallet Detail</string>
+    <string name="wallet_cd_add_wallet">Add wallet</string>
+    <string name="wallet_cd_wallet_icon">Wallet icon</string>
 
     <string name="dashboard_title">Dashboard</string>
     <string name="home_title">Home</string>

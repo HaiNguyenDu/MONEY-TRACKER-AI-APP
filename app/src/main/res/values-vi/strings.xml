@@ -99,6 +99,20 @@
     <string name="wallet_icon_e_wallet">Biểu tượng ví điện tử</string>
     <string name="wallet_icon_savings">Biểu tượng ví tiết kiệm</string>
     <string name="wallet_icon_credit_card">Biểu tượng ví thẻ tín dụng</string>
+    <string name="wallet_list_title">Ví của tôi</string>
+    <string name="wallet_total_balance">Tổng số dư</string>
+    <plurals name="wallet_hidden_count">
+        <item quantity="one">Không tính %d ví ẩn</item>
+        <item quantity="other">Không tính %d ví ẩn</item>
+    </plurals>
+    <string name="wallet_balance_label">Số dư</string>
+    <string name="wallet_badge_default">Mặc định</string>
+    <string name="wallet_badge_excluded">Không tính</string>
+    <string name="wallet_empty_title">Chưa có ví</string>
+    <string name="wallet_empty_description">Tạo ví đầu tiên để bắt đầu theo dõi số dư, chi tiêu và gợi ý AI.</string>
+    <string name="wallet_detail_title">Chi tiết ví</string>
+    <string name="wallet_cd_add_wallet">Thêm ví</string>
+    <string name="wallet_cd_wallet_icon">Biểu tượng ví</string>
 
     <string name="dashboard_title">Bảng điều khiển</string>
     <string name="home_title">Trang chủ</string>

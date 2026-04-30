@@ -1,5 +1,6 @@
 package com.example.moneytrackerai.core.datastore
 
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -46,6 +47,7 @@ class SessionDataStore @Inject constructor(
     }
 
     suspend fun getAccessToken(): String? {
+        Log.d("token", sessionData.first().accessToken.toString())
         return sessionData.first().accessToken
     }
 

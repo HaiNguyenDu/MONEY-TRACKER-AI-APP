@@ -2,6 +2,7 @@ package com.example.moneytrackerai.feature.home.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodDate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
@@ -26,7 +27,34 @@ class HomeViewModel @Inject constructor() : ViewModel() {
             is HomeUiEvent.OnTimeframeSelected -> {
                 _uiState.update { it.copy(selectedTimeframe = event.timeframe) }
             }
-            HomeUiEvent.OnMonthClick -> emitEffect(HomeUiEffect.NavigateReports)
+            HomeUiEvent.OnMonthClick -> {
+                _uiState.update { it.copy(isTimePeriodPickerVisible = true) }
+            }
+            HomeUiEvent.OnTimePeriodPickerDismiss -> {
+                _uiState.update { it.copy(isTimePeriodPickerVisible = false) }
+            }
+            HomeUiEvent.OnTimePeriodPickerClear -> {
+                _uiState.update {
+                    val currentMonth = TimePeriodDate.today()
+                    it.copy(
+                        selectedMonthYear = currentMonth.year,
+                        selectedMonth = currentMonth.month,
+                        monthLabel = formatHomeMonthLabel(currentMonth.year, currentMonth.month),
+                        isTimePeriodPickerVisible = false,
+                    )
+                }
+            }
+            is HomeUiEvent.OnMonthPickerApplied -> {
+                _uiState.update {
+                    it.copy(
+                        selectedTimeframe = HomeTimeframe.Month,
+                        selectedMonthYear = event.year,
+                        selectedMonth = event.month,
+                        monthLabel = formatHomeMonthLabel(event.year, event.month),
+                        isTimePeriodPickerVisible = false,
+                    )
+                }
+            }
             is HomeUiEvent.OnQuickActionClick -> handleQuickAction(event.actionType)
             is HomeUiEvent.OnWalletClick -> emitEffect(HomeUiEffect.NavigateWallets)
             HomeUiEvent.OnSeeAllWalletsClick -> emitEffect(HomeUiEffect.NavigateWallets)

@@ -60,8 +60,8 @@ fun MoneyTrackerAiApp(
                     CoinyBottomNavigationBar(
                         selectedRoute = currentRoute,
                         onHomeClick = { navController.navigateBottomTab(AppRoute.Home.route) },
-                        onWalletClick = { navController.navigateBottomTab(AppRoute.Wallet.route) },
-                        onTransactionsClick = { navController.navigateBottomTab(AppRoute.Transactions.route) },
+                        onWalletClick = { navController.navigateBottomTab(AppRoute.Transactions.route) },
+                        onTransactionsClick = { navController.navigateBottomTab(AppRoute.Budget.route) },
                         onProfileClick = { navController.navigateBottomTab(AppRoute.Profile.route) },
                         onAiChatClick = {
                             navController.navigate(AppRoute.AiChat.route) {
@@ -69,8 +69,8 @@ fun MoneyTrackerAiApp(
                             }
                         },
                         homeContentDescription = stringResource(R.string.nav_home),
-                        walletContentDescription = stringResource(R.string.nav_wallet),
-                        transactionsContentDescription = stringResource(R.string.nav_transactions),
+                        walletContentDescription = stringResource(R.string.nav_transactions),
+                        transactionsContentDescription = stringResource(R.string.nav_budget),
                         profileContentDescription = stringResource(R.string.nav_profile),
                         aiChatContentDescription = stringResource(R.string.nav_ai_chat),
                     )
@@ -100,7 +100,7 @@ private fun NavHostController.navigateBottomTab(route: String) {
 
 private val MainBottomRoutes = setOf(
     AppRoute.Home.route,
-    AppRoute.Wallet.route,
     AppRoute.Transactions.route,
+    AppRoute.Budget.route,
     AppRoute.Profile.route,
 )

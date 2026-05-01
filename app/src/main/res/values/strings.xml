@@ -191,6 +191,25 @@
     <string name="wallet_tip_learn_more">Learn More</string>
     <string name="transaction_title">Transaction</string>
     <string name="transaction_skeleton">Transaction activity is coming soon.</string>
+    <string name="transactions_title">Transactions</string>
+    <string name="transactions_subtitle">Track every income and expense</string>
+    <string name="transaction_search_placeholder">Search transactions...</string>
+    <string name="transaction_all">All</string>
+    <string name="transaction_income">Income</string>
+    <string name="transaction_expense">Expense</string>
+    <string name="transaction_net_balance">Net Balance</string>
+    <string name="transaction_filter_wallet">Wallet</string>
+    <string name="transaction_filter_category">Category</string>
+    <string name="transaction_filter_date">Date</string>
+    <string name="transaction_filter_sort">Sort</string>
+    <string name="transaction_filter_more">More</string>
+    <string name="transaction_ai_insight">AI Insight</string>
+    <string name="transaction_ask_ai">Ask AI</string>
+    <string name="transaction_empty_title">No transactions yet</string>
+    <string name="transaction_empty_description">Start tracking your income and expenses.</string>
+    <string name="transaction_add">Add Transaction</string>
+    <string name="transaction_cd_filter">Open transaction filters</string>
+    <string name="transaction_cd_add">Add transaction</string>
     <string name="profile_title">Profile</string>
     <string name="profile_skeleton">Profile settings are coming soon.</string>
     <string name="ai_chat_skeleton">AI financial chat is coming soon.</string>
@@ -290,7 +309,8 @@
 
     <string name="nav_home">Home</string>
     <string name="nav_wallet">Wallet</string>
-    <string name="nav_transactions">Budgets</string>
+    <string name="nav_transactions">Transactions</string>
+    <string name="nav_budget">Budget</string>
     <string name="nav_profile">Profile</string>
     <string name="nav_ai_chat">Open AI chat</string>
 

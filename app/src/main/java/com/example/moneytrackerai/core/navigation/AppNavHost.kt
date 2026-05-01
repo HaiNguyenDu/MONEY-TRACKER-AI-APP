@@ -28,12 +28,14 @@ import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.common.auth.AuthSessionExpiredViewModel
 import com.example.moneytrackerai.core.common.notification.AppNotification
 import com.example.moneytrackerai.core.common.notification.AppNotificationType
+import com.example.moneytrackerai.core.common.result.AppError
 import com.example.moneytrackerai.feature.budget_report.presentation.add.AddBudgetRoute
 import com.example.moneytrackerai.feature.auth.presentation.signin.SignInRoute
 import com.example.moneytrackerai.feature.auth.presentation.signup.SignUpRoute
 import com.example.moneytrackerai.feature.budget_report.presentation.BudgetRoute
 import com.example.moneytrackerai.feature.home.presentation.HomeRoute
 import com.example.moneytrackerai.feature.splash.presentation.SplashRoute
+import com.example.moneytrackerai.feature.transaction.presentation.TransactionsRoute
 import com.example.moneytrackerai.feature.wallet.presentation.WalletDetailRoute
 import com.example.moneytrackerai.feature.wallet.presentation.WalletListRoute
 import com.example.moneytrackerai.feature.wallet.presentation.add_edit.AddEditWalletRoute
@@ -421,6 +423,45 @@ fun AppNavHost(
             )
         }
         composable(AppRoute.Transactions.route) {
+            TransactionsRoute(
+                onNavigateToAddTransaction = {
+                    // Add Transaction route will be wired when that screen is implemented.
+                },
+                onNavigateToTransactionDetail = {
+                    // Transaction Detail route will be wired when that screen is implemented.
+                },
+                onOpenFilterSheet = {
+                    // Transaction filter sheet will be wired when wallet/category pickers are ready.
+                },
+                onOpenWalletFilter = {
+                    // Wallet filter sheet will be wired when filter UI is implemented.
+                },
+                onOpenCategoryFilter = {
+                    // Category filter sheet will be wired when filter UI is implemented.
+                },
+                onOpenDatePicker = {
+                    // Date filter picker will be wired when reusable date filters are ready.
+                },
+                onOpenPeriodPicker = {
+                    // Compact previous/next month selector is active; full period picker can be wired later.
+                },
+                onNavigateToAiChat = {
+                    navController.navigate(AppRoute.AiChat.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onShowError = { error ->
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Error,
+                            title = errorTitle,
+                            message = error.toDisplayMessage(context),
+                        )
+                    )
+                },
+            )
+        }
+        composable(AppRoute.Budget.route) {
             BudgetRoute(
                 onNavigateToAddBudget = {
                     navController.navigate(AppRoute.AddBudget.route)
@@ -458,8 +499,8 @@ fun AppNavHost(
                     navController.popBackStack()
                 },
                 onBudgetCreated = {
-                    navController.navigate(AppRoute.Transactions.route) {
-                        popUpTo(AppRoute.Transactions.route) {
+                    navController.navigate(AppRoute.Budget.route) {
+                        popUpTo(AppRoute.Budget.route) {
                             inclusive = true
                         }
                         launchSingleTop = true
@@ -481,6 +522,36 @@ fun AppNavHost(
             )
         }
     }
+}
+
+private fun AppError.toDisplayMessage(context: android.content.Context): String {
+    return when (this) {
+        AppError.Network -> context.getString(R.string.error_network)
+        AppError.Timeout -> context.getString(R.string.error_timeout)
+        is AppError.Unauthorized -> message.cleanOrNull()
+            ?: context.getString(R.string.error_unauthorized)
+        is AppError.Forbidden -> message.cleanOrNull()
+            ?: context.getString(R.string.error_forbidden)
+        is AppError.NotFound -> message.cleanOrNull()
+            ?: context.getString(R.string.error_not_found)
+        is AppError.Validation -> details.toDisplayMessage()
+            ?: message.cleanOrNull()
+            ?: context.getString(R.string.error_validation)
+        is AppError.Server -> message.cleanOrNull()
+            ?: context.getString(R.string.error_server)
+        is AppError.Unknown -> message.cleanOrNull()
+            ?: context.getString(R.string.error_unknown)
+    }
+}
+
+private fun List<String>.toDisplayMessage(): String? {
+    return mapNotNull { it.cleanOrNull() }
+        .takeIf { it.isNotEmpty() }
+        ?.joinToString(separator = "\n")
+}
+
+private fun String?.cleanOrNull(): String? {
+    return this?.trim()?.takeIf { it.isNotEmpty() }
 }
 
 @Composable

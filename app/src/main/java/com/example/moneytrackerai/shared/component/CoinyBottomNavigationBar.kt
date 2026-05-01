@@ -89,14 +89,14 @@ fun CoinyBottomNavigationBar(
                 )
                 BottomNavIconButton(
                     selected = selectedRoute == WalletRoute,
-                    iconRes = R.drawable.ic_nav_wallet,
+                    iconRes = R.drawable.ic_nav_activity,
                     contentDescription = walletContentDescription,
                     onClick = onWalletClick,
                 )
                 Spacer(modifier = Modifier.width(64.dp))
                 BottomNavIconButton(
                     selected = selectedRoute == TransactionsRoute,
-                    iconRes = R.drawable.ic_nav_activity,
+                    iconRes = R.drawable.ic_report,
                     contentDescription = transactionsContentDescription,
                     onClick = onTransactionsClick,
                 )
@@ -241,6 +241,6 @@ private fun AiChatButton(
 }
 
 private const val HomeRoute = "home"
-private const val WalletRoute = "wallet"
-private const val TransactionsRoute = "transactions"
+private const val WalletRoute = "transactions"
+private const val TransactionsRoute = "budget"
 private const val ProfileRoute = "profile"

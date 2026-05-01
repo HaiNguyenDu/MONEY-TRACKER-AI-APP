@@ -12,6 +12,7 @@
     <string name="common_done">Done</string>
     <string name="common_continue">Continue</string>
     <string name="common_back">Back</string>
+    <string name="common_retry">Retry</string>
     <string name="common_success">Success</string>
     <string name="common_error">Error</string>
 
@@ -63,11 +64,17 @@
     <string name="notification_warning_title">Warning</string>
     <string name="notification_info_title">Notice</string>
     <string name="notification_wallet_created">Wallet created</string>
+    <string name="notification_wallet_updated">Wallet updated</string>
+    <string name="notification_wallet_deleted">Wallet deleted</string>
 
     <string name="wallet_add_title">Add Wallet</string>
+    <string name="wallet_edit_title">Edit Wallet</string>
+    <string name="wallet_add_new_subtitle">Create your new wallet</string>
+    <string name="wallet_edit_subtitle">Update your wallet information</string>
     <string name="wallet_add_subtitle">Create a wallet to organize your money smarter</string>
     <string name="wallet_add_first_subtitle">Create your first wallet to start tracking your money</string>
     <string name="wallet_live_preview">LIVE PREVIEW</string>
+    <string name="wallet_form_live_preview">Live Preview</string>
     <string name="wallet_name_label">Wallet Name</string>
     <string name="wallet_name_placeholder">e.g. Techcombank Main</string>
     <string name="wallet_type_label">Wallet Type</string>
@@ -87,6 +94,9 @@
     <string name="wallet_exclude_report_description">Keep this wallet out of budgets and reports</string>
     <string name="wallet_note_label">Note (Optional)</string>
     <string name="wallet_note_placeholder">e.g. Salary account...</string>
+    <string name="wallet_description_label">Description</string>
+    <string name="wallet_optional_label">Optional</string>
+    <string name="wallet_description_placeholder">Add a short note about this wallet</string>
     <string name="wallet_create_button">Create Wallet</string>
     <string name="wallet_create_first_button">Create First Wallet</string>
     <string name="wallet_preview_name_placeholder">Wallet name</string>
@@ -111,6 +121,38 @@
     <string name="wallet_empty_title">No wallets yet</string>
     <string name="wallet_empty_description">Create your first wallet to start tracking balances, spending, and AI insights.</string>
     <string name="wallet_detail_title">Wallet Detail</string>
+    <string name="wallet_detail_cd_edit">Edit wallet</string>
+    <string name="wallet_detail_default">Default</string>
+    <string name="wallet_detail_current_balance">Current Balance</string>
+    <string name="wallet_detail_income">Income</string>
+    <string name="wallet_detail_expense">Expense</string>
+    <string name="wallet_detail_net">Net</string>
+    <string name="wallet_detail_transfer">Transfer</string>
+    <string name="wallet_detail_report">Report</string>
+    <string name="wallet_detail_insight_title">Wallet Insight</string>
+    <string name="wallet_detail_insight_text">This wallet is your most active account. Expenses have increased by 18% compared to last month.</string>
+    <string name="wallet_detail_view_details">View Details</string>
+    <string name="wallet_detail_ask_ai">Ask AI</string>
+    <string name="wallet_detail_recent_transactions">Recent Transactions</string>
+    <string name="wallet_detail_see_all">See all</string>
+    <string name="wallet_detail_no_transactions">No recent transactions</string>
+    <string name="wallet_detail_no_transactions_description">Transactions from this wallet will appear here.</string>
+    <string name="wallet_detail_information">Wallet Information</string>
+    <string name="wallet_detail_type">Type</string>
+    <string name="wallet_detail_currency">Currency</string>
+    <string name="wallet_detail_card_account">Card/Account</string>
+    <string name="wallet_detail_theme_color">Theme Color</string>
+    <string name="wallet_detail_reports">Reports</string>
+    <string name="wallet_detail_included">Included</string>
+    <string name="wallet_detail_excluded">Excluded</string>
+    <string name="wallet_detail_not_linked">Not linked</string>
+    <string name="wallet_detail_default_wallet">Default Wallet</string>
+    <string name="wallet_detail_edit_wallet">Edit Wallet</string>
+    <string name="wallet_detail_delete_wallet">Delete Wallet</string>
+    <string name="wallet_detail_error_title">Unable to load wallet</string>
+    <string name="wallet_detail_delete_confirm_title">Delete wallet?</string>
+    <string name="wallet_detail_delete_confirm_message">This action cannot be undone. Transactions linked to this wallet may be affected.</string>
+    <string name="wallet_detail_delete_default_blocked">Default wallet cannot be deleted. Set another wallet as default first.</string>
     <string name="wallet_cd_add_wallet">Add wallet</string>
     <string name="wallet_cd_wallet_icon">Wallet icon</string>
 
@@ -142,6 +184,11 @@
     <string name="wallet_title">Wallet</string>
     <string name="wallet_skeleton">Wallet overview is coming soon.</string>
     <string name="wallet_available_balance">Available balance</string>
+    <string name="wallet_current_balance">Current Balance</string>
+    <string name="wallet_save_changes">Save Changes</string>
+    <string name="wallet_tip_title">Wallet Tip</string>
+    <string name="wallet_tip_body">Excluding a wallet from reports can help hide business expenses or temporary balances from your main budget.</string>
+    <string name="wallet_tip_learn_more">Learn More</string>
     <string name="transaction_title">Transaction</string>
     <string name="transaction_skeleton">Transaction activity is coming soon.</string>
     <string name="profile_title">Profile</string>

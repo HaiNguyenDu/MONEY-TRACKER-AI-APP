@@ -36,6 +36,8 @@ import com.example.moneytrackerai.feature.home.presentation.HomeRoute
 import com.example.moneytrackerai.feature.splash.presentation.SplashRoute
 import com.example.moneytrackerai.feature.wallet.presentation.WalletDetailRoute
 import com.example.moneytrackerai.feature.wallet.presentation.WalletListRoute
+import com.example.moneytrackerai.feature.wallet.presentation.add_edit.AddEditWalletRoute
+import com.example.moneytrackerai.feature.wallet.presentation.add_edit.WalletFormMode
 import com.example.moneytrackerai.feature.wallet.presentation.add.AddWalletRoute
 
 @Composable
@@ -344,6 +346,72 @@ fun AppNavHost(
                 onBackClick = {
                     navController.popBackStack()
                 },
+                onNavigateToEditWallet = { walletId ->
+                    navController.navigate(AppRoute.EditWallet.createRoute(walletId))
+                },
+                onNavigateToAddIncome = {
+                    // Add Income route will be wired when transaction creation is implemented.
+                },
+                onNavigateToAddExpense = {
+                    // Add Expense route will be wired when transaction creation is implemented.
+                },
+                onNavigateToTransfer = {
+                    // Transfer route will be wired when wallet transfer is implemented.
+                },
+                onNavigateToWalletReport = {
+                    // Wallet Report route will be wired when reports are implemented.
+                },
+                onNavigateToTransactionDetail = {
+                    // Transaction Detail route will be wired when that screen is implemented.
+                },
+                onNavigateToAllWalletTransactions = {
+                    // Wallet filtered transactions route will be wired when transaction list filters are implemented.
+                },
+                onNavigateToAiChat = {
+                    navController.navigate(AppRoute.AiChat.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onShowNotification = onShowNotification,
+            )
+        }
+        composable(
+            route = AppRoute.EditWallet.route,
+            arguments = listOf(
+                navArgument(AppRoute.EditWallet.WalletIdArg) {
+                    type = NavType.StringType
+                }
+            ),
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) { backStackEntry ->
+            AddEditWalletRoute(
+                walletId = backStackEntry.arguments
+                    ?.getString(AppRoute.EditWallet.WalletIdArg)
+                    .orEmpty(),
+                mode = WalletFormMode.Edit,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onWalletSaved = {
+                    navController.popBackStack()
+                },
+                onWalletDeleted = {
+                    navController.popBackStack(AppRoute.WalletList.route, inclusive = false)
+                },
+                onShowNotification = onShowNotification,
             )
         }
         composable(AppRoute.Wallet.route) {

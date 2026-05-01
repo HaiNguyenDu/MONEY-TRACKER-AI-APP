@@ -27,6 +27,13 @@ class WalletRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getWallet(id: String): AppResult<Wallet> {
+        return when (val result = remoteDataSource.getWallet(id = id)) {
+            is AppResult.Success -> AppResult.Success(result.data.toWalletResponseDto().toDomain())
+            is AppResult.Error -> result
+        }
+    }
+
     override suspend fun createWallet(
         name: String,
         type: WalletType,
@@ -82,6 +89,13 @@ class WalletRepositoryImpl @Inject constructor(
 
         return when (val result = remoteDataSource.updateWallet(id = id, request = request)) {
             is AppResult.Success -> AppResult.Success(result.data.toWalletResponseDto().toDomain())
+            is AppResult.Error -> result
+        }
+    }
+
+    override suspend fun deleteWallet(id: String): AppResult<Unit> {
+        return when (val result = remoteDataSource.deleteWallet(id = id)) {
+            is AppResult.Success -> AppResult.Success(Unit)
             is AppResult.Error -> result
         }
     }

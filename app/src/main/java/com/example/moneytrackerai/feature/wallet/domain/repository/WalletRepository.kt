@@ -8,6 +8,8 @@ import java.math.BigDecimal
 interface WalletRepository {
     suspend fun getWallets(page: Int = 1, limit: Int = 20): AppResult<List<Wallet>>
 
+    suspend fun getWallet(id: String): AppResult<Wallet>
+
     suspend fun createWallet(
         name: String,
         type: WalletType,
@@ -32,4 +34,6 @@ interface WalletRepository {
         isDefault: Boolean? = null,
         isExcludedFromReport: Boolean? = null,
     ): AppResult<Wallet>
+
+    suspend fun deleteWallet(id: String): AppResult<Unit>
 }

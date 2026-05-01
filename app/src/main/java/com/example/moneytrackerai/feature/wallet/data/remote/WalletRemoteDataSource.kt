@@ -16,6 +16,12 @@ class WalletRemoteDataSource @Inject constructor(
         }
     }
 
+    suspend fun getWallet(id: String): AppResult<JsonElement> {
+        return safeApiCall {
+            walletApi.getWallet(id = id)
+        }
+    }
+
     suspend fun createWallet(request: CreateWalletRequestDto): AppResult<JsonElement> {
         return safeApiCall {
             walletApi.createWallet(request)
@@ -25,6 +31,12 @@ class WalletRemoteDataSource @Inject constructor(
     suspend fun updateWallet(id: String, request: UpdateWalletRequestDto): AppResult<JsonElement> {
         return safeApiCall {
             walletApi.updateWallet(id = id, request = request)
+        }
+    }
+
+    suspend fun deleteWallet(id: String): AppResult<JsonElement> {
+        return safeApiCall {
+            walletApi.deleteWallet(id = id)
         }
     }
 }

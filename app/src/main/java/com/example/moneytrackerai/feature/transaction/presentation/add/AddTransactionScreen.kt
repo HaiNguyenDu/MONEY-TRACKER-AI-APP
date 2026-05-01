@@ -1,0 +1,1152 @@
+package com.example.moneytrackerai.feature.transaction.presentation.add
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowBackIosNew
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.LocalOffer
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Notes
+import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Title
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.moneytrackerai.R
+import com.example.moneytrackerai.core.designsystem.MoneyTrackerTypography
+import com.example.moneytrackerai.core.designsystem.MtColors
+import com.example.moneytrackerai.core.designsystem.MtShapes
+import com.example.moneytrackerai.core.designsystem.MtSpacing
+import com.example.moneytrackerai.core.designsystem.component.MtOutlinedButton
+import com.example.moneytrackerai.core.designsystem.component.MtPrimaryButton
+import com.example.moneytrackerai.feature.transaction.domain.model.TransactionType
+import com.example.moneytrackerai.feature.transaction.presentation.add.component.AddTransactionItemBottomSheet
+import com.example.moneytrackerai.feature.transaction.presentation.add.component.TransactionItemCategoryUiModel
+import com.example.moneytrackerai.feature.transaction.presentation.add.component.TransactionItemFormState
+import com.example.moneytrackerai.feature.transaction.presentation.add.component.TransactionItemSheetMode
+import com.example.moneytrackerai.shared.component.CategoryIconView
+import com.example.moneytrackerai.shared.component.localizedMessage
+
+@Composable
+fun AddTransactionScreen(
+    uiState: AddTransactionUiState,
+    onEvent: (AddTransactionUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(AddTransactionBackground),
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                color = MtColors.Primary.copy(alpha = 0.17f),
+                radius = size.minDimension * 0.62f,
+                center = Offset(size.width * 0.96f, size.height * 0.03f),
+            )
+            drawCircle(
+                color = MtColors.AccentBlue.copy(alpha = 0.12f),
+                radius = size.minDimension * 0.72f,
+                center = Offset(size.width * 0.42f, size.height * 0.98f),
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding(),
+            contentPadding = PaddingValues(
+                start = MtSpacing.lg,
+                end = MtSpacing.lg,
+                top = MtSpacing.xl,
+                bottom = 40.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.xl),
+        ) {
+            item {
+                AddTransactionHeader(
+                    onBackClick = { onEvent(AddTransactionUiEvent.OnBackClick) },
+                    onAiClick = { onEvent(AddTransactionUiEvent.OnAddAttachmentClick) },
+                )
+            }
+            item {
+                TransactionTypeSelector(
+                    selectedType = uiState.type,
+                    onTypeSelected = { onEvent(AddTransactionUiEvent.OnTypeSelected(it)) },
+                )
+            }
+            item {
+                TransactionAmountHeroCard(
+                    uiState = uiState,
+                    onAmountChanged = { onEvent(AddTransactionUiEvent.OnAmountChanged(it)) },
+                    onCurrencyClick = { onEvent(AddTransactionUiEvent.OnCurrencyClick) },
+                )
+            }
+            item {
+                uiState.generalError?.let { error ->
+                    InlineErrorCard(
+                        message = error.localizedMessage(),
+                        onDismiss = { onEvent(AddTransactionUiEvent.OnDismissError) },
+                    )
+                }
+            }
+            item {
+                TransactionMainInfoCard(uiState = uiState, onEvent = onEvent)
+            }
+            item {
+                AnimatedVisibility(
+                    visible = uiState.aiSuggestionVisible && uiState.type == TransactionType.Expense,
+                    enter = fadeIn(tween(220)) + slideInVertically(tween(240)) { it / 5 },
+                    exit = fadeOut(tween(160)),
+                ) {
+                    TransactionAiDetectedCard(
+                        categoryName = uiState.aiSuggestionCategory.name,
+                        onConfirmClick = { onEvent(AddTransactionUiEvent.OnConfirmAiSuggestion) },
+                    )
+                }
+            }
+            item {
+                TransactionItemsSection(uiState = uiState, onEvent = onEvent)
+            }
+            item {
+                TransactionAttachmentSection(uiState = uiState, onEvent = onEvent)
+            }
+            item {
+                TransactionLocationSection(uiState = uiState, onEvent = onEvent)
+            }
+            item {
+                TransactionAdvancedOptionsCard(uiState = uiState, onEvent = onEvent)
+            }
+            item {
+                TransactionBottomActions(uiState = uiState, onEvent = onEvent)
+            }
+        }
+
+        if (uiState.showWalletPicker) {
+            WalletPickerSheet(
+                wallets = uiState.wallets,
+                selectedWalletId = uiState.selectedWallet?.id,
+                onWalletSelected = { onEvent(AddTransactionUiEvent.OnWalletSelected(it)) },
+                onDismiss = { onEvent(AddTransactionUiEvent.OnDismissWalletPicker) },
+            )
+        }
+
+        if (uiState.showCategoryPicker) {
+            CategoryPickerSheet(
+                categories = uiState.categories,
+                selectedCategory = uiState.selectedCategory,
+                onCategorySelected = { onEvent(AddTransactionUiEvent.OnCategorySelected(it)) },
+                onDismiss = { onEvent(AddTransactionUiEvent.OnDismissCategoryPicker) },
+            )
+        }
+
+        AddTransactionItemBottomSheet(
+            visible = uiState.itemEditor != null,
+            mode = if (uiState.itemEditor?.editingItemId == null) TransactionItemSheetMode.Add else TransactionItemSheetMode.Edit,
+            initialItem = uiState.itemEditor?.toItemFormState(uiState),
+            currencyCode = uiState.currencyCode,
+            transactionType = uiState.type,
+            categories = uiState.categories.map { it.toItemCategoryUiModel() },
+            onDismissRequest = { onEvent(AddTransactionUiEvent.OnDismissItemEditor) },
+            onSaveItem = { onEvent(AddTransactionUiEvent.OnItemFormSaved(it)) },
+            onCategoryClick = { },
+        )
+    }
+}
+
+@Composable
+private fun AddTransactionHeader(
+    onBackClick: () -> Unit,
+    onAiClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+    ) {
+        IconCircleButton(
+            icon = Icons.Rounded.ArrowBackIosNew,
+            contentDescription = stringResource(id = R.string.common_back),
+            onClick = onBackClick,
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(id = R.string.add_transaction_title),
+                color = MtColors.TextPrimary,
+                style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(id = R.string.add_transaction_subtitle),
+                color = MtColors.TextSecondary.copy(alpha = 0.78f),
+                style = MoneyTrackerTypography.caption,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Box {
+            IconCircleButton(
+                icon = Icons.Rounded.QrCodeScanner,
+                contentDescription = stringResource(id = R.string.add_transaction_cd_ai),
+                onClick = onAiClick,
+                accent = MtColors.SecondaryAccent,
+                outlined = true,
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(13.dp)
+                    .clip(MtShapes.pill)
+                    .background(MtColors.SecondaryAccent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text = "AI", color = MtColors.White, style = MoneyTrackerTypography.smallCaption)
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconCircleButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    accent: Color = MtColors.TextPrimary,
+    outlined: Boolean = false,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(56.dp),
+        shape = MtShapes.large,
+        color = if (outlined) MtColors.SecondaryAccent.copy(alpha = 0.08f) else MtColors.SurfaceCardAlt.copy(alpha = 0.9f),
+        border = BorderStroke(1.dp, if (outlined) MtColors.SecondaryAccent.copy(alpha = 0.5f) else MtColors.Stroke.copy(alpha = 0.38f)),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = contentDescription, tint = accent, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun TransactionTypeSelector(
+    selectedType: TransactionType,
+    onTypeSelected: (TransactionType) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MtShapes.xLarge,
+        color = MtColors.SurfaceCard.copy(alpha = 0.58f),
+        border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.24f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(MtSpacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.xs),
+        ) {
+            TypeSegment(
+                type = TransactionType.Expense,
+                selected = selectedType == TransactionType.Expense,
+                onClick = onTypeSelected,
+                modifier = Modifier.weight(1f),
+            )
+            TypeSegment(
+                type = TransactionType.Income,
+                selected = selectedType == TransactionType.Income,
+                onClick = onTypeSelected,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TypeSegment(
+    type: TransactionType,
+    selected: Boolean,
+    onClick: (TransactionType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accent = if (type == TransactionType.Income) MtColors.Success else MtColors.Danger
+    val container by animateColorAsState(
+        targetValue = if (selected) accent else Color.Transparent,
+        animationSpec = tween(180),
+        label = "transactionTypeSegment",
+    )
+    Surface(
+        onClick = { onClick(type) },
+        modifier = modifier.height(58.dp),
+        shape = MtShapes.large,
+        color = container,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = if (type == TransactionType.Income) "↙" else "↗",
+                color = if (selected) MtColors.White else MtColors.TextSecondary,
+                style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+            )
+            Spacer(modifier = Modifier.width(MtSpacing.sm))
+            Text(
+                text = stringResource(id = if (type == TransactionType.Income) R.string.add_transaction_income else R.string.add_transaction_expense),
+                color = if (selected) MtColors.White else MtColors.TextSecondary,
+                style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TransactionAmountHeroCard(
+    uiState: AddTransactionUiState,
+    onAmountChanged: (String) -> Unit,
+    onCurrencyClick: () -> Unit,
+) {
+    val accent = if (uiState.type == TransactionType.Income) MtColors.Success else MtColors.Danger
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MtShapes.xLarge,
+        color = MtColors.TextPrimary.copy(alpha = 0.05f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.38f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = MtSpacing.xl, vertical = MtSpacing.xl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
+        ) {
+            Text(
+                text = stringResource(id = if (uiState.type == TransactionType.Income) R.string.add_transaction_income else R.string.add_transaction_expense).uppercase(),
+                color = accent,
+                style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                modifier = Modifier
+                    .clip(MtShapes.pill)
+                    .background(accent.copy(alpha = 0.12f))
+                    .border(1.dp, accent.copy(alpha = 0.28f), MtShapes.pill)
+                    .padding(horizontal = MtSpacing.md, vertical = MtSpacing.xs),
+            )
+            AmountInput(
+                amount = uiState.amountText,
+                type = uiState.type,
+                currencyCode = uiState.currencyCode,
+                onAmountChanged = onAmountChanged,
+            )
+            Surface(
+                onClick = onCurrencyClick,
+                shape = MtShapes.pill,
+                color = Color.Transparent,
+            ) {
+                Text(
+                    text = "${uiState.currencyCode} ⌄",
+                    color = MtColors.TextSecondary,
+                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = MtSpacing.xs),
+                )
+            }
+            HeroMetaPill(uiState = uiState)
+        }
+    }
+}
+
+@Composable
+private fun AmountInput(
+    amount: String,
+    type: TransactionType,
+    currencyCode: String,
+    onAmountChanged: (String) -> Unit,
+) {
+    val prefix = if (type == TransactionType.Income) "+" else "-"
+    val symbol = if (currencyCode == "USD") "$" else ""
+    BasicTextField(
+        value = amount,
+        onValueChange = onAmountChanged,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        textStyle = MoneyTrackerTypography.displayMedium.copy(
+            color = MtColors.TextPrimary,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        ),
+        cursorBrush = SolidColor(MtColors.Primary),
+        decorationBox = { innerTextField ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = "$prefix$symbol",
+                    color = if (type == TransactionType.Income) MtColors.Success else MtColors.Danger,
+                    style = MoneyTrackerTypography.heading1.copy(fontWeight = FontWeight.Bold),
+                )
+                Box(contentAlignment = Alignment.Center) {
+                    if (amount.isBlank()) {
+                        Text(
+                            text = "0",
+                            color = MtColors.TextPrimary.copy(alpha = 0.35f),
+                            style = MoneyTrackerTypography.displayMedium.copy(fontWeight = FontWeight.Bold),
+                        )
+                    }
+                    innerTextField()
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun HeroMetaPill(uiState: AddTransactionUiState) {
+    Surface(
+        shape = MtShapes.pill,
+        color = MtColors.SurfaceCardAlt.copy(alpha = 0.38f),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+        ) {
+            Icon(Icons.Rounded.LocalOffer, contentDescription = null, tint = MtColors.Warning, modifier = Modifier.size(18.dp))
+            Text(
+                text = uiState.selectedCategory?.name ?: stringResource(id = R.string.add_transaction_category),
+                color = MtColors.TextSecondary,
+                style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(text = "•", color = MtColors.TextMuted)
+            Icon(Icons.Rounded.AccountBalance, contentDescription = null, tint = MtColors.Primary, modifier = Modifier.size(18.dp))
+            Text(
+                text = uiState.selectedWallet?.name ?: stringResource(id = R.string.add_transaction_wallet),
+                color = MtColors.TextSecondary,
+                style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TransactionMainInfoCard(
+    uiState: AddTransactionUiState,
+    onEvent: (AddTransactionUiEvent) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MtShapes.xLarge,
+        color = MtColors.SurfaceCard.copy(alpha = 0.58f),
+        border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.22f)),
+    ) {
+        Column(modifier = Modifier.padding(vertical = MtSpacing.md)) {
+            FormInputRow(
+                icon = Icons.Rounded.Title,
+                label = stringResource(id = R.string.add_transaction_title_merchant),
+                value = uiState.title,
+                placeholder = "Grocery Store",
+                onValueChange = { onEvent(AddTransactionUiEvent.OnTitleChanged(it)) },
+            )
+            FormDivider()
+            FormSelectRow(
+                icon = Icons.Rounded.AccountBalance,
+                label = stringResource(id = R.string.add_transaction_wallet),
+                value = uiState.selectedWallet?.name ?: stringResource(id = R.string.add_transaction_select_wallet),
+                onClick = { onEvent(AddTransactionUiEvent.OnWalletClick) },
+                error = uiState.fieldErrors[AddTransactionField.Wallet]?.let { stringResource(id = it) },
+            )
+            FormDivider()
+            FormSelectRow(
+                icon = Icons.Rounded.Category,
+                label = stringResource(id = R.string.add_transaction_category),
+                value = uiState.selectedCategory?.name ?: stringResource(id = R.string.add_transaction_select_category),
+                onClick = { onEvent(AddTransactionUiEvent.OnCategoryClick) },
+            )
+            FormDivider()
+            FormSelectRow(
+                icon = Icons.Rounded.AccessTime,
+                label = stringResource(id = R.string.add_transaction_date_time),
+                value = "${uiState.selectedDateLabel}, ${uiState.selectedTimeLabel}",
+                onClick = { onEvent(AddTransactionUiEvent.OnDateTimeClick) },
+            )
+            FormDivider()
+            FormInputRow(
+                icon = Icons.Rounded.Notes,
+                label = stringResource(id = R.string.add_transaction_note_optional),
+                value = uiState.note,
+                placeholder = stringResource(id = R.string.add_transaction_note_placeholder),
+                onValueChange = { onEvent(AddTransactionUiEvent.OnNoteChanged(it)) },
+                singleLine = false,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FormDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 72.dp, end = MtSpacing.md),
+        color = MtColors.Stroke.copy(alpha = 0.24f),
+    )
+}
+
+@Composable
+private fun FormInputRow(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    placeholder: String,
+    onValueChange: (String) -> Unit,
+    singleLine: Boolean = true,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MtSpacing.lg, vertical = MtSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+    ) {
+        CircleIcon(icon = icon, tint = MtColors.TextSecondary)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label.uppercase(), color = MtColors.TextSecondary, style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.Bold))
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = singleLine,
+                textStyle = MoneyTrackerTypography.bodyLarge.copy(color = MtColors.TextPrimary, fontWeight = FontWeight.Bold),
+                cursorBrush = SolidColor(MtColors.Primary),
+                decorationBox = { innerTextField ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (value.isBlank()) {
+                            Text(placeholder, color = MtColors.TextMuted, style = MoneyTrackerTypography.bodyLarge)
+                        }
+                        innerTextField()
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FormSelectRow(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    error: String? = null,
+) {
+    Surface(onClick = onClick, color = Color.Transparent) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MtSpacing.lg, vertical = MtSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+        ) {
+            CircleIcon(icon = icon, tint = MtColors.Primary)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(label.uppercase(), color = MtColors.TextSecondary, style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.Bold))
+                Text(value, color = MtColors.TextPrimary, style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+                error?.let {
+                    Text(it, color = MtColors.Danger, style = MoneyTrackerTypography.smallCaption)
+                }
+            }
+            Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = MtColors.TextSecondary)
+        }
+    }
+}
+
+@Composable
+private fun CircleIcon(icon: ImageVector, tint: Color) {
+    Box(
+        modifier = Modifier
+            .size(42.dp)
+            .clip(MtShapes.pill)
+            .background(tint.copy(alpha = 0.14f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+    }
+}
+
+@Composable
+private fun TransactionAiDetectedCard(
+    categoryName: String,
+    onConfirmClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MtShapes.xLarge,
+        color = MtColors.SurfaceCardAlt.copy(alpha = 0.72f),
+        border = BorderStroke(1.dp, MtColors.SecondaryAccent.copy(alpha = 0.42f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(MtSpacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+        ) {
+            CircleIcon(icon = Icons.Rounded.AutoAwesome, tint = MtColors.SecondaryAccent)
+            Text(
+                text = stringResource(id = R.string.add_transaction_ai_detected_message, categoryName),
+                color = MtColors.TextPrimary,
+                style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                modifier = Modifier.weight(1f),
+            )
+            Surface(
+                onClick = onConfirmClick,
+                shape = MtShapes.pill,
+                color = MtColors.SecondaryAccent.copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, MtColors.SecondaryAccent.copy(alpha = 0.35f)),
+            ) {
+                Text(
+                    text = stringResource(id = R.string.add_transaction_confirm).uppercase(),
+                    color = MtColors.SecondaryAccent,
+                    style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransactionItemsSection(
+    uiState: AddTransactionUiState,
+    onEvent: (AddTransactionUiEvent) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.md), modifier = Modifier.animateContentSizeSafe()) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(id = R.string.add_transaction_items),
+                color = MtColors.TextPrimary,
+                style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                modifier = Modifier.weight(1f),
+            )
+            Surface(onClick = { onEvent(AddTransactionUiEvent.OnAddItemClick) }, color = Color.Transparent, shape = MtShapes.pill) {
+                Text(
+                    text = stringResource(id = R.string.add_transaction_add_item),
+                    color = MtColors.Primary,
+                    style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.padding(MtSpacing.xs),
+                )
+            }
+        }
+        uiState.items.forEach { item ->
+            TransactionItemCard(item = item, onEvent = onEvent)
+        }
+        if (uiState.items.isNotEmpty()) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(id = R.string.add_transaction_items_total),
+                    color = MtColors.TextSecondary,
+                    style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = uiState.formattedItemsTotal,
+                    color = MtColors.TextPrimary,
+                    style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                )
+            }
+        }
+        AnimatedVisibility(uiState.showItemsMismatchWarning) {
+            MismatchWarningBanner(
+                itemsTotal = uiState.formattedItemsTotal,
+                amount = uiState.amount?.formatMoney(uiState.currencyCode).orEmpty(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TransactionItemCard(
+    item: TransactionItemUiModel,
+    onEvent: (AddTransactionUiEvent) -> Unit,
+) {
+    Surface(
+        onClick = { onEvent(AddTransactionUiEvent.OnEditItemClick(item.id)) },
+        modifier = Modifier.fillMaxWidth(),
+        shape = MtShapes.large,
+        color = MtColors.SurfaceCard.copy(alpha = 0.58f),
+        border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.22f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(MtSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(MtShapes.pill)
+                    .background(MtColors.SurfaceCardAlt.copy(alpha = 0.78f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(item.quantityLabel, color = MtColors.TextSecondary, style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(item.name, color = MtColors.TextPrimary, style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+                Text(
+                    text = stringResource(id = R.string.add_transaction_each_format, item.unitPriceText),
+                    color = MtColors.TextSecondary,
+                    style = MoneyTrackerTypography.caption,
+                )
+            }
+            Text(item.amountLabel, color = MtColors.TextPrimary, style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+            Surface(onClick = { onEvent(AddTransactionUiEvent.OnDeleteItemClick(item.id)) }, shape = MtShapes.pill, color = Color.Transparent) {
+                Icon(Icons.Rounded.Delete, contentDescription = stringResource(id = R.string.common_delete), tint = MtColors.Danger, modifier = Modifier.padding(6.dp).size(18.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MismatchWarningBanner(
+    itemsTotal: String,
+    amount: String,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MtShapes.xLarge,
+        color = MtColors.Warning.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, MtColors.Warning.copy(alpha = 0.46f)),
+    ) {
+        Text(
+            text = stringResource(id = R.string.add_transaction_items_mismatch, itemsTotal, amount),
+            color = MtColors.Warning,
+            style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+            modifier = Modifier.padding(MtSpacing.lg),
+        )
+    }
+}
+
+@Composable
+private fun TransactionAttachmentSection(
+    uiState: AddTransactionUiState,
+    onEvent: (AddTransactionUiEvent) -> Unit,
+) {
+    SectionTitle(title = stringResource(id = R.string.add_transaction_attachment))
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MtShapes.large,
+        color = MtColors.SurfaceCard.copy(alpha = 0.52f),
+        border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.22f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(MtSpacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(74.dp)
+                    .clip(MtShapes.large)
+                    .background(MtColors.SurfaceCardAlt.copy(alpha = 0.82f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Image, contentDescription = null, tint = MtColors.TextSecondary, modifier = Modifier.size(30.dp))
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MtSpacing.sm)) {
+                MtOutlinedButton(
+                    text = if (uiState.attachments.isEmpty()) stringResource(id = R.string.add_transaction_scan_bill) else stringResource(id = R.string.add_transaction_retake_photo),
+                    onClick = { onEvent(AddTransactionUiEvent.OnRetakePhotoClick) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                MtOutlinedButton(
+                    text = stringResource(id = R.string.add_transaction_upload_new),
+                    onClick = { onEvent(AddTransactionUiEvent.OnUploadNewAttachmentClick) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransactionLocationSection(
+    uiState: AddTransactionUiState,
+    onEvent: (AddTransactionUiEvent) -> Unit,
+) {
+    SectionTitle(title = stringResource(id = R.string.add_transaction_location))
+    Surface(
+        onClick = { onEvent(AddTransactionUiEvent.OnLocationClick) },
+        modifier = Modifier.fillMaxWidth(),
+        shape = MtShapes.large,
+        color = MtColors.SurfaceCard.copy(alpha = 0.52f),
+    ) {
+        Row(
+            modifier = Modifier.padding(MtSpacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+        ) {
+            CircleIcon(Icons.Rounded.LocationOn, MtColors.AccentBlue)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = uiState.selectedLocation?.name ?: stringResource(id = R.string.add_transaction_add_location),
+                    color = MtColors.TextPrimary,
+                    style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                )
+                Text(
+                    text = uiState.selectedLocation?.address ?: stringResource(id = R.string.add_transaction_location_hint),
+                    color = MtColors.TextSecondary,
+                    style = MoneyTrackerTypography.caption,
+                )
+            }
+            Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = MtColors.TextSecondary)
+        }
+    }
+}
+
+@Composable
+private fun TransactionAdvancedOptionsCard(
+    uiState: AddTransactionUiState,
+    onEvent: (AddTransactionUiEvent) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MtShapes.xLarge,
+        color = MtColors.SurfaceCard.copy(alpha = 0.52f),
+        border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.18f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(MtSpacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MtSpacing.xs)) {
+                Text(
+                    text = stringResource(id = R.string.add_transaction_exclude_from_reports),
+                    color = MtColors.TextPrimary,
+                    style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                )
+                Text(
+                    text = stringResource(id = R.string.add_transaction_exclude_description),
+                    color = MtColors.TextSecondary,
+                    style = MoneyTrackerTypography.caption,
+                )
+            }
+            Switch(
+                checked = uiState.isExcludedFromReport,
+                onCheckedChange = { onEvent(AddTransactionUiEvent.OnExcludeFromReportChanged(it)) },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = MtColors.White,
+                    checkedTrackColor = MtColors.Primary,
+                    uncheckedThumbColor = MtColors.White,
+                    uncheckedTrackColor = MtColors.SurfaceCardAlt,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TransactionBottomActions(
+    uiState: AddTransactionUiState,
+    onEvent: (AddTransactionUiEvent) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+    ) {
+        MtOutlinedButton(
+            text = stringResource(id = R.string.common_cancel),
+            onClick = { onEvent(AddTransactionUiEvent.OnCancelClick) },
+            modifier = Modifier.weight(0.86f),
+        )
+        PressScaleBox(modifier = Modifier.weight(1.4f)) {
+            MtPrimaryButton(
+                text = stringResource(id = R.string.add_transaction_save),
+                onClick = { onEvent(AddTransactionUiEvent.OnSaveClick) },
+                enabled = uiState.isSaveEnabled,
+                isLoading = uiState.isSaving,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String) {
+    Text(
+        text = title,
+        color = MtColors.TextPrimary,
+        style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+        modifier = Modifier.padding(start = MtSpacing.xs, bottom = MtSpacing.md),
+    )
+}
+
+@Composable
+private fun InlineErrorCard(message: String, onDismiss: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MtShapes.large,
+        color = MtColors.Danger.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, MtColors.Danger.copy(alpha = 0.38f)),
+        onClick = onDismiss,
+    ) {
+        Text(
+            text = message,
+            color = MtColors.TextPrimary,
+            style = MoneyTrackerTypography.caption,
+            modifier = Modifier.padding(MtSpacing.md),
+        )
+    }
+}
+
+@Composable
+private fun PressScaleBox(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.98f else 1f,
+        animationSpec = tween(120),
+        label = "pressScale",
+    )
+    Box(modifier = modifier.scale(scale)) {
+        content()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WalletPickerSheet(
+    wallets: List<TransactionWalletOptionUiModel>,
+    selectedWalletId: String?,
+    onWalletSelected: (TransactionWalletOptionUiModel) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MtColors.SurfaceCardAlt,
+        contentColor = MtColors.TextPrimary,
+    ) {
+        PickerSheetContent(title = stringResource(id = R.string.add_transaction_select_wallet)) {
+            if (wallets.isEmpty()) {
+                Text(
+                    text = stringResource(id = R.string.add_transaction_no_wallets),
+                    color = MtColors.TextSecondary,
+                    style = MoneyTrackerTypography.bodyMedium,
+                    modifier = Modifier.padding(MtSpacing.lg),
+                )
+            }
+            wallets.forEach { wallet ->
+                PickerRow(
+                    icon = Icons.Rounded.AccountBalance,
+                    title = wallet.name,
+                    subtitle = wallet.typeLabel,
+                    selected = wallet.id == selectedWalletId,
+                    onClick = { onWalletSelected(wallet) },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CategoryPickerSheet(
+    categories: List<TransactionCategoryOptionUiModel>,
+    selectedCategory: TransactionCategoryOptionUiModel?,
+    onCategorySelected: (TransactionCategoryOptionUiModel) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MtColors.SurfaceCardAlt,
+        contentColor = MtColors.TextPrimary,
+    ) {
+        PickerSheetContent(title = stringResource(id = R.string.add_transaction_select_category)) {
+            categories.forEach { category ->
+                Surface(
+                    onClick = { onCategorySelected(category) },
+                    color = Color.Transparent,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = MtSpacing.lg, vertical = MtSpacing.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+                    ) {
+                        CategoryIconView(
+                            iconKey = category.iconKey,
+                            size = 44.dp,
+                            backgroundColor = MtColors.Primary.copy(alpha = 0.12f),
+                            accentColor = MtColors.Primary,
+                        )
+                        Text(
+                            text = category.name,
+                            color = MtColors.TextPrimary,
+                            style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (category == selectedCategory) {
+                            Icon(Icons.Rounded.Check, contentDescription = null, tint = MtColors.Primary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerSheetContent(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(bottom = MtSpacing.lg),
+    ) {
+        Text(
+            text = title,
+            color = MtColors.TextPrimary,
+            style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
+            modifier = Modifier.padding(horizontal = MtSpacing.lg, vertical = MtSpacing.md),
+        )
+        content()
+    }
+}
+
+@Composable
+private fun PickerRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(onClick = onClick, color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(horizontal = MtSpacing.lg, vertical = MtSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+        ) {
+            CircleIcon(icon = icon, tint = if (selected) MtColors.Primary else MtColors.TextSecondary)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, color = MtColors.TextPrimary, style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+                Text(subtitle, color = MtColors.TextSecondary, style = MoneyTrackerTypography.caption)
+            }
+            if (selected) {
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = MtColors.Primary)
+            }
+        }
+    }
+}
+
+private fun Modifier.animateContentSizeSafe(): Modifier = animateContentSize(animationSpec = tween(180))
+
+private fun TransactionItemEditorUiState.toItemFormState(uiState: AddTransactionUiState): TransactionItemFormState {
+    val editingItem = editingItemId?.let { id -> uiState.items.firstOrNull { it.id == id } }
+    val fallbackCategory = uiState.selectedCategory
+    return TransactionItemFormState(
+        name = editingItem?.name ?: name,
+        quantity = editingItem?.quantity?.toString() ?: quantity,
+        unitPrice = editingItem?.unitPriceText ?: unitPrice,
+        amount = editingItem?.amount?.stripTrailingZeros()?.toPlainString().orEmpty(),
+        currencyCode = editingItem?.currencyCode ?: uiState.currencyCode,
+        categoryId = editingItem?.categoryId ?: fallbackCategory?.id,
+        categoryName = editingItem?.categoryName ?: fallbackCategory?.name,
+        categoryIconKey = editingItem?.categoryIconKey ?: fallbackCategory?.iconKey,
+        note = editingItem?.note,
+        isExcludedFromReport = editingItem?.isExcludedFromReport ?: uiState.isExcludedFromReport,
+        isAutoGenerated = editingItem?.isAutoGenerated == true,
+        isAiDetection = editingItem?.isAiDetection == true,
+    )
+}
+
+private fun TransactionCategoryOptionUiModel.toItemCategoryUiModel(): TransactionItemCategoryUiModel {
+    return TransactionItemCategoryUiModel(
+        id = id,
+        name = name,
+        iconKey = iconKey,
+        type = type,
+    )
+}
+
+private val AddTransactionBackground = Brush.verticalGradient(
+    colors = listOf(
+        MtColors.Primary.copy(alpha = 0.68f),
+        MtColors.Background,
+        MtColors.AccentBlue.copy(alpha = 0.28f),
+    )
+)

@@ -5,6 +5,7 @@ import com.example.moneytrackerai.feature.wallet.data.remote.dto.UpdateWalletReq
 import com.google.gson.JsonElement
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.Path
@@ -19,6 +20,11 @@ interface WalletApi {
         @Query("limit") limit: Int,
     ): Response<JsonElement>
 
+    @GET("wallets/{id}")
+    suspend fun getWallet(
+        @Path("id") id: String,
+    ): Response<JsonElement>
+
     @POST("wallets")
     suspend fun createWallet(
         @Body request: CreateWalletRequestDto,
@@ -28,5 +34,10 @@ interface WalletApi {
     suspend fun updateWallet(
         @Path("id") id: String,
         @Body request: UpdateWalletRequestDto,
+    ): Response<JsonElement>
+
+    @DELETE("wallets/{id}")
+    suspend fun deleteWallet(
+        @Path("id") id: String,
     ): Response<JsonElement>
 }

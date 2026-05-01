@@ -36,6 +36,7 @@ import com.example.moneytrackerai.feature.budget_report.presentation.BudgetRoute
 import com.example.moneytrackerai.feature.home.presentation.HomeRoute
 import com.example.moneytrackerai.feature.splash.presentation.SplashRoute
 import com.example.moneytrackerai.feature.transaction.presentation.TransactionsRoute
+import com.example.moneytrackerai.feature.transaction.presentation.add.AddTransactionRoute
 import com.example.moneytrackerai.feature.wallet.presentation.WalletDetailRoute
 import com.example.moneytrackerai.feature.wallet.presentation.WalletListRoute
 import com.example.moneytrackerai.feature.wallet.presentation.add_edit.AddEditWalletRoute
@@ -261,7 +262,7 @@ fun AppNavHost(
                     }
                 },
                 onNavigateToAddTransaction = {
-                    navController.navigate(AppRoute.Transactions.route) {
+                    navController.navigate(AppRoute.AddTransaction.createRoute()) {
                         launchSingleTop = true
                     }
                 },
@@ -352,10 +353,10 @@ fun AppNavHost(
                     navController.navigate(AppRoute.EditWallet.createRoute(walletId))
                 },
                 onNavigateToAddIncome = {
-                    // Add Income route will be wired when transaction creation is implemented.
+                    navController.navigate(AppRoute.AddTransaction.createRoute(type = "income"))
                 },
                 onNavigateToAddExpense = {
-                    // Add Expense route will be wired when transaction creation is implemented.
+                    navController.navigate(AppRoute.AddTransaction.createRoute(type = "expense"))
                 },
                 onNavigateToTransfer = {
                     // Transfer route will be wired when wallet transfer is implemented.
@@ -425,7 +426,7 @@ fun AppNavHost(
         composable(AppRoute.Transactions.route) {
             TransactionsRoute(
                 onNavigateToAddTransaction = {
-                    // Add Transaction route will be wired when that screen is implemented.
+                    navController.navigate(AppRoute.AddTransaction.createRoute())
                 },
                 onNavigateToTransactionDetail = {
                     // Transaction Detail route will be wired when that screen is implemented.
@@ -449,6 +450,69 @@ fun AppNavHost(
                     navController.navigate(AppRoute.AiChat.route) {
                         launchSingleTop = true
                     }
+                },
+                onShowError = { error ->
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Error,
+                            title = errorTitle,
+                            message = error.toDisplayMessage(context),
+                        )
+                    )
+                },
+            )
+        }
+        composable(
+            route = AppRoute.AddTransaction.route,
+            arguments = listOf(
+                navArgument(AppRoute.AddTransaction.TypeArg) {
+                    type = NavType.StringType
+                    defaultValue = "expense"
+                }
+            ),
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Up,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Down,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) {
+            val transactionSavedMessage = stringResource(id = R.string.notification_transaction_created)
+            AddTransactionRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onTransactionSaved = {
+                    navController.popBackStack()
+                },
+                onOpenCurrencyPicker = {
+                    // Currency picker can be upgraded when multi-currency selection is implemented.
+                },
+                onOpenDateTimePicker = {
+                    // Date/time picker will be wired when the shared date-time selector exists.
+                },
+                onOpenAttachmentOptions = {
+                    // Attachment picker and bill scan entry will be wired with upload/bill AI flows.
+                },
+                onOpenLocationPicker = {
+                    // Location picker will be wired when location/place feature is implemented.
+                },
+                onShowSuccess = {
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Success,
+                            title = successTitle,
+                            message = transactionSavedMessage,
+                        )
+                    )
                 },
                 onShowError = { error ->
                     onShowNotification(

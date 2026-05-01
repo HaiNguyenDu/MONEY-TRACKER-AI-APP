@@ -1,9 +1,12 @@
 package com.example.moneytrackerai.feature.transaction.domain.repository
 
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.feature.transaction.domain.model.CreateTransactionDraft
 import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
 
 interface TransactionRepository {
+    suspend fun createTransaction(draft: CreateTransactionDraft): AppResult<Transaction>
+
     suspend fun getTransactions(
         startDate: String,
         endDate: String,

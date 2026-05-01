@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -32,9 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -84,13 +81,13 @@ fun WalletCardItem(
     modifier: Modifier = Modifier,
 ) {
     var pressed by remember { mutableStateOf(false) }
+    var lastClickTime by remember { mutableStateOf(0L) }
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.985f else 1f,
         animationSpec = tween(120),
         label = "walletCardPressScale",
     )
     val color = WalletThemeColor.fromKey(wallet.colorKey ?: "").toAccentColor()
-    val accent = wallet.accentColor(color.toArgb())
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -102,19 +99,11 @@ fun WalletCardItem(
             .clip(MtShapes.card)
             .background(
                 Brush.linearGradient(
-                    colors = if (wallet.isExcluded) {
-                        listOf(
-                            MtColors.SurfaceCard.copy(alpha = 0.68f),
-                            MtColors.Muted.copy(alpha = 0.72f),
-                            MtColors.SurfaceCardAlt.copy(alpha = 0.9f),
-                        )
-                    } else {
-                        listOf(
-                            MtColors.SurfaceCard.copy(alpha = 0.92f),
-                            accent.copy(alpha = if (wallet.isDefault) 0.34f else 0.24f),
-                            MtColors.SurfaceCardAlt.copy(alpha = 0.98f),
-                        )
-                    },
+                    colors = listOf(
+                        MtColors.SurfaceCard.copy(alpha = 0.92f),
+                        color.copy(alpha = if (wallet.isDefault) 0.34f else 0.24f),
+                        MtColors.SurfaceCardAlt.copy(alpha = 0.98f),
+                    )
                 ),
             )
             .border(
@@ -122,7 +111,7 @@ fun WalletCardItem(
                 color = if (wallet.isDefault) {
                     MtColors.White.copy(alpha = 0.22f)
                 } else {
-                    accent.copy(alpha = 0.26f)
+                    color.copy(alpha = 0.26f)
                 },
                 shape = MtShapes.card,
             )
@@ -132,7 +121,14 @@ fun WalletCardItem(
                         pressed = true
                         val released = tryAwaitRelease()
                         pressed = false
-                        if (released) onClick()
+
+                        if (released) {
+                            val currentTime = System.currentTimeMillis()
+                            if (currentTime - lastClickTime > 1000L) {
+                                lastClickTime = currentTime
+                                onClick()
+                            }
+                        }
                     },
                 )
             }
@@ -174,10 +170,10 @@ fun WalletCardItem(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .clip(MtShapes.pill)
-                            .background(accent.copy(alpha = 0.18f))
+                            .background(color.copy(alpha = 0.18f))
                             .border(
                                 width = 1.dp,
-                                color = accent.copy(alpha = 0.42f),
+                                color = color.copy(alpha = 0.42f),
                                 shape = MtShapes.pill,
                             )
                             .padding(horizontal = MtSpacing.sm, vertical = 4.dp),
@@ -227,22 +223,12 @@ fun WalletCardItem(
                         id = R.drawable.ic_star
                     ),
                     contentDescription = null,
-                    tint = accent.copy(0.5f),
+                    tint = color.copy(0.5f),
                     modifier = Modifier
                         .size(50.dp)
                         .alpha(0.6f)
                 )
             }
         }
-    }
-}
-
-private fun WalletUiModel.accentColor(index: Int): Color {
-    return when {
-        isExcluded -> MtColors.TextMuted
-        isDefault -> MtColors.Primary
-        index % 4 == 1 -> MtColors.AccentBlue
-        index % 4 == 2 -> MtColors.Success
-        else -> MtColors.SecondaryAccent
     }
 }

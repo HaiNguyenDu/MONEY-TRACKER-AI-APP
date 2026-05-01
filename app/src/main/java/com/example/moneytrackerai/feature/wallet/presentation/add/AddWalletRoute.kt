@@ -21,7 +21,6 @@ fun AddWalletRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val successTitle = stringResource(id = R.string.notification_success_title)
-
     LaunchedEffect(viewModel) {
         viewModel.effect.collect { effect ->
             when (effect) {

@@ -79,6 +79,9 @@ fun WalletListScreen(
                         onAddWalletClick = {
                             onEvent(WalletListUiEvent.OnAddWalletClick)
                         },
+                        onBackClick = {
+                            onEvent(WalletListUiEvent.OnBackClick)
+                        }
                     )
                 }
                 item {

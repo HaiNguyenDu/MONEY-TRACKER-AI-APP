@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
 import com.example.moneytrackerai.feature.wallet.domain.model.Wallet
-import com.example.moneytrackerai.feature.wallet.domain.model.WalletIcon
 import com.example.moneytrackerai.feature.wallet.domain.usecase.GetWalletsUseCase
 import com.example.moneytrackerai.feature.wallet.presentation.component.drawableRes
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -81,27 +80,30 @@ class WalletListViewModel @Inject constructor(
     }
 
     private fun Wallet.toUiModel(): WalletUiModel {
-        val icon = WalletIcon.fromKey(this.icon)
         return WalletUiModel(
             id = id,
             name = name,
             balance = balance.formatMoney(currencyCode),
             currencyCode = currencyCode,
+            type = type,
             maskedValue = description
                 ?.takeIf { it.trim().isNotEmpty() }
                 ?: maskedSuffix(id),
             isDefault = isDefault,
             isExcluded = isExcludedFromReport,
             iconKey = this.icon,
-            iconRes = icon.drawableRes(),
+            colorKey = color,
+            iconRes = type.drawableRes(),
         )
     }
 
     private fun BigDecimal.formatMoney(currencyCode: String): String {
         val normalizedCode = currencyCode.uppercase(Locale.US)
+        val isVND = normalizedCode == "VND"
+        val fractionDigits = if (isVND) 0 else 2
         val formatter = NumberFormat.getNumberInstance(Locale.US).apply {
-            minimumFractionDigits = 2
-            maximumFractionDigits = 2
+            minimumFractionDigits = fractionDigits
+            maximumFractionDigits = fractionDigits
         }
         val amount = setScale(2, RoundingMode.HALF_UP)
         return when (normalizedCode) {

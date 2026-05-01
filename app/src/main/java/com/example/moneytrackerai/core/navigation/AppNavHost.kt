@@ -28,8 +28,10 @@ import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.common.auth.AuthSessionExpiredViewModel
 import com.example.moneytrackerai.core.common.notification.AppNotification
 import com.example.moneytrackerai.core.common.notification.AppNotificationType
+import com.example.moneytrackerai.feature.budget_report.presentation.add.AddBudgetRoute
 import com.example.moneytrackerai.feature.auth.presentation.signin.SignInRoute
 import com.example.moneytrackerai.feature.auth.presentation.signup.SignUpRoute
+import com.example.moneytrackerai.feature.budget_report.presentation.BudgetRoute
 import com.example.moneytrackerai.feature.home.presentation.HomeRoute
 import com.example.moneytrackerai.feature.splash.presentation.SplashRoute
 import com.example.moneytrackerai.feature.wallet.presentation.WalletDetailRoute
@@ -351,9 +353,51 @@ fun AppNavHost(
             )
         }
         composable(AppRoute.Transactions.route) {
-            MainPlaceholder(
-                title = stringResource(R.string.transaction_title),
-                description = stringResource(R.string.transaction_skeleton),
+            BudgetRoute(
+                onNavigateToAddBudget = {
+                    navController.navigate(AppRoute.AddBudget.route)
+                },
+                onNavigateToBudgetDetail = {
+                    // Budget Detail route will be wired when the detail screen is implemented.
+                },
+                onNavigateToNotifications = {
+                    // Notifications screen will be wired when that feature exists.
+                },
+                onOpenPeriodPicker = {
+                    // The compact previous/next month selector is active; full period picker can be wired later.
+                },
+            )
+        }
+        composable(
+            route = AppRoute.AddBudget.route,
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Up,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Down,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) {
+            AddBudgetRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onBudgetCreated = {
+                    navController.navigate(AppRoute.Transactions.route) {
+                        popUpTo(AppRoute.Transactions.route) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                },
+                onShowNotification = onShowNotification,
             )
         }
         composable(AppRoute.Profile.route) {

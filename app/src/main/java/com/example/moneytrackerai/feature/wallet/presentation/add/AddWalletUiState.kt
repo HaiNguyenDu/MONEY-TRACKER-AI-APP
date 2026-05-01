@@ -37,6 +37,7 @@ enum class WalletThemeColor(val key: String) {
     Pink("pink"),
     Blue("blue"),
     Green("green"),
+    Orange("orange"),
     Amber("amber");
 
     companion object {

@@ -55,6 +55,7 @@ import com.example.moneytrackerai.feature.wallet.presentation.component.WalletIc
 import com.example.moneytrackerai.feature.wallet.presentation.component.WalletPreviewCard
 import com.example.moneytrackerai.feature.wallet.presentation.component.WalletTypeSelector
 import com.example.moneytrackerai.shared.component.BackgroundType
+import com.example.moneytrackerai.shared.component.SquareIconButton
 import com.example.moneytrackerai.shared.component.InlineErrorBanner
 import com.example.moneytrackerai.shared.component.ScreenBackground
 import com.example.moneytrackerai.shared.component.localizedMessage
@@ -127,7 +128,6 @@ fun AddWalletScreen(
                             walletName = uiState.name,
                             walletType = uiState.selectedType,
                             balanceText = previewBalance,
-                            icon = uiState.selectedIcon,
                             colorKey = uiState.selectedColorKey,
                         )
                     }
@@ -157,21 +157,10 @@ private fun AddWalletHeader(
             visible = !isFirstWalletSetup,
             modifier = Modifier.align(Alignment.CenterStart),
         ) {
-            IconButton(
+            SquareIconButton(
                 onClick = onBackClick,
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(MtShapes.large)
-                    .background(MtColors.SurfaceCardAlt.copy(alpha = 0.92f))
-                    .border(1.dp, MtColors.Stroke.copy(alpha = 0.65f), MtShapes.large),
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_wallet_arrow_back),
-                    contentDescription = stringResource(id = R.string.common_back),
-                    tint = MtColors.TextPrimary,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
+                emphasized = true,
+            )
         }
 
         Column(

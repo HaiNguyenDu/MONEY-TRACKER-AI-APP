@@ -1,0 +1,338 @@
+package com.example.moneytrackerai.feature.budget_report.presentation.add
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.feature.budget_report.domain.model.BudgetPeriod
+import com.example.moneytrackerai.feature.budget_report.domain.usecase.CreateBudgetUseCase
+import com.example.moneytrackerai.shared.component.UiMessage
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodDate
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerResult
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
+import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class AddBudgetViewModel @Inject constructor(
+    private val createBudgetUseCase: CreateBudgetUseCase,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(defaultState())
+    val uiState = _uiState.asStateFlow()
+
+    private val _effect = Channel<AddBudgetUiEffect>(Channel.BUFFERED)
+    val effect = _effect.receiveAsFlow()
+
+    fun onEvent(event: AddBudgetUiEvent) {
+        when (event) {
+            AddBudgetUiEvent.OnBackClick,
+            AddBudgetUiEvent.OnCancelClick,
+            -> sendEffect(AddBudgetUiEffect.NavigateBack)
+
+            AddBudgetUiEvent.OnAiSuggestionIconClick -> {
+                sendEffect(AddBudgetUiEffect.ShowMessage(UiMessage.BudgetAiSuggestionReady))
+            }
+
+            is AddBudgetUiEvent.OnBudgetNameChanged -> {
+                _uiState.update {
+                    it.copy(budgetName = event.value, nameError = null, generalError = null)
+                }
+            }
+
+            is AddBudgetUiEvent.OnAmountChanged -> {
+                _uiState.update {
+                    it.copy(amount = event.value.sanitizeMoneyInput(), amountError = null, generalError = null)
+                }
+            }
+
+            is AddBudgetUiEvent.OnCurrencyChanged -> {
+                _uiState.update { it.copy(currencyCode = event.value, generalError = null) }
+            }
+
+            is AddBudgetUiEvent.OnBudgetScopeChanged -> {
+                _uiState.update {
+                    it.copy(
+                        budgetScope = event.value,
+                        selectedCategoryId = if (event.value == AddBudgetScope.Total) null else it.selectedCategoryId,
+                        categoryError = null,
+                        generalError = null,
+                    )
+                }
+            }
+
+            AddBudgetUiEvent.OnCategoryClick -> {
+                if (_uiState.value.budgetScope == AddBudgetScope.Category) {
+                    _uiState.update { it.copy(isCategoryPickerVisible = true) }
+                }
+            }
+
+            is AddBudgetUiEvent.OnCategorySelected -> {
+                val category = _uiState.value.categories.firstOrNull { it.id == event.categoryId }
+                _uiState.update {
+                    it.copy(
+                        selectedCategoryId = category?.id,
+                        budgetName = if (it.budgetName.isBlank() && category != null) {
+                            "${category.name} Budget"
+                        } else {
+                            it.budgetName
+                        },
+                        isCategoryPickerVisible = false,
+                        categoryError = null,
+                        generalError = null,
+                    )
+                }
+            }
+
+            is AddBudgetUiEvent.OnPeriodSelected -> {
+                _uiState.update { it.copy(periodType = event.value, generalError = null) }
+            }
+
+            AddBudgetUiEvent.OnChangePeriodClick -> {
+                _uiState.update { it.copy(isTimePeriodPickerVisible = true) }
+            }
+
+            is AddBudgetUiEvent.OnTimePeriodSelected -> {
+                _uiState.update { state ->
+                    when (val result = event.result) {
+                        is TimePeriodPickerResult.Month -> {
+                            state.copy(
+                                selectedMonth = BudgetPeriod(result.year, result.month),
+                                isTimePeriodPickerVisible = false,
+                                generalError = null,
+                            )
+                        }
+
+                        is TimePeriodPickerResult.DateRange -> {
+                            state.copy(
+                                selectedRangeStart = result.startDate,
+                                selectedRangeEnd = result.endDate,
+                                isTimePeriodPickerVisible = false,
+                                generalError = null,
+                            )
+                        }
+                    }
+                }
+            }
+
+            AddBudgetUiEvent.OnDismissCategoryPicker -> {
+                _uiState.update { it.copy(isCategoryPickerVisible = false) }
+            }
+
+            AddBudgetUiEvent.OnDismissTimePeriodPicker -> {
+                _uiState.update { it.copy(isTimePeriodPickerVisible = false) }
+            }
+
+            AddBudgetUiEvent.OnUseSuggestionClick -> applySuggestion()
+            AddBudgetUiEvent.OnCreateBudgetClick -> submit()
+            AddBudgetUiEvent.OnDismissError -> {
+                _uiState.update { it.copy(generalError = null) }
+            }
+        }
+    }
+
+    private fun applySuggestion() {
+        _uiState.update { state ->
+            val suggestedCategory = state.selectedCategory ?: state.categories.first()
+            state.copy(
+                budgetScope = AddBudgetScope.Category,
+                selectedCategoryId = suggestedCategory.id,
+                budgetName = "Monthly ${suggestedCategory.name}",
+                amount = if (state.currencyCode == "VND") "1500000" else "800",
+                nameError = null,
+                amountError = null,
+                categoryError = null,
+                generalError = null,
+            )
+        }
+    }
+
+    private fun submit() {
+        val state = _uiState.value
+        if (state.isLoading) return
+
+        val parsedAmount = state.parsedAmount
+        val nameError = if (state.budgetName.isBlank()) UiMessage.BudgetNameRequired else null
+        val amountError = when {
+            state.amount.isBlank() -> UiMessage.BudgetAmountRequired
+            parsedAmount == null || parsedAmount <= BigDecimal.ZERO -> UiMessage.BudgetAmountInvalid
+            else -> null
+        }
+        val categoryError = if (
+            state.budgetScope == AddBudgetScope.Category &&
+            state.selectedCategoryId == null
+        ) {
+            UiMessage.BudgetCategoryRequired
+        } else {
+            null
+        }
+
+        if (nameError != null || amountError != null || categoryError != null || parsedAmount == null) {
+            _uiState.update {
+                it.copy(
+                    nameError = nameError,
+                    amountError = amountError,
+                    categoryError = categoryError,
+                    generalError = null,
+                )
+            }
+            return
+        }
+
+        val dateRange = state.toRequestDateRange()
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, generalError = null) }
+            when (
+                val result = createBudgetUseCase(
+                    name = state.budgetName,
+                    amount = parsedAmount,
+                    currencyCode = state.currencyCode,
+                    period = state.periodType.apiValue,
+                    startDate = dateRange.startIso,
+                    endDate = dateRange.endIso,
+                    categoryId = if (state.budgetScope == AddBudgetScope.Category) {
+                        state.selectedCategoryId
+                    } else {
+                        null
+                    },
+                )
+            ) {
+                is AppResult.Success -> {
+                    _effect.send(AddBudgetUiEffect.ShowMessage(UiMessage.BudgetCreated))
+                    _effect.send(AddBudgetUiEffect.BudgetCreated)
+                }
+
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(generalError = result.error) }
+                }
+            }
+            _uiState.update { it.copy(isLoading = false) }
+        }
+    }
+
+    private fun sendEffect(effect: AddBudgetUiEffect) {
+        viewModelScope.launch {
+            _effect.send(effect)
+        }
+    }
+
+    private fun AddBudgetUiState.toRequestDateRange(): RequestDateRange {
+        return when (periodType) {
+            AddBudgetPeriodType.Monthly -> RequestDateRange(
+                startIso = selectedMonth.startDateIso(),
+                endIso = selectedMonth.endDateIso(),
+            )
+
+            AddBudgetPeriodType.Yearly -> RequestDateRange(
+                startIso = dateToIso(year = selectedMonth.year, month = 1, day = 1, endOfDay = false),
+                endIso = dateToIso(year = selectedMonth.year, month = 12, day = 31, endOfDay = true),
+            )
+
+            AddBudgetPeriodType.Weekly -> RequestDateRange(
+                startIso = selectedRangeStart.toIso(endOfDay = false),
+                endIso = selectedRangeEnd.toIso(endOfDay = true),
+            )
+        }
+    }
+
+    private fun String.sanitizeMoneyInput(): String {
+        val builder = StringBuilder()
+        var hasDecimal = false
+        forEach { char ->
+            when {
+                char.isDigit() -> builder.append(char)
+                char == '.' && !hasDecimal -> {
+                    builder.append(char)
+                    hasDecimal = true
+                }
+            }
+        }
+        return builder.toString()
+    }
+
+    private data class RequestDateRange(
+        val startIso: String,
+        val endIso: String,
+    )
+
+    private companion object {
+        private val UtcTimeZone: TimeZone = TimeZone.getTimeZone("UTC")
+
+        fun defaultState(): AddBudgetUiState {
+            val today = TimePeriodDate.today()
+            val weekStart = today.startOfWeek()
+            val weekEnd = weekStart.plusDays(6)
+            return AddBudgetUiState(
+                selectedRangeStart = weekStart,
+                selectedRangeEnd = weekEnd,
+            )
+        }
+
+        fun TimePeriodDate.startOfWeek(): TimePeriodDate {
+            val calendar = toUtcCalendar()
+            calendar.firstDayOfWeek = Calendar.MONDAY
+            while (calendar.get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) {
+                calendar.add(Calendar.DAY_OF_MONTH, -1)
+            }
+            return calendar.toDate()
+        }
+
+        fun TimePeriodDate.plusDays(days: Int): TimePeriodDate {
+            val calendar = toUtcCalendar()
+            calendar.add(Calendar.DAY_OF_MONTH, days)
+            return calendar.toDate()
+        }
+
+        fun TimePeriodDate.toIso(endOfDay: Boolean): String {
+            return dateToIso(year = year, month = month, day = day, endOfDay = endOfDay)
+        }
+
+        fun dateToIso(year: Int, month: Int, day: Int, endOfDay: Boolean): String {
+            val calendar = Calendar.getInstance(UtcTimeZone, Locale.US).apply {
+                clear()
+                set(Calendar.YEAR, year)
+                set(Calendar.MONTH, month - 1)
+                set(Calendar.DAY_OF_MONTH, day)
+                set(Calendar.HOUR_OF_DAY, if (endOfDay) 23 else 0)
+                set(Calendar.MINUTE, if (endOfDay) 59 else 0)
+                set(Calendar.SECOND, if (endOfDay) 59 else 0)
+                set(Calendar.MILLISECOND, if (endOfDay) 999 else 0)
+            }
+            return "%04d-%02d-%02dT%02d:%02d:%02d.%03dZ".format(
+                Locale.US,
+                calendar.get(Calendar.YEAR),
+                calendar.get(Calendar.MONTH) + 1,
+                calendar.get(Calendar.DAY_OF_MONTH),
+                calendar.get(Calendar.HOUR_OF_DAY),
+                calendar.get(Calendar.MINUTE),
+                calendar.get(Calendar.SECOND),
+                calendar.get(Calendar.MILLISECOND),
+            )
+        }
+
+        fun TimePeriodDate.toUtcCalendar(): Calendar {
+            return Calendar.getInstance(UtcTimeZone, Locale.US).apply {
+                clear()
+                set(Calendar.YEAR, year)
+                set(Calendar.MONTH, month - 1)
+                set(Calendar.DAY_OF_MONTH, day)
+            }
+        }
+
+        fun Calendar.toDate(): TimePeriodDate {
+            return TimePeriodDate(
+                year = get(Calendar.YEAR),
+                month = get(Calendar.MONTH) + 1,
+                day = get(Calendar.DAY_OF_MONTH),
+            )
+        }
+    }
+}

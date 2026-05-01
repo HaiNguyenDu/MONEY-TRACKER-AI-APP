@@ -36,7 +36,6 @@ import com.example.moneytrackerai.core.designsystem.MoneyTrackerTypography
 import com.example.moneytrackerai.core.designsystem.MtColors
 import com.example.moneytrackerai.core.designsystem.MtShapes
 import com.example.moneytrackerai.core.designsystem.MtSpacing
-import com.example.moneytrackerai.feature.wallet.domain.model.WalletIcon
 import com.example.moneytrackerai.feature.wallet.domain.model.WalletType
 import com.example.moneytrackerai.feature.wallet.presentation.add.WalletThemeColor
 
@@ -45,11 +44,11 @@ fun WalletPreviewCard(
     walletName: String,
     walletType: WalletType,
     balanceText: String,
-    icon: WalletIcon,
     colorKey: String,
     modifier: Modifier = Modifier,
 ) {
     val accentColor = WalletThemeColor.fromKey(colorKey).toAccentColor()
+    val icon = walletType.defaultIcon()
     val displayName =
         walletName.ifBlank { stringResource(id = R.string.wallet_preview_name_placeholder) }
 
@@ -85,7 +84,9 @@ fun WalletPreviewCard(
         )
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top,
             ) {
@@ -132,7 +133,9 @@ fun WalletPreviewCard(
                         painter = painterResource(id = icon.drawableRes()),
                         contentDescription = stringResource(id = icon.contentDescriptionRes()),
                         tint = Color.White,
-                        modifier = Modifier.fillMaxSize().padding(12.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp),
                     )
                 }
             }

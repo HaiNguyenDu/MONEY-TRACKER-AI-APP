@@ -118,11 +118,13 @@ class AddWalletViewModel @Inject constructor(
             when (
                 val result = createWalletUseCase(
                     name = state.name,
+                    type = state.selectedType,
                     icon = state.selectedIcon.key,
                     description = state.description,
                     balance = parsedBalance,
                     currencyCode = state.selectedCurrency.code,
                     isDefault = state.isDefault || state.isFirstWalletSetup,
+                    color = state.selectedColorKey,
                     isExcludedFromReport = state.isExcludedFromReport,
                 )
             ) {

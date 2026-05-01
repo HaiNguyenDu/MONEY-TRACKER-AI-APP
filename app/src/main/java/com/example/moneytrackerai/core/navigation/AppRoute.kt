@@ -45,6 +45,10 @@ sealed interface AppRoute : NavigationDestination {
         override val route: String = "transactions"
     }
 
+    data object AddBudget : AppRoute {
+        override val route: String = "add_budget"
+    }
+
     data object Profile : AppRoute {
         override val route: String = "profile"
     }

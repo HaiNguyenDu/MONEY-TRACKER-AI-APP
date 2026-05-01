@@ -153,6 +153,72 @@
     <string name="bill_scan_title">AI Bill Scan</string>
     <string name="bill_scan_loading_message">AI is scanning bill...</string>
 
+    <string name="budget_screen_title">Budgets</string>
+    <string name="budget_screen_subtitle">Track your spending limits smarter</string>
+    <string name="budget_remaining_budget">Remaining Budget</string>
+    <string name="budget_monthly_budget">Monthly Budget</string>
+    <string name="budget_spent">Spent</string>
+    <string name="budget_warnings">Warnings</string>
+    <string name="budget_alert">Budget Alert</string>
+    <string name="budget_category_budgets">Category Budgets</string>
+    <string name="budget_see_all">See all</string>
+    <string name="budget_create_new_budget">Create New Budget</string>
+    <string name="budget_empty_title">No budgets yet</string>
+    <string name="budget_empty_description">Create your first budget to control your spending and save more.</string>
+    <string name="budget_create_budget">Create Budget</string>
+    <string name="budget_status_on_track">ON TRACK</string>
+    <string name="budget_status_near_limit">NEAR LIMIT</string>
+    <string name="budget_status_over_budget">OVER BUDGET</string>
+    <string name="budget_review_spending">REVIEW SPENDING</string>
+    <string name="budget_of_total">of %1$s total</string>
+    <string name="budget_spent_of">Spent %1$s of %2$s</string>
+    <string name="budget_left_amount">Left %1$s</string>
+    <string name="budget_over_by">Over by %1$s</string>
+    <string name="budget_alert_message">%1$s is over budget by %2$s this month.</string>
+    <string name="budget_ai_warning_message">You’re spending faster than usual this month. Watch out for high spending categories.</string>
+    <string name="budget_ai_on_track_message">You’re on track this month. Keep your spending steady.</string>
+    <string name="budget_cd_add_budget">Add budget</string>
+    <string name="add_budget_title">Add Budget</string>
+    <string name="add_budget_subtitle">Set a smart spending limit</string>
+    <string name="add_budget_preview">BUDGET PREVIEW</string>
+    <string name="add_budget_scope">Budget Scope</string>
+    <string name="add_budget_total_budget">Total Budget</string>
+    <string name="add_budget_category_budget">Category Budget</string>
+    <string name="add_budget_total_info">Total budget applies to all expense transactions in the selected period.</string>
+    <string name="add_budget_category_info">Category budgets apply only to expense transactions in the selected category.</string>
+    <string name="add_budget_name">Budget Name</string>
+    <string name="add_budget_name_placeholder">Monthly Groceries &amp; Dining</string>
+    <string name="add_budget_amount">Amount</string>
+    <string name="add_budget_currency">Currency</string>
+    <string name="add_budget_select_category">Select Category</string>
+    <string name="add_budget_select_category_required">Select Category *</string>
+    <string name="add_budget_time_period">Time Period</string>
+    <string name="add_budget_monthly">Monthly</string>
+    <string name="add_budget_weekly">Weekly</string>
+    <string name="add_budget_yearly">Yearly</string>
+    <string name="add_budget_custom">Custom</string>
+    <string name="add_budget_selected_month">Selected month</string>
+    <string name="add_budget_selected_week">Selected week</string>
+    <string name="add_budget_selected_year">Selected year</string>
+    <string name="add_budget_change">Change</string>
+    <string name="add_budget_ai_suggestion">AI Suggestion</string>
+    <string name="add_budget_ai_suggestion_text">Based on your recent spending, a %1$s budget of %2$s is realistic and gives you 10%% buffer room.</string>
+    <string name="add_budget_use_suggestion">USE SUGGESTION</string>
+    <string name="add_budget_cancel">Cancel</string>
+    <string name="add_budget_create_budget">Create Budget</string>
+    <string name="add_budget_type">Type:</string>
+    <string name="add_budget_period">Period:</string>
+    <string name="budget_error_name_required">Budget name is required.</string>
+    <string name="budget_error_amount_required">Amount is required.</string>
+    <string name="budget_error_amount_invalid">Enter an amount greater than zero.</string>
+    <string name="budget_error_category_required">Select an expense category.</string>
+    <string name="notification_budget_created">Budget created successfully.</string>
+    <string name="notification_budget_ai_suggestion_ready">AI suggestion is ready to apply.</string>
+    <plurals name="budget_category_count">
+        <item quantity="one">%d category</item>
+        <item quantity="other">%d categories</item>
+    </plurals>
+
     <string name="time_period_select_date_range">Select date range</string>
     <string name="time_period_select_month">Select month</string>
     <string name="time_period_choose_one_day_or_range">Choose one day or a custom range</string>
@@ -177,7 +243,7 @@
 
     <string name="nav_home">Home</string>
     <string name="nav_wallet">Wallet</string>
-    <string name="nav_transactions">Transactions</string>
+    <string name="nav_transactions">Budgets</string>
     <string name="nav_profile">Profile</string>
     <string name="nav_ai_chat">Open AI chat</string>
 
@@ -238,4 +304,5 @@
     <string name="cd_ai_bill_scanning_mascot">AI bill scanning mascot</string>
     <string name="cd_notification_dismiss">Dismiss notification</string>
     <string name="cd_wallet_setup_mascot">Wallet setup mascot</string>
+    <string name="wallet_list_screen_subtitle">Smart wallet management</string>
 </resources>

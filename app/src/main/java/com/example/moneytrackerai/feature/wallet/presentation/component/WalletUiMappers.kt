@@ -31,6 +31,19 @@ fun WalletIcon.contentDescriptionRes(): Int {
     }
 }
 
+fun WalletType.defaultIcon(): WalletIcon {
+    return when (this) {
+        WalletType.Cash -> WalletIcon.Cash
+        WalletType.BankAccount -> WalletIcon.Bank
+        WalletType.EWallet -> WalletIcon.EWallet
+        WalletType.Savings -> WalletIcon.Savings
+        WalletType.CreditCard -> WalletIcon.CreditCard
+    }
+}
+
+@DrawableRes
+fun WalletType.drawableRes(): Int = defaultIcon().drawableRes()
+
 @StringRes
 fun WalletType.labelRes(): Int {
     return when (this) {

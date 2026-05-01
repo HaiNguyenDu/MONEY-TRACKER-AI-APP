@@ -3,6 +3,7 @@ package com.example.moneytrackerai.feature.wallet.data.mapper
 import com.example.moneytrackerai.feature.wallet.data.remote.dto.WalletListResponseDto
 import com.example.moneytrackerai.feature.wallet.data.remote.dto.WalletResponseDto
 import com.example.moneytrackerai.feature.wallet.domain.model.Wallet
+import com.example.moneytrackerai.feature.wallet.domain.model.WalletType
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import java.math.BigDecimal
@@ -11,6 +12,7 @@ fun WalletResponseDto.toDomain(): Wallet {
     return Wallet(
         id = id.orEmpty(),
         name = name.orEmpty(),
+        type = WalletType.fromKey(type),
         icon = icon,
         description = description,
         balance = balance.toMoneyOrZero(),
@@ -58,6 +60,7 @@ fun JsonElement.toWalletResponseDto(): WalletResponseDto {
         balance = null,
         currencyCode = null,
         color = null,
+        type = null,
         isDefault = null,
         isExcludedFromReport = null,
         createdAt = null,
@@ -70,6 +73,7 @@ private fun JsonElement.asWalletDtoOrNull(): WalletResponseDto? {
     return WalletResponseDto(
         id = objectValue.stringMember("id"),
         name = objectValue.stringMember("name"),
+        type = objectValue.stringMember("type"),
         icon = objectValue.stringMember("icon"),
         description = objectValue.stringMember("description"),
         balance = objectValue.stringMember("balance"),

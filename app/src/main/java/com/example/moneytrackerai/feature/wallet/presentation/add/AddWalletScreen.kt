@@ -128,7 +128,6 @@ fun AddWalletScreen(
                             walletName = uiState.name,
                             walletType = uiState.selectedType,
                             balanceText = previewBalance,
-                            icon = uiState.selectedIcon,
                             colorKey = uiState.selectedColorKey,
                         )
                     }

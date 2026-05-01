@@ -166,20 +166,27 @@ fun WalletCardItem(
                             WalletBadge(type = WalletBadgeType.Default)
                         }
                     }
-                    wallet.maskedValue?.let { maskedValue ->
-                        Text(
-                            text = maskedValue,
-                            color = MtColors.TextSecondary.copy(alpha = 0.78f),
-                            style = MtTypography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Text(
+                        text = stringResource(id = wallet.type.labelRes()),
+                        color = MtColors.TextPrimary,
+                        style = MtTypography.smallCaption.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .clip(MtShapes.pill)
+                            .background(accent.copy(alpha = 0.18f))
+                            .border(
+                                width = 1.dp,
+                                color = accent.copy(alpha = 0.42f),
+                                shape = MtShapes.pill,
+                            )
+                            .padding(horizontal = MtSpacing.sm, vertical = 4.dp),
+                    )
                 }
                 Box(
                     modifier = Modifier
                         .size(50.dp)
-                        .clip(MtShapes.medium)
+                        .clip(MtShapes.large)
                         .background(MtColors.White.copy(alpha = if (wallet.isDefault) 0.16f else 0.08f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -191,6 +198,8 @@ fun WalletCardItem(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(MtSpacing.md))
 
             Text(
                 text = stringResource(id = R.string.wallet_balance_label),

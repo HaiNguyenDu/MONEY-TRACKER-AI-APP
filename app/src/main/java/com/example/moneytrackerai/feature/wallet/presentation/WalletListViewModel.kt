@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
 import com.example.moneytrackerai.feature.wallet.domain.model.Wallet
-import com.example.moneytrackerai.feature.wallet.domain.model.WalletIcon
 import com.example.moneytrackerai.feature.wallet.domain.usecase.GetWalletsUseCase
 import com.example.moneytrackerai.feature.wallet.presentation.component.drawableRes
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -81,12 +80,12 @@ class WalletListViewModel @Inject constructor(
     }
 
     private fun Wallet.toUiModel(): WalletUiModel {
-        val icon = WalletIcon.fromKey(this.icon)
         return WalletUiModel(
             id = id,
             name = name,
             balance = balance.formatMoney(currencyCode),
             currencyCode = currencyCode,
+            type = type,
             maskedValue = description
                 ?.takeIf { it.trim().isNotEmpty() }
                 ?: maskedSuffix(id),
@@ -94,7 +93,7 @@ class WalletListViewModel @Inject constructor(
             isExcluded = isExcludedFromReport,
             iconKey = this.icon,
             colorKey = color,
-            iconRes = icon.drawableRes(),
+            iconRes = type.drawableRes(),
         )
     }
 

@@ -6,6 +6,8 @@ import java.math.BigDecimal
 data class CreateWalletRequestDto(
     @SerializedName("name")
     val name: String,
+    @SerializedName("type")
+    val type: String,
     @SerializedName("icon")
     val icon: String,
     @SerializedName("description")

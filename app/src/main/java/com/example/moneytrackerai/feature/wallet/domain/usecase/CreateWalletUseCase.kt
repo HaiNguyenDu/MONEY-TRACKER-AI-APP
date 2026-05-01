@@ -2,6 +2,7 @@ package com.example.moneytrackerai.feature.wallet.domain.usecase
 
 import com.example.moneytrackerai.core.common.result.AppResult
 import com.example.moneytrackerai.feature.wallet.domain.model.Wallet
+import com.example.moneytrackerai.feature.wallet.domain.model.WalletType
 import com.example.moneytrackerai.feature.wallet.domain.repository.WalletRepository
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -11,6 +12,7 @@ class CreateWalletUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(
         name: String,
+        type: WalletType,
         icon: String,
         description: String?,
         balance: BigDecimal,
@@ -21,6 +23,7 @@ class CreateWalletUseCase @Inject constructor(
     ): AppResult<Wallet> {
         return repository.createWallet(
             name = name,
+            type = type,
             icon = icon,
             description = description,
             balance = balance,

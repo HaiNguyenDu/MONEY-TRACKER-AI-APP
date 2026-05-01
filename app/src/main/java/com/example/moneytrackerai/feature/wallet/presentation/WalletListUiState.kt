@@ -3,6 +3,7 @@ package com.example.moneytrackerai.feature.wallet.presentation
 import androidx.annotation.DrawableRes
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.common.result.AppError
+import com.example.moneytrackerai.feature.wallet.domain.model.WalletType
 
 data class WalletListUiState(
     val isLoading: Boolean = true,
@@ -19,6 +20,7 @@ data class WalletUiModel(
     val name: String,
     val balance: String,
     val currencyCode: String,
+    val type: WalletType,
     val maskedValue: String?,
     val colorKey: String?,
     val isDefault: Boolean,

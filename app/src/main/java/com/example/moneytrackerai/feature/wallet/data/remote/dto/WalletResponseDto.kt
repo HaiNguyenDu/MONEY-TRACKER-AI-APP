@@ -3,6 +3,7 @@ package com.example.moneytrackerai.feature.wallet.data.remote.dto
 data class WalletResponseDto(
     val id: String?,
     val name: String?,
+    val type: String?,
     val icon: String?,
     val description: String?,
     val balance: String?,

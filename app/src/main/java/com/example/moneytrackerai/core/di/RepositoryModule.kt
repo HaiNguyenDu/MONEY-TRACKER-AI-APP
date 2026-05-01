@@ -4,6 +4,8 @@ import com.example.moneytrackerai.feature.auth.data.repository.AuthRepositoryImp
 import com.example.moneytrackerai.feature.auth.domain.repository.AuthRepository
 import com.example.moneytrackerai.feature.budget_report.data.repository.BudgetRepositoryImpl
 import com.example.moneytrackerai.feature.budget_report.domain.repository.BudgetRepository
+import com.example.moneytrackerai.feature.transaction.data.repository.TransactionRepositoryImpl
+import com.example.moneytrackerai.feature.transaction.domain.repository.TransactionRepository
 import com.example.moneytrackerai.feature.wallet.data.repository.WalletRepositoryImpl
 import com.example.moneytrackerai.feature.wallet.domain.repository.WalletRepository
 import dagger.Binds
@@ -33,4 +35,10 @@ abstract class RepositoryModule {
     abstract fun bindBudgetRepository(
         budgetRepositoryImpl: BudgetRepositoryImpl,
     ): BudgetRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTransactionRepository(
+        transactionRepositoryImpl: TransactionRepositoryImpl,
+    ): TransactionRepository
 }

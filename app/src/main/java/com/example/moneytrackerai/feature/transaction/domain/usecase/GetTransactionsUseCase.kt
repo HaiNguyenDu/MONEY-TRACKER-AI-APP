@@ -1,0 +1,30 @@
+package com.example.moneytrackerai.feature.transaction.domain.usecase
+
+import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
+import com.example.moneytrackerai.feature.transaction.domain.model.TransactionPeriod
+import com.example.moneytrackerai.feature.transaction.domain.repository.TransactionRepository
+import javax.inject.Inject
+
+class GetTransactionsUseCase @Inject constructor(
+    private val repository: TransactionRepository,
+) {
+    suspend operator fun invoke(
+        period: TransactionPeriod,
+        type: String? = null,
+        walletId: String? = null,
+        categoryId: String? = null,
+        page: Int = 1,
+        limit: Int = 50,
+    ): AppResult<List<Transaction>> {
+        return repository.getTransactions(
+            startDate = period.startDateIso(),
+            endDate = period.endDateIso(),
+            type = type,
+            walletId = walletId,
+            categoryId = categoryId,
+            page = page,
+            limit = limit,
+        )
+    }
+}

@@ -144,6 +144,25 @@
     <string name="wallet_available_balance">Số dư khả dụng</string>
     <string name="transaction_title">Giao dịch</string>
     <string name="transaction_skeleton">Hoạt động giao dịch sẽ được bổ sung sớm.</string>
+    <string name="transactions_title">Giao dịch</string>
+    <string name="transactions_subtitle">Theo dõi mọi khoản thu và chi</string>
+    <string name="transaction_search_placeholder">Tìm giao dịch...</string>
+    <string name="transaction_all">Tất cả</string>
+    <string name="transaction_income">Thu nhập</string>
+    <string name="transaction_expense">Chi tiêu</string>
+    <string name="transaction_net_balance">Số dư ròng</string>
+    <string name="transaction_filter_wallet">Ví</string>
+    <string name="transaction_filter_category">Danh mục</string>
+    <string name="transaction_filter_date">Ngày</string>
+    <string name="transaction_filter_sort">Sắp xếp</string>
+    <string name="transaction_filter_more">Thêm</string>
+    <string name="transaction_ai_insight">Gợi ý AI</string>
+    <string name="transaction_ask_ai">Hỏi AI</string>
+    <string name="transaction_empty_title">Chưa có giao dịch</string>
+    <string name="transaction_empty_description">Bắt đầu theo dõi thu nhập và chi tiêu của bạn.</string>
+    <string name="transaction_add">Thêm giao dịch</string>
+    <string name="transaction_cd_filter">Mở bộ lọc giao dịch</string>
+    <string name="transaction_cd_add">Thêm giao dịch</string>
     <string name="profile_title">Hồ sơ</string>
     <string name="profile_skeleton">Cài đặt hồ sơ sẽ được bổ sung sớm.</string>
     <string name="ai_chat_skeleton">Trò chuyện tài chính AI sẽ được bổ sung sớm.</string>
@@ -243,7 +262,8 @@
 
     <string name="nav_home">Trang chủ</string>
     <string name="nav_wallet">Ví</string>
-    <string name="nav_transactions">Ngân sách</string>
+    <string name="nav_transactions">Giao dịch</string>
+    <string name="nav_budget">Ngân sách</string>
     <string name="nav_profile">Hồ sơ</string>
     <string name="nav_ai_chat">Mở trò chuyện AI</string>
 

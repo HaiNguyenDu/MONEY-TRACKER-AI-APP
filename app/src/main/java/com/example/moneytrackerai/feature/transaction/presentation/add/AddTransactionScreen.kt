@@ -93,6 +93,9 @@ import com.example.moneytrackerai.feature.transaction.presentation.add.component
 import com.example.moneytrackerai.feature.transaction.presentation.add.component.TransactionItemCategoryUiModel
 import com.example.moneytrackerai.feature.transaction.presentation.add.component.TransactionItemFormState
 import com.example.moneytrackerai.feature.transaction.presentation.add.component.TransactionItemSheetMode
+import com.example.moneytrackerai.shared.component.category.CategoryPickerBottomSheet
+import com.example.moneytrackerai.shared.component.category.CategoryPickerType
+import com.example.moneytrackerai.shared.component.category.CategoryPickerUiModel
 import com.example.moneytrackerai.shared.component.CategoryIconView
 import com.example.moneytrackerai.shared.component.localizedMessage
 
@@ -203,11 +206,18 @@ fun AddTransactionScreen(
         }
 
         if (uiState.showCategoryPicker) {
-            CategoryPickerSheet(
-                categories = uiState.categories,
-                selectedCategory = uiState.selectedCategory,
-                onCategorySelected = { onEvent(AddTransactionUiEvent.OnCategorySelected(it)) },
-                onDismiss = { onEvent(AddTransactionUiEvent.OnDismissCategoryPicker) },
+            CategoryPickerBottomSheet(
+                visible = true,
+                categories = uiState.categories.map { it.toCategoryPickerUiModel() },
+                selectedCategoryId = uiState.selectedCategory?.pickerId,
+                initialType = uiState.type.toCategoryPickerType(),
+                allowedType = uiState.type.toCategoryPickerType(),
+                closeOnSelect = false,
+                onDismissRequest = { onEvent(AddTransactionUiEvent.OnDismissCategoryPicker) },
+                onCategorySelected = { },
+                onApply = { category ->
+                    onEvent(AddTransactionUiEvent.OnCategorySelected(category.toTransactionCategoryOption(uiState.categories)))
+                },
             )
         }
 
@@ -1141,6 +1151,47 @@ private fun TransactionCategoryOptionUiModel.toItemCategoryUiModel(): Transactio
         iconKey = iconKey,
         type = type,
     )
+}
+
+private fun TransactionCategoryOptionUiModel.toCategoryPickerUiModel(): CategoryPickerUiModel {
+    return CategoryPickerUiModel(
+        id = pickerId,
+        name = name,
+        type = type.toCategoryPickerType(),
+        iconKey = iconKey,
+        parentId = null,
+    )
+}
+
+private fun CategoryPickerUiModel.toTransactionCategoryOption(
+    categories: List<TransactionCategoryOptionUiModel>,
+): TransactionCategoryOptionUiModel {
+    return categories.firstOrNull { it.pickerId == id }
+        ?: TransactionCategoryOptionUiModel(
+            id = id.takeUnless { it.startsWith("local-") },
+            name = name,
+            iconKey = iconKey.orEmpty(),
+            type = type.toTransactionType(),
+        )
+}
+
+private val TransactionCategoryOptionUiModel.pickerId: String
+    get() = id ?: "local-${type.key}-$iconKey-$name"
+
+private fun TransactionType.toCategoryPickerType(): CategoryPickerType {
+    return when (this) {
+        TransactionType.Income -> CategoryPickerType.Income
+        TransactionType.Expense,
+        TransactionType.Transfer,
+        -> CategoryPickerType.Expense
+    }
+}
+
+private fun CategoryPickerType.toTransactionType(): TransactionType {
+    return when (this) {
+        CategoryPickerType.Income -> TransactionType.Income
+        CategoryPickerType.Expense -> TransactionType.Expense
+    }
 }
 
 private val AddTransactionBackground = Brush.verticalGradient(

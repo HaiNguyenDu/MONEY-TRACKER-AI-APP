@@ -61,7 +61,7 @@ enum class CategoryIcon(
     UTILITIES("utilities", R.drawable.ic_category_utilities, R.string.category_icon_utilities);
 
     companion object {
-        val all: List<CategoryIcon> = values().toList()
+        val all: List<CategoryIcon> = CategoryIcon.entries
 
         fun fromKey(key: String?): CategoryIcon {
             val normalizedKey = key

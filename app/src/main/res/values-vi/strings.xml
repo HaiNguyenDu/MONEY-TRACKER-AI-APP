@@ -440,6 +440,10 @@
     <string name="wallet_detail_see_all">Xem tất cả</string>
     <string name="wallet_detail_no_transactions">Chưa có giao dịch gần đây</string>
     <string name="wallet_detail_no_transactions_description">Giao dịch từ ví này sẽ hiển thị ở đây.</string>
+    <string name="wallet_detail_description_title">Mô tả</string>
+    <string name="wallet_detail_description_badge">GHI CHÚ</string>
+    <string name="wallet_detail_description_empty">Chưa có mô tả cho ví này.</string>
+    <string name="wallet_detail_description_hint">Dùng Sửa ví để thêm ghi chú như &quot;Ví này để tiết kiệm&quot;.</string>
     <string name="wallet_detail_information">Thông tin ví</string>
     <string name="wallet_detail_type">Loại</string>
     <string name="wallet_detail_currency">Tiền tệ</string>

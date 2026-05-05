@@ -139,6 +139,10 @@
     <string name="wallet_detail_see_all">See all</string>
     <string name="wallet_detail_no_transactions">No recent transactions</string>
     <string name="wallet_detail_no_transactions_description">Transactions from this wallet will appear here.</string>
+    <string name="wallet_detail_description_title">Description</string>
+    <string name="wallet_detail_description_badge">NOTE</string>
+    <string name="wallet_detail_description_empty">No description added yet.</string>
+    <string name="wallet_detail_description_hint">Use Edit Wallet to add a note like &quot;Savings wallet for emergency funds.&quot;</string>
     <string name="wallet_detail_information">Wallet Information</string>
     <string name="wallet_detail_type">Type</string>
     <string name="wallet_detail_currency">Currency</string>

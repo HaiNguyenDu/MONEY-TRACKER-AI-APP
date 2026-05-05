@@ -21,7 +21,7 @@ data class WalletUiModel(
     val balance: String,
     val currencyCode: String,
     val type: WalletType,
-    val maskedValue: String?,
+    val description: String?,
     val colorKey: String?,
     val isDefault: Boolean,
     val isExcluded: Boolean,

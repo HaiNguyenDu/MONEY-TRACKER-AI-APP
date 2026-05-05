@@ -86,9 +86,7 @@ class WalletListViewModel @Inject constructor(
             balance = balance.formatMoney(currencyCode),
             currencyCode = currencyCode,
             type = type,
-            maskedValue = description
-                ?.takeIf { it.trim().isNotEmpty() }
-                ?: maskedSuffix(id),
+            description = description?.trim()?.takeIf { it.isNotEmpty() },
             isDefault = isDefault,
             isExcluded = isExcludedFromReport,
             iconKey = this.icon,
@@ -114,8 +112,4 @@ class WalletListViewModel @Inject constructor(
         }
     }
 
-    private fun maskedSuffix(value: String): String? {
-        val suffix = value.filter { it.isLetterOrDigit() }.takeLast(4)
-        return suffix.takeIf { it.isNotEmpty() }?.let { "**** $it" }
-    }
 }

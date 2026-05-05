@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -99,10 +100,13 @@ fun CategoryPickerBottomSheet(
     allowedType: CategoryPickerType? = null,
     title: String = stringResource(R.string.category_picker_title),
     subtitle: String = stringResource(R.string.category_picker_subtitle),
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
     closeOnSelect: Boolean = false,
     onDismissRequest: () -> Unit,
     onCategorySelected: (CategoryPickerUiModel) -> Unit,
     onApply: (CategoryPickerUiModel) -> Unit,
+    onRetryClick: (() -> Unit)? = null,
     onCreateCategoryClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -131,10 +135,13 @@ fun CategoryPickerBottomSheet(
                 allowedType = allowedType,
                 title = title,
                 subtitle = subtitle,
+                isLoading = isLoading,
+                errorMessage = errorMessage,
                 closeOnSelect = closeOnSelect,
                 onDismissRequest = onDismissRequest,
                 onCategorySelected = onCategorySelected,
                 onApply = onApply,
+                onRetryClick = onRetryClick,
                 onCreateCategoryClick = onCreateCategoryClick,
                 modifier = Modifier.heightIn(max = maxHeight * 0.92f),
             )
@@ -150,26 +157,32 @@ private fun CategoryPickerContent(
     allowedType: CategoryPickerType?,
     title: String,
     subtitle: String,
+    isLoading: Boolean,
+    errorMessage: String?,
     closeOnSelect: Boolean,
     onDismissRequest: () -> Unit,
     onCategorySelected: (CategoryPickerUiModel) -> Unit,
     onApply: (CategoryPickerUiModel) -> Unit,
+    onRetryClick: (() -> Unit)?,
     onCreateCategoryClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val allCategories = remember(categories) { categories.flattenCategoryTree().distinctBy { it.id } }
+    val displayCategories = remember(categories) { categories.toDisplayCategoryTree() }
+    val allCategories = remember(displayCategories) {
+        displayCategories.flattenCategoryTree().distinctBy { it.id to it.parentId }
+    }
     val initialSelected = remember(allCategories, selectedCategoryId) {
-        allCategories.firstOrNull { it.id == selectedCategoryId }
+        allCategories.firstOrNull { it.id == selectedCategoryId && it.isSelectable }
     }
     var selectedType by rememberSaveable(allowedType, initialType, selectedCategoryId) {
         mutableStateOf(allowedType ?: initialSelected?.type ?: initialType)
     }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategory by remember(allCategories, selectedCategoryId) { mutableStateOf(initialSelected) }
-    var expandedParentIds by remember(categories, selectedCategoryId) {
-        mutableStateOf(defaultExpandedParentIds(categories.toParentGroups(), initialSelected))
+    var expandedParentIds by remember(displayCategories, selectedCategoryId) {
+        mutableStateOf(defaultExpandedParentIds(displayCategories.toParentGroups(), initialSelected))
     }
-    val parentGroups = remember(categories) { categories.toParentGroups() }
+    val parentGroups = remember(displayCategories) { displayCategories.toParentGroups() }
 
     LaunchedEffect(allowedType) {
         if (allowedType != null) {
@@ -186,6 +199,12 @@ private fun CategoryPickerContent(
                 .filter { it.parent.type == selectedType }
                 .mapNotNull { group -> group.filteredBy(searchQuery) }
         }
+    }
+    val contentState = when {
+        isLoading -> CategoryPickerContentState.Loading
+        errorMessage != null -> CategoryPickerContentState.Error
+        visibleGroups.isEmpty() -> CategoryPickerContentState.Empty
+        else -> CategoryPickerContentState.Content
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -242,66 +261,65 @@ private fun CategoryPickerContent(
             }
 
             AnimatedContent(
-                targetState = visibleGroups.isEmpty(),
+                targetState = contentState,
                 transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
                 label = "categoryPickerContentState",
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false),
-            ) { isEmpty ->
-                if (isEmpty) {
-                    CategoryPickerEmptyState(
+            ) { state ->
+                when (state) {
+                    CategoryPickerContentState.Loading -> CategoryPickerLoadingState()
+                    CategoryPickerContentState.Error -> CategoryPickerErrorState(
+                        message = errorMessage.orEmpty(),
+                        onRetryClick = onRetryClick,
+                    )
+                    CategoryPickerContentState.Empty -> CategoryPickerEmptyState(
                         onCreateCategoryClick = onCreateCategoryClick,
                     )
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxHeight(),
-                        contentPadding = PaddingValues(bottom = MtSpacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
-                    ) {
-                        items(
-                            items = visibleGroups,
-                            key = { it.parent.id },
-                        ) { group ->
-                            val forceExpanded = searchQuery.isNotBlank()
-                            val expanded = forceExpanded || group.parent.id in expandedParentIds
-                            Column(
-                                modifier = Modifier.animateContentSize(animationSpec = tween(180)),
-                                verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
-                            ) {
-                                CategoryParentCard(
-                                    group = group,
-                                    expanded = expanded,
-                                    selectedCategoryId = selectedCategory?.id,
-                                    onClick = {
-                                        if (group.children.isEmpty()) {
-                                            selectedCategory = group.parent
-                                            onCategorySelected(group.parent)
-                                            if (closeOnSelect) {
-                                                onApply(group.parent)
-                                            }
-                                        } else {
-                                            expandedParentIds = expandedParentIds.toggle(group.parent.id)
-                                        }
-                                    },
-                                )
-                                AnimatedVisibility(
-                                    visible = expanded,
-                                    enter = fadeIn(tween(180)),
-                                    exit = fadeOut(tween(120)),
+                    CategoryPickerContentState.Content -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxHeight(),
+                            contentPadding = PaddingValues(bottom = MtSpacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+                        ) {
+                            items(
+                                items = visibleGroups,
+                                key = { it.parent.id },
+                            ) { group ->
+                                val forceExpanded = searchQuery.isNotBlank()
+                                val expanded = forceExpanded || group.parent.id in expandedParentIds
+                                Column(
+                                    modifier = Modifier.animateContentSize(animationSpec = tween(180)),
+                                    verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
                                 ) {
-                                    CategoryChildrenList(
-                                        parentId = group.parent.id,
-                                        children = group.children,
-                                        selectedCategoryId = selectedCategory?.id,
-                                        onCategoryClick = { child ->
-                                            selectedCategory = child
-                                            onCategorySelected(child)
-                                            if (closeOnSelect) {
-                                                onApply(child)
-                                            }
+                                    CategoryParentCard(
+                                        group = group,
+                                        expanded = expanded,
+                                        onClick = {
+                                            expandedParentIds = expandedParentIds.toggle(group.parent.id)
                                         },
                                     )
+                                    AnimatedVisibility(
+                                        visible = expanded && group.children.isNotEmpty(),
+                                        enter = fadeIn(tween(180)),
+                                        exit = fadeOut(tween(120)),
+                                    ) {
+                                        CategoryChildrenList(
+                                            parentId = group.parent.id,
+                                            children = group.children,
+                                            selectedCategoryId = selectedCategory?.id,
+                                            onCategoryClick = { child ->
+                                                if (child.isSelectable) {
+                                                    selectedCategory = child
+                                                    onCategorySelected(child)
+                                                    if (closeOnSelect) {
+                                                        onApply(child)
+                                                    }
+                                                }
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -556,10 +574,8 @@ private fun SelectedCategoryPreview(
 private fun CategoryParentCard(
     group: CategoryGroup,
     expanded: Boolean,
-    selectedCategoryId: String?,
     onClick: () -> Unit,
 ) {
-    val selected = group.parent.id == selectedCategoryId
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = tween(180),
@@ -571,8 +587,8 @@ private fun CategoryParentCard(
         shape = MtShapes.xLarge,
         color = MtColors.SurfaceCard.copy(alpha = 0.72f),
         border = BorderStroke(
-            width = if (selected) 1.4.dp else 1.dp,
-            color = if (selected) MtColors.Primary.copy(alpha = 0.62f) else MtColors.Stroke.copy(alpha = 0.24f),
+            width = 1.dp,
+            color = MtColors.Stroke.copy(alpha = 0.24f),
         ),
     ) {
         Row(
@@ -791,11 +807,81 @@ private fun CategoryPickerFooter(
             PressScaleBox(modifier = Modifier.weight(1.35f)) {
                 MtPrimaryButton(
                     text = stringResource(id = R.string.common_apply),
-                    onClick = { selectedCategory?.let(onApply) },
-                    enabled = selectedCategory != null,
+                    onClick = { selectedCategory?.takeIf { it.isSelectable }?.let(onApply) },
+                    enabled = selectedCategory?.isSelectable == true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun CategoryPickerLoadingState() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 52.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
+    ) {
+        CircularProgressIndicator(
+            color = MtColors.Primary,
+            trackColor = MtColors.Primary.copy(alpha = 0.16f),
+        )
+        Text(
+            text = stringResource(id = R.string.category_picker_loading_title),
+            color = MtColors.TextPrimary,
+            style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
+        )
+        Text(
+            text = stringResource(id = R.string.category_picker_loading_subtitle),
+            color = MtColors.TextSecondary,
+            style = MoneyTrackerTypography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun CategoryPickerErrorState(
+    message: String,
+    onRetryClick: (() -> Unit)?,
+) {
+    val fallbackMessage = stringResource(id = R.string.error_unknown)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 44.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(74.dp)
+                .clip(MtShapes.pill)
+                .background(MtColors.Danger.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.Close, contentDescription = null, tint = MtColors.Danger, modifier = Modifier.size(34.dp))
+        }
+        Text(
+            text = stringResource(id = R.string.category_picker_error_title),
+            color = MtColors.TextPrimary,
+            style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
+        )
+        Text(
+            text = message.ifBlank { fallbackMessage },
+            color = MtColors.TextSecondary,
+            style = MoneyTrackerTypography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = MtSpacing.lg),
+        )
+        if (onRetryClick != null) {
+            MtOutlinedButton(
+                text = stringResource(id = R.string.common_retry),
+                onClick = onRetryClick,
+            )
         }
     }
 }
@@ -909,21 +995,46 @@ private data class CategoryGroup(
     val children: List<CategoryPickerUiModel>,
 )
 
+private enum class CategoryPickerContentState {
+    Loading,
+    Error,
+    Empty,
+    Content,
+}
+
 private fun List<CategoryPickerUiModel>.flattenCategoryTree(): List<CategoryPickerUiModel> {
     return flatMap { category -> listOf(category) + category.children.flattenCategoryTree() }
 }
 
+private fun List<CategoryPickerUiModel>.toDisplayCategoryTree(): List<CategoryPickerUiModel> {
+    return filter { it.parentId == null }
+        .map { parent -> parent.withFallbackSelfChild() }
+}
+
+private fun CategoryPickerUiModel.withFallbackSelfChild(): CategoryPickerUiModel {
+    val normalizedChildren = children
+        .filter { it.parentId != null }
+        .map { it.copy(children = it.children.map { child -> child.withFallbackSelfChild() }) }
+
+    return if (parentId == null && normalizedChildren.isEmpty()) {
+        copy(children = listOf(asSelfChild()))
+    } else {
+        copy(children = normalizedChildren)
+    }
+}
+
+private fun CategoryPickerUiModel.asSelfChild(): CategoryPickerUiModel {
+    return copy(
+        parentId = id,
+        children = emptyList(),
+    )
+}
+
 private fun List<CategoryPickerUiModel>.toParentGroups(): List<CategoryGroup> {
-    val flat = flattenCategoryTree().distinctBy { it.id }
-    val childIds = flat.flatMap { parent -> parent.children.map { it.id } }.toSet()
-    val roots = flat.filter { category -> category.parentId == null && category.id !in childIds }
-    val childrenByParentId = flat.filter { it.parentId != null }.groupBy { it.parentId }
-    return roots.map { parent ->
-        val explicitChildren = parent.children.takeIf { it.isNotEmpty() }
-        val linkedChildren = childrenByParentId[parent.id].orEmpty()
+    return filter { it.parentId == null }.map { parent ->
         CategoryGroup(
             parent = parent,
-            children = (explicitChildren ?: linkedChildren).distinctBy { it.id },
+            children = parent.children.distinctBy { it.id to it.parentId },
         )
     }
 }
@@ -974,10 +1085,13 @@ private fun CategoryPickerExpensePreview() {
         allowedType = null,
         title = "Select Category",
         subtitle = "Choose an income or expense category",
+        isLoading = false,
+        errorMessage = null,
         closeOnSelect = false,
         onDismissRequest = {},
         onCategorySelected = {},
         onApply = {},
+        onRetryClick = {},
         onCreateCategoryClick = {},
         modifier = Modifier.height(760.dp),
     )
@@ -993,10 +1107,13 @@ private fun CategoryPickerIncomePreview() {
         allowedType = null,
         title = "Select Category",
         subtitle = "Choose an income or expense category",
+        isLoading = false,
+        errorMessage = null,
         closeOnSelect = false,
         onDismissRequest = {},
         onCategorySelected = {},
         onApply = {},
+        onRetryClick = {},
         onCreateCategoryClick = null,
         modifier = Modifier.height(760.dp),
     )

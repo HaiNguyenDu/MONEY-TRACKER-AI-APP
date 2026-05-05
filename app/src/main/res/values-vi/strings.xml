@@ -246,6 +246,9 @@
     <string name="category_picker_selected">Đã chọn</string>
     <string name="category_picker_empty_title">Không tìm thấy danh mục</string>
     <string name="category_picker_empty_subtitle">Thử từ khóa khác</string>
+    <string name="category_picker_loading_title">Đang tải danh mục</string>
+    <string name="category_picker_loading_subtitle">Đang lấy cây danh mục của bạn...</string>
+    <string name="category_picker_error_title">Không thể tải danh mục</string>
     <string name="category_picker_create_custom">Tạo danh mục riêng</string>
     <string name="category_picker_categories_count">%1$d danh mục</string>
     <string name="category_picker_cd_close">Đóng bộ chọn danh mục</string>

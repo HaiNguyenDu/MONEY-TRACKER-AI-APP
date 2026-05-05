@@ -297,6 +297,9 @@
     <string name="category_picker_selected">Selected</string>
     <string name="category_picker_empty_title">No categories found</string>
     <string name="category_picker_empty_subtitle">Try another keyword</string>
+    <string name="category_picker_loading_title">Loading categories</string>
+    <string name="category_picker_loading_subtitle">Fetching your category tree...</string>
+    <string name="category_picker_error_title">Couldn\'t load categories</string>
     <string name="category_picker_create_custom">Create custom category</string>
     <string name="category_picker_categories_count">%1$d categories</string>
     <string name="category_picker_cd_close">Close category picker</string>

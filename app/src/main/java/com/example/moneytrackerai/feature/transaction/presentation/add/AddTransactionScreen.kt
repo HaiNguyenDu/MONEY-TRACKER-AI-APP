@@ -169,12 +169,14 @@ fun AddTransactionScreen(
             }
             item {
                 AnimatedVisibility(
-                    visible = uiState.aiSuggestionVisible && uiState.type == TransactionType.Expense,
+                    visible = uiState.aiSuggestionVisible &&
+                        uiState.type == TransactionType.Expense &&
+                        uiState.aiSuggestionCategory != null,
                     enter = fadeIn(tween(220)) + slideInVertically(tween(240)) { it / 5 },
                     exit = fadeOut(tween(160)),
                 ) {
                     TransactionAiDetectedCard(
-                        categoryName = uiState.aiSuggestionCategory.name,
+                        categoryName = uiState.aiSuggestionCategory?.name.orEmpty(),
                         onConfirmClick = { onEvent(AddTransactionUiEvent.OnConfirmAiSuggestion) },
                     )
                 }
@@ -206,15 +208,19 @@ fun AddTransactionScreen(
         }
 
         if (uiState.showCategoryPicker) {
+            val categoryErrorMessage = uiState.categoryError?.localizedMessage()
             CategoryPickerBottomSheet(
                 visible = true,
-                categories = uiState.categories.map { it.toCategoryPickerUiModel() },
+                categories = uiState.categoryTree,
                 selectedCategoryId = uiState.selectedCategory?.pickerId,
                 initialType = uiState.type.toCategoryPickerType(),
                 allowedType = uiState.type.toCategoryPickerType(),
+                isLoading = uiState.isCategoryLoading,
+                errorMessage = categoryErrorMessage,
                 closeOnSelect = false,
                 onDismissRequest = { onEvent(AddTransactionUiEvent.OnDismissCategoryPicker) },
                 onCategorySelected = { },
+                onRetryClick = { onEvent(AddTransactionUiEvent.OnRetryCategoriesClick) },
                 onApply = { category ->
                     onEvent(AddTransactionUiEvent.OnCategorySelected(category.toTransactionCategoryOption(uiState.categories)))
                 },

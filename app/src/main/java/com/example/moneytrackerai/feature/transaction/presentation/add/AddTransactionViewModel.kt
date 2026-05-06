@@ -4,6 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.model.Category
+import com.example.moneytrackerai.core.model.CategoryType
+import com.example.moneytrackerai.feature.category.domain.usecase.GetCategoriesUseCase
 import com.example.moneytrackerai.feature.transaction.domain.model.CreateTransactionDraft
 import com.example.moneytrackerai.feature.transaction.domain.model.CreateTransactionItemDraft
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionType
@@ -12,6 +15,8 @@ import com.example.moneytrackerai.feature.transaction.domain.usecase.CreateTrans
 import com.example.moneytrackerai.feature.wallet.domain.model.Wallet
 import com.example.moneytrackerai.feature.wallet.domain.model.WalletType
 import com.example.moneytrackerai.feature.wallet.domain.usecase.GetWalletsUseCase
+import com.example.moneytrackerai.shared.component.category.CategoryPickerType
+import com.example.moneytrackerai.shared.component.category.CategoryPickerUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -26,6 +31,7 @@ import kotlinx.coroutines.launch
 class AddTransactionViewModel @Inject constructor(
     private val createTransactionUseCase: CreateTransactionUseCase,
     private val getWalletsUseCase: GetWalletsUseCase,
+    private val getCategoriesUseCase: GetCategoriesUseCase,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -34,8 +40,6 @@ class AddTransactionViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(
         AddTransactionUiState(
             type = initialType,
-            categories = categoriesFor(initialType),
-            selectedCategory = categoriesFor(initialType).firstOrNull(),
         )
     )
     val uiState = _uiState.asStateFlow()
@@ -45,6 +49,7 @@ class AddTransactionViewModel @Inject constructor(
 
     init {
         loadWallets()
+        loadCategories()
     }
 
     fun onEvent(event: AddTransactionUiEvent) {
@@ -69,7 +74,11 @@ class AddTransactionViewModel @Inject constructor(
                 }
             }
             AddTransactionUiEvent.OnDismissWalletPicker -> _uiState.update { it.copy(showWalletPicker = false) }
-            AddTransactionUiEvent.OnCategoryClick -> _uiState.update { it.copy(showCategoryPicker = true) }
+            AddTransactionUiEvent.OnCategoryClick -> {
+                _uiState.update { it.copy(showCategoryPicker = true) }
+                loadCategories()
+            }
+            AddTransactionUiEvent.OnRetryCategoriesClick -> loadCategories(force = true)
             is AddTransactionUiEvent.OnCategorySelected -> {
                 _uiState.update { it.copy(selectedCategory = event.category, showCategoryPicker = false) }
             }
@@ -78,8 +87,9 @@ class AddTransactionViewModel @Inject constructor(
             is AddTransactionUiEvent.OnNoteChanged -> _uiState.update { it.copy(note = event.note) }
             AddTransactionUiEvent.OnConfirmAiSuggestion -> {
                 _uiState.update {
+                    val suggestion = it.aiSuggestionCategory ?: return@update it
                     it.copy(
-                        selectedCategory = it.aiSuggestionCategory,
+                        selectedCategory = suggestion,
                         aiSuggestionVisible = false,
                     )
                 }
@@ -101,6 +111,41 @@ class AddTransactionViewModel @Inject constructor(
             }
             AddTransactionUiEvent.OnSaveClick -> saveTransaction()
             AddTransactionUiEvent.OnDismissError -> _uiState.update { it.copy(generalError = null) }
+        }
+    }
+
+    private fun loadCategories(force: Boolean = false) {
+        val state = uiState.value
+        if (!force && (state.categoryTree.isNotEmpty() || state.isCategoryLoading)) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCategoryLoading = true, categoryError = null) }
+            when (val result = getCategoriesUseCase(includeChildren = true)) {
+                is AppResult.Success -> {
+                    val tree = result.data.map { it.toPickerUiModel() }
+                    val currentType = _uiState.value.type
+                    val typedCategories = tree.selectableChildrenFor(currentType)
+                    _uiState.update {
+                        it.copy(
+                            categoryTree = tree,
+                            categories = typedCategories,
+                            selectedCategory = it.selectedCategory
+                                ?.takeIf { selected -> selected.type == currentType && typedCategories.any { category -> category.id == selected.id } },
+                            aiSuggestionCategory = typedCategories.firstOrNull() ?: it.aiSuggestionCategory,
+                            isCategoryLoading = false,
+                            categoryError = null,
+                        )
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isCategoryLoading = false,
+                            categoryError = result.error,
+                        )
+                    }
+                    sendEffect(AddTransactionUiEffect.ShowError(result.error))
+                }
+            }
         }
     }
 
@@ -130,13 +175,13 @@ class AddTransactionViewModel @Inject constructor(
     }
 
     private fun selectType(type: TransactionType) {
-        val categories = categoriesFor(type)
+        val categories = uiState.value.categoryTree.selectableChildrenFor(type)
         _uiState.update {
             it.copy(
                 type = type,
                 categories = categories,
-                selectedCategory = categories.firstOrNull(),
-                aiSuggestionCategory = categories.firstOrNull() ?: it.aiSuggestionCategory,
+                selectedCategory = null,
+                aiSuggestionCategory = categories.firstOrNull(),
             )
         }
     }
@@ -298,6 +343,79 @@ class AddTransactionViewModel @Inject constructor(
         }
     }
 
+    private fun Category.toPickerUiModel(): CategoryPickerUiModel {
+        val childModels = children.map { it.toPickerUiModel() }
+        val model = CategoryPickerUiModel(
+            id = id,
+            name = name,
+            type = type.toPickerType(),
+            iconKey = iconKey,
+            parentId = parentId,
+            color = color,
+            isSystem = isSystem,
+            children = childModels,
+        )
+        return if (parentId == null && childModels.isEmpty()) {
+            model.copy(children = listOf(model.asSelfChild()))
+        } else {
+            model
+        }
+    }
+
+    private fun CategoryPickerUiModel.asSelfChild(): CategoryPickerUiModel {
+        return copy(
+            parentId = id,
+            children = emptyList(),
+        )
+    }
+
+    private fun CategoryType.toPickerType(): CategoryPickerType {
+        return when (this) {
+            CategoryType.Income -> CategoryPickerType.Income
+            CategoryType.Expense -> CategoryPickerType.Expense
+        }
+    }
+
+    private fun List<CategoryPickerUiModel>.selectableChildrenFor(
+        type: TransactionType,
+    ): List<TransactionCategoryOptionUiModel> {
+        val pickerType = type.toPickerType()
+        return filter { it.type == pickerType }
+            .flatMap { it.flattenChildren() }
+            .filter { it.parentId != null }
+            .distinctBy { it.id }
+            .map { it.toCategoryOption() }
+    }
+
+    private fun CategoryPickerUiModel.flattenChildren(): List<CategoryPickerUiModel> {
+        return children + children.flatMap { it.flattenChildren() }
+    }
+
+    private fun CategoryPickerUiModel.toCategoryOption(): TransactionCategoryOptionUiModel {
+        return TransactionCategoryOptionUiModel(
+            id = id,
+            name = name,
+            iconKey = iconKey.orEmpty(),
+            type = type.toTransactionType(),
+        )
+    }
+
+    private fun TransactionType.toPickerType(): CategoryPickerType {
+        return when (this) {
+            TransactionType.Income -> CategoryPickerType.Income
+            TransactionType.Expense,
+            TransactionType.Transfer,
+            -> CategoryPickerType.Expense
+        }
+    }
+
+    private fun CategoryPickerType.toTransactionType(): TransactionType {
+        return when (this) {
+            CategoryPickerType.Income -> TransactionType.Income
+            CategoryPickerType.Expense -> TransactionType.Expense
+        }
+    }
+
     private fun String.toMoneyOrNull(): BigDecimal? {
         return replace(",", "")
             .trim()
@@ -320,14 +438,5 @@ class AddTransactionViewModel @Inject constructor(
 
     companion object {
         const val AddTransactionTypeArg = "type"
-
-        private fun categoriesFor(type: TransactionType): List<TransactionCategoryOptionUiModel> {
-            return when (type) {
-                TransactionType.Income -> defaultIncomeCategories()
-                TransactionType.Expense,
-                TransactionType.Transfer,
-                -> defaultExpenseCategories()
-            }
-        }
     }
 }

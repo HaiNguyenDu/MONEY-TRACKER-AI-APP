@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.common.result.AppError
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionType
+import com.example.moneytrackerai.shared.component.category.CategoryPickerUiModel
 import java.math.BigDecimal
 
 data class AddTransactionUiState(
@@ -14,8 +15,11 @@ data class AddTransactionUiState(
     val currencyCode: String = "VND",
     val wallets: List<TransactionWalletOptionUiModel> = emptyList(),
     val selectedWallet: TransactionWalletOptionUiModel? = null,
-    val categories: List<TransactionCategoryOptionUiModel> = defaultExpenseCategories(),
-    val selectedCategory: TransactionCategoryOptionUiModel? = defaultExpenseCategories().first(),
+    val categoryTree: List<CategoryPickerUiModel> = emptyList(),
+    val categories: List<TransactionCategoryOptionUiModel> = emptyList(),
+    val selectedCategory: TransactionCategoryOptionUiModel? = null,
+    val isCategoryLoading: Boolean = false,
+    val categoryError: AppError? = null,
     val selectedDateIso: String = currentIsoDate(),
     val selectedDateLabel: String = "Today",
     val selectedTimeLabel: String = currentTimeLabel(),
@@ -26,7 +30,7 @@ data class AddTransactionUiState(
     val selectedLocation: TransactionLocationUiModel? = null,
     val isExcludedFromReport: Boolean = false,
     val aiSuggestionVisible: Boolean = true,
-    val aiSuggestionCategory: TransactionCategoryOptionUiModel = defaultExpenseCategories().first(),
+    val aiSuggestionCategory: TransactionCategoryOptionUiModel? = null,
     val fieldErrors: Map<AddTransactionField, Int> = emptyMap(),
     val generalError: AppError? = null,
     val itemEditor: TransactionItemEditorUiState? = null,

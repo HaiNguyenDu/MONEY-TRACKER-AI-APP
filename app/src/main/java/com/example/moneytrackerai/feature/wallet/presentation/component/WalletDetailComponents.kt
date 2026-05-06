@@ -1,29 +1,30 @@
 package com.example.moneytrackerai.feature.wallet.presentation.component
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -35,7 +36,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
@@ -46,15 +46,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.MoneyTrackerTypography
 import com.example.moneytrackerai.core.designsystem.MtColors
 import com.example.moneytrackerai.core.designsystem.MtShapes
 import com.example.moneytrackerai.core.designsystem.MtSpacing
-import com.example.moneytrackerai.core.designsystem.MtTypography
+import com.example.moneytrackerai.core.designsystem.MtTheme
 import com.example.moneytrackerai.core.designsystem.component.MtOutlinedButton
 import com.example.moneytrackerai.core.designsystem.component.MtPrimaryButton
+import com.example.moneytrackerai.feature.wallet.domain.model.WalletType
 import com.example.moneytrackerai.feature.wallet.presentation.WalletUiModel
 import com.example.moneytrackerai.feature.wallet.presentation.add.WalletThemeColor
 import com.example.moneytrackerai.feature.wallet.presentation.detail.WalletDetailStatType
@@ -104,6 +106,7 @@ fun WalletHeroDetailCard(
     modifier: Modifier = Modifier,
 ) {
     val accent = WalletThemeColor.fromKey(wallet.colorKey.orEmpty()).toAccentColor()
+    val walletTypeLabel = stringResource(id = wallet.type.labelRes())
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MtShapes.xLarge,
@@ -126,13 +129,14 @@ fun WalletHeroDetailCard(
             Icon(
                 painter = painterResource(id = wallet.iconRes),
                 contentDescription = null,
-                tint = MtColors.TextPrimary.copy(alpha = 0.08f),
+                tint = MtColors.TextPrimary.copy(alpha = 0.07f),
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(142.dp),
+                    .align(Alignment.CenterEnd)
+                    .offset(x = 24.dp, y = 12.dp)
+                    .size(132.dp),
             )
             Column(
-                verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(MtSpacing.xl),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -148,58 +152,153 @@ fun WalletHeroDetailCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = stringResource(id = wallet.type.labelRes()).uppercase(),
+                            text = walletTypeLabel.uppercase(),
                             color = MtColors.TextPrimary.copy(alpha = 0.68f),
                             style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
-                    ) {
-                        if (wallet.isDefault) {
-                            StatusPill(text = stringResource(id = R.string.wallet_detail_default), accent = MtColors.Warning)
-                        }
-                        if (wallet.isExcluded) {
-                            StatusPill(text = stringResource(id = R.string.wallet_detail_excluded), accent = MtColors.Danger)
-                        }
-                    }
+                    WalletHeroStatusCluster(
+                        wallet = wallet,
+                        walletTypeLabel = walletTypeLabel,
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(34.dp))
-
-                Text(
-                    text = stringResource(id = R.string.wallet_detail_current_balance),
-                    color = MtColors.TextPrimary.copy(alpha = 0.7f),
-                    style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                )
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
+                    Text(
+                        text = stringResource(id = R.string.wallet_detail_current_balance),
+                        color = MtColors.TextPrimary.copy(alpha = 0.7f),
+                        style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    )
+
                     Text(
                         text = wallet.balance,
                         color = MtColors.TextPrimary,
                         style = MoneyTrackerTypography.displayLarge.copy(fontWeight = FontWeight.Bold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Start,
                     )
-                    wallet.maskedValue?.let {
-                        Text(
-                            text = it,
-                            color = MtColors.TextPrimary.copy(alpha = 0.82f),
-                            style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                        )
-                    }
                 }
-                Text(
-                    text = wallet.currencyCode,
-                    color = MtColors.TextPrimary.copy(alpha = 0.72f),
-                    style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
-                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = wallet.currencyCode,
+                        color = MtColors.TextPrimary.copy(alpha = 0.72f),
+                        style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    WalletHeroIconMark(
+                        wallet = wallet,
+                        accent = accent,
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun WalletHeroStatusCluster(
+    wallet: WalletUiModel,
+    walletTypeLabel: String,
+) {
+    val accent = WalletThemeColor.fromKey(wallet.colorKey.orEmpty()).toAccentColor()
+    Column(
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
+        modifier = Modifier.widthIn(max = 134.dp),
+    ) {
+        if (wallet.isDefault) {
+            StatusPill(
+                text = stringResource(id = R.string.wallet_detail_default),
+                accent = MtColors.Warning,
+            )
+        } else {
+            WalletTypePill(
+                text = walletTypeLabel,
+                iconRes = wallet.iconRes,
+                accent = accent,
+            )
+        }
+        if (wallet.isExcluded) {
+            StatusPill(
+                text = stringResource(id = R.string.wallet_detail_excluded),
+                accent = MtColors.Danger,
+                muted = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WalletTypePill(
+    text: String,
+    iconRes: Int,
+    accent: Color,
+) {
+    Row(
+        modifier = Modifier
+            .clip(MtShapes.pill)
+            .background(MtColors.TextPrimary.copy(alpha = 0.12f))
+            .border(1.dp, accent.copy(alpha = 0.62f), MtShapes.pill)
+            .padding(horizontal = MtSpacing.sm, vertical = MtSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MtSpacing.xs),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(MtShapes.pill)
+                .background(accent.copy(alpha = 0.22f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = MtColors.TextPrimary,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        Text(
+            text = text,
+            color = MtColors.TextPrimary,
+            style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun WalletHeroIconMark(
+    wallet: WalletUiModel,
+    accent: Color,
+) {
+    Box(
+        modifier = Modifier
+            .size(42.dp)
+            .clip(MtShapes.large)
+            .background(MtColors.TextPrimary.copy(alpha = 0.1f))
+            .border(1.dp, accent.copy(alpha = 0.34f), MtShapes.large),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(id = wallet.iconRes),
+            contentDescription = null,
+            tint = MtColors.TextPrimary.copy(alpha = 0.78f),
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 
@@ -207,16 +306,19 @@ fun WalletHeroDetailCard(
 private fun StatusPill(
     text: String,
     accent: Color,
+    muted: Boolean = false,
 ) {
     Text(
         text = text,
-        color = MtColors.TextPrimary,
+        color = if (muted) MtColors.TextPrimary.copy(alpha = 0.82f) else MtColors.TextPrimary,
         style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
         modifier = Modifier
             .clip(MtShapes.pill)
-            .background(MtColors.TextPrimary.copy(alpha = 0.1f))
-            .border(1.dp, accent.copy(alpha = 0.7f), MtShapes.pill)
+            .background(MtColors.TextPrimary.copy(alpha = if (muted) 0.08f else 0.1f))
+            .border(1.dp, accent.copy(alpha = if (muted) 0.46f else 0.7f), MtShapes.pill)
             .padding(horizontal = MtSpacing.md, vertical = MtSpacing.xs),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -226,7 +328,7 @@ fun WalletStatsRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
     ) {
         stats.forEachIndexed { index, stat ->
@@ -308,7 +410,7 @@ private fun EnterScale(
     androidx.compose.animation.AnimatedVisibility(
         visible = true,
         enter = androidx.compose.animation.scaleIn(tween(180 + index * 40), initialScale = 0.96f) +
-            androidx.compose.animation.fadeIn(tween(220 + index * 40)),
+                androidx.compose.animation.fadeIn(tween(220 + index * 40)),
     ) {
         content()
     }
@@ -542,7 +644,8 @@ fun WalletRecentTransactionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val amountColor = if (transaction.type == WalletTransactionType.Income) MtColors.Success else MtColors.TextPrimary
+    val amountColor =
+        if (transaction.type == WalletTransactionType.Income) MtColors.Success else MtColors.TextPrimary
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -584,6 +687,88 @@ fun WalletRecentTransactionRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+    }
+}
+
+@Composable
+fun WalletDescriptionCard(
+    wallet: WalletUiModel,
+    modifier: Modifier = Modifier,
+) {
+    val accent = WalletThemeColor.fromKey(wallet.colorKey.orEmpty()).toAccentColor()
+    val isEmpty = wallet.description.isNullOrBlank()
+    val description = wallet.description
+        ?: stringResource(id = R.string.wallet_detail_description_empty)
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MtShapes.xLarge,
+        color = MtColors.SurfaceCardAlt.copy(alpha = 0.72f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.3f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(MtSpacing.lg),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(MtShapes.large)
+                    .background(accent.copy(alpha = 0.18f))
+                    .border(1.dp, accent.copy(alpha = 0.45f), MtShapes.large),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(id = wallet.iconRes),
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.wallet_detail_description_title),
+                        color = MtColors.TextPrimary,
+                        style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = stringResource(id = R.string.wallet_detail_description_badge),
+                        color = accent,
+                        style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier
+                            .clip(MtShapes.pill)
+                            .background(accent.copy(alpha = 0.14f))
+                            .padding(horizontal = MtSpacing.sm, vertical = MtSpacing.xs),
+                    )
+                }
+                Text(
+                    text = description,
+                    color = if (isEmpty) {
+                        MtColors.TextSecondary
+                    } else {
+                        MtColors.TextPrimary.copy(alpha = 0.86f)
+                    },
+                    style = MoneyTrackerTypography.bodyMedium,
+                )
+                if (isEmpty) {
+                    Text(
+                        text = stringResource(id = R.string.wallet_detail_description_hint),
+                        color = MtColors.TextMuted,
+                        style = MoneyTrackerTypography.caption,
+                    )
+                }
+            }
         }
     }
 }
@@ -645,10 +830,6 @@ fun WalletInformationCard(
                     value = wallet.currencyCode,
                 )
                 InfoRow(
-                    label = stringResource(id = R.string.wallet_detail_card_account),
-                    value = wallet.maskedValue ?: stringResource(id = R.string.wallet_detail_not_linked),
-                )
-                InfoRow(
                     label = stringResource(id = R.string.wallet_detail_theme_color),
                     customValue = {
                         Box(
@@ -656,7 +837,11 @@ fun WalletInformationCard(
                                 .size(28.dp)
                                 .clip(MtShapes.pill)
                                 .background(accent)
-                                .border(1.dp, MtColors.TextPrimary.copy(alpha = 0.32f), MtShapes.pill),
+                                .border(
+                                    1.dp,
+                                    MtColors.TextPrimary.copy(alpha = 0.32f),
+                                    MtShapes.pill
+                                ),
                         )
                     },
                 )
@@ -899,4 +1084,112 @@ fun WalletDeleteConfirmationSheet(
             }
         }
     }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF11122C)
+@Composable
+private fun WalletHeroDetailCardDefaultPreview() {
+    WalletHeroPreviewContainer {
+        WalletHeroDetailCard(
+            wallet = walletHeroPreviewWallet(
+                name = "Main Checking",
+                type = WalletType.BankAccount,
+                balance = "$12,450.00",
+                currencyCode = "USD",
+                colorKey = WalletThemeColor.Purple.key,
+                isDefault = true,
+                iconRes = R.drawable.ic_wallet_bank,
+            ),
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF11122C)
+@Composable
+private fun WalletHeroDetailCardCashPreview() {
+    WalletHeroPreviewContainer {
+        WalletHeroDetailCard(
+            wallet = walletHeroPreviewWallet(
+                name = "Daily Cash",
+                type = WalletType.Cash,
+                balance = "100,000 VND",
+                currencyCode = "VND",
+                colorKey = WalletThemeColor.Blue.key,
+                iconRes = R.drawable.ic_wallet_cash,
+            ),
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF11122C)
+@Composable
+private fun WalletHeroDetailCardExcludedPreview() {
+    WalletHeroPreviewContainer {
+        WalletHeroDetailCard(
+            wallet = walletHeroPreviewWallet(
+                name = "Work Reimbursements",
+                type = WalletType.EWallet,
+                balance = "$540.25",
+                currencyCode = "USD",
+                colorKey = WalletThemeColor.Pink.key,
+                isExcluded = true,
+                iconRes = R.drawable.ic_wallet_phone,
+            ),
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF11122C)
+@Composable
+private fun WalletHeroDetailCardLongNamePreview() {
+    WalletHeroPreviewContainer {
+        WalletHeroDetailCard(
+            wallet = walletHeroPreviewWallet(
+                name = "Very Long Emergency Savings Wallet For Family Goals",
+                type = WalletType.Savings,
+                balance = "$124,562.90",
+                currencyCode = "USD",
+                colorKey = WalletThemeColor.Green.key,
+                iconRes = R.drawable.ic_wallet_savings,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun WalletHeroPreviewContainer(content: @Composable () -> Unit) {
+    MtTheme {
+        Box(
+            modifier = Modifier
+                .background(MtColors.Background)
+                .padding(MtSpacing.lg),
+        ) {
+            content()
+        }
+    }
+}
+
+private fun walletHeroPreviewWallet(
+    name: String,
+    type: WalletType,
+    balance: String,
+    currencyCode: String,
+    colorKey: String,
+    iconRes: Int,
+    isDefault: Boolean = false,
+    isExcluded: Boolean = false,
+): WalletUiModel {
+    return WalletUiModel(
+        id = name,
+        name = name,
+        balance = balance,
+        currencyCode = currencyCode,
+        type = type,
+        description = null,
+        colorKey = colorKey,
+        isDefault = isDefault,
+        isExcluded = isExcluded,
+        iconKey = null,
+        iconRes = iconRes,
+    )
 }

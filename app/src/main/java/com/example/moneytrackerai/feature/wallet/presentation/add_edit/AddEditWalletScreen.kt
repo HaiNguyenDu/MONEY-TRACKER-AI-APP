@@ -33,7 +33,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -70,7 +70,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -138,7 +137,7 @@ fun AddEditWalletScreen(
                     targetState = uiState.isLoading,
                     transitionSpec = {
                         fadeIn(tween(220)) + slideInVertically { it / 12 } togetherWith
-                            fadeOut(tween(160)) + slideOutVertically { -it / 16 }
+                                fadeOut(tween(160)) + slideOutVertically { -it / 16 }
                     },
                     label = "walletFormLoading",
                 ) { loading ->
@@ -306,7 +305,8 @@ private fun WalletLivePreviewCard(uiState: AddEditWalletUiState) {
             currencyCode = uiState.currency.code,
         )
     }
-    val displayName = uiState.name.ifBlank { stringResource(id = R.string.wallet_preview_name_placeholder) }
+    val displayName =
+        uiState.name.ifBlank { stringResource(id = R.string.wallet_preview_name_placeholder) }
 
     Box(
         modifier = Modifier
@@ -332,7 +332,7 @@ private fun WalletLivePreviewCard(uiState: AddEditWalletUiState) {
             tint = MtColors.TextPrimary.copy(alpha = 0.08f),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .size(138.dp),
+                .size(100.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.lg)) {
             Row(
@@ -384,45 +384,25 @@ private fun WalletLivePreviewCard(uiState: AddEditWalletUiState) {
                 }
             }
 
-            Spacer(modifier = Modifier.height(MtSpacing.lg))
-
             Text(
                 text = stringResource(id = R.string.wallet_current_balance),
                 color = MtColors.TextPrimary.copy(alpha = 0.66f),
                 style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
-            ) {
-                Crossfade(
-                    targetState = balanceText,
-                    animationSpec = tween(180),
-                    label = "walletPreviewBalance",
-                    modifier = Modifier.weight(1f),
-                ) { text ->
-                    Text(
-                        text = text,
-                        color = MtColors.TextPrimary,
-                        style = MoneyTrackerTypography.displayLarge.copy(fontWeight = FontWeight.Bold),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                uiState.description.takeIf { it.isNotBlank() }?.let {
-                    Text(
-                        text = it,
-                        color = MtColors.TextPrimary,
-                        style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.Bold),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .clip(MtShapes.pill)
-                            .background(MtColors.TextPrimary.copy(alpha = 0.14f))
-                            .padding(horizontal = MtSpacing.md, vertical = MtSpacing.xs),
-                    )
-                }
+
+            Crossfade(
+                targetState = balanceText,
+                animationSpec = tween(180),
+                label = "walletPreviewBalance",
+                modifier = Modifier.wrapContentHeight().fillMaxWidth(),
+            ) { text ->
+                Text(
+                    text = text,
+                    color = MtColors.TextPrimary,
+                    style = MoneyTrackerTypography.displayLarge.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -676,12 +656,16 @@ private fun WalletTypeCard(
     modifier: Modifier = Modifier,
 ) {
     val containerColor by animateColorAsState(
-        targetValue = if (selected) MtColors.Primary.copy(alpha = 0.34f) else MtColors.SurfaceCard.copy(alpha = 0.5f),
+        targetValue = if (selected) MtColors.Primary.copy(alpha = 0.34f) else MtColors.SurfaceCard.copy(
+            alpha = 0.5f
+        ),
         animationSpec = tween(180),
         label = "walletTypeCardColor",
     )
     val borderColor by animateColorAsState(
-        targetValue = if (selected) MtColors.Primary.copy(alpha = 0.9f) else MtColors.Stroke.copy(alpha = 0.42f),
+        targetValue = if (selected) MtColors.Primary.copy(alpha = 0.9f) else MtColors.Stroke.copy(
+            alpha = 0.42f
+        ),
         animationSpec = tween(180),
         label = "walletTypeCardBorder",
     )
@@ -736,13 +720,15 @@ private fun WalletThemeColorSelector(
                     Surface(
                         onClick = { onColorSelected(color.key) },
                         modifier = Modifier
-                            .size(64.dp)
+                            .size(50.dp)
                             .scale(scale),
                         shape = MtShapes.pill,
                         color = color.toAccentColor(),
                         border = BorderStroke(
                             2.dp,
-                            if (selected) MtColors.TextPrimary.copy(alpha = 0.8f) else MtColors.TextPrimary.copy(alpha = 0.14f),
+                            if (selected) MtColors.TextPrimary.copy(alpha = 0.8f) else MtColors.TextPrimary.copy(
+                                alpha = 0.14f
+                            ),
                         ),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -782,7 +768,7 @@ private fun WalletIconPicker(
                 )
                 PressableSurface(
                     onClick = { onIconSelected(icon) },
-                    modifier = Modifier.size(66.dp),
+                    modifier = Modifier.size(50.dp),
                     shapeColor = containerColor,
                     borderColor = if (selected) accentColor else MtColors.Stroke.copy(alpha = 0.3f),
                 ) {
@@ -791,7 +777,7 @@ private fun WalletIconPicker(
                             painter = painterResource(id = icon.drawableRes()),
                             contentDescription = stringResource(id = icon.contentDescriptionRes()),
                             tint = if (selected) MtColors.TextPrimary else MtColors.TextSecondary,
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }
@@ -854,7 +840,10 @@ private fun WalletSwitchRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MtSpacing.xs)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.xs)
+        ) {
             Text(
                 text = title,
                 color = MtColors.TextPrimary,

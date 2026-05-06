@@ -30,6 +30,7 @@ import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.MtColors
 import com.example.moneytrackerai.core.designsystem.MtSpacing
 import com.example.moneytrackerai.feature.wallet.presentation.component.WalletDeleteConfirmationSheet
+import com.example.moneytrackerai.feature.wallet.presentation.component.WalletDescriptionCard
 import com.example.moneytrackerai.feature.wallet.presentation.component.WalletDetailActions
 import com.example.moneytrackerai.feature.wallet.presentation.component.WalletDetailErrorState
 import com.example.moneytrackerai.feature.wallet.presentation.component.WalletDetailHeader
@@ -147,6 +148,8 @@ private fun WalletDetailContent(
         }
 
         WalletHeroDetailCard(wallet = wallet)
+
+        WalletDescriptionCard(wallet = wallet)
 
         WalletStatsRow(stats = uiState.stats)
 

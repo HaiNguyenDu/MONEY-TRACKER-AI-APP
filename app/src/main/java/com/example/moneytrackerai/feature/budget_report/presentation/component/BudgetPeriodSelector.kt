@@ -45,7 +45,7 @@ fun BudgetPeriodSelector(
                     color = MtColors.Transparent,
                 ) {
                     Text(
-                        text = "[ ]  $periodLabel",
+                        text = periodLabel,
                         color = MtColors.TextPrimary,
                         style = MtTypography.button,
                         modifier = Modifier.padding(horizontal = MtSpacing.sm, vertical = MtSpacing.xs),

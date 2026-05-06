@@ -14,6 +14,7 @@ sealed interface AddTransactionUiEvent {
     data class OnWalletSelected(val wallet: TransactionWalletOptionUiModel) : AddTransactionUiEvent
     data object OnDismissWalletPicker : AddTransactionUiEvent
     data object OnCategoryClick : AddTransactionUiEvent
+    data object OnRetryCategoriesClick : AddTransactionUiEvent
     data class OnCategorySelected(val category: TransactionCategoryOptionUiModel) : AddTransactionUiEvent
     data object OnDismissCategoryPicker : AddTransactionUiEvent
     data object OnDateTimeClick : AddTransactionUiEvent

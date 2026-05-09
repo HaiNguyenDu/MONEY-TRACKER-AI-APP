@@ -1,5 +1,7 @@
 package com.example.moneytrackerai.core.navigation
 
+import android.net.Uri
+
 sealed interface AppRoute : NavigationDestination {
     data object Splash : AppRoute {
         override val route: String = "splash"
@@ -19,6 +21,68 @@ sealed interface AppRoute : NavigationDestination {
 
     data object Home : AppRoute {
         override val route: String = "home"
+    }
+
+    data object Wallet : AppRoute {
+        override val route: String = "wallet"
+    }
+
+    data object WalletList : AppRoute {
+        override val route: String = "wallet_list"
+    }
+
+    data object WalletDetail : AppRoute {
+        const val WalletIdArg = "walletId"
+        const val BaseRoute = "wallet_detail"
+        override val route: String = "$BaseRoute/{$WalletIdArg}"
+
+        fun createRoute(walletId: String): String {
+            return "$BaseRoute/${Uri.encode(walletId)}"
+        }
+    }
+
+    data object EditWallet : AppRoute {
+        const val WalletIdArg = "walletId"
+        const val BaseRoute = "edit_wallet"
+        override val route: String = "$BaseRoute/{$WalletIdArg}"
+
+        fun createRoute(walletId: String): String {
+            return "$BaseRoute/${Uri.encode(walletId)}"
+        }
+    }
+
+    data object Transactions : AppRoute {
+        override val route: String = "transactions"
+    }
+
+    data object AddTransaction : AppRoute {
+        const val TypeArg = "type"
+        const val BaseRoute = "add_transaction"
+        override val route: String = "$BaseRoute?$TypeArg={$TypeArg}"
+
+        fun createRoute(type: String? = null): String {
+            return if (type.isNullOrBlank()) {
+                BaseRoute
+            } else {
+                "$BaseRoute?$TypeArg=${Uri.encode(type)}"
+            }
+        }
+    }
+
+    data object Budget : AppRoute {
+        override val route: String = "budget"
+    }
+
+    data object AddBudget : AppRoute {
+        override val route: String = "add_budget"
+    }
+
+    data object Profile : AppRoute {
+        override val route: String = "profile"
+    }
+
+    data object AiChat : AppRoute {
+        override val route: String = "ai_chat"
     }
 
     data object AddWallet : AppRoute {

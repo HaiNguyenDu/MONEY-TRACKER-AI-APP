@@ -412,6 +412,111 @@ Validation expectation:
 - Keep previews simple.
 
 
+
+### Premium Screen Transition Rule
+
+The app should use premium, smooth, and consistent transitions across navigation and major UI state changes. Transitions are part of the app experience and should make the product feel polished, high-end, and fluid.
+
+When implementing navigation or switching between major UI sections, Codex should actively consider and apply suitable transitions instead of leaving screens to appear abruptly.
+
+Transition goals:
+
+```text
+smooth, premium, calm, modern, fast, intentional, performance-safe
+```
+
+Default transition style:
+
+- Use fade + slight slide for most screen-to-screen transitions.
+- Use subtle scale only for modal, dialog, bottom sheet, or hero-like surfaces.
+- Use fast lightweight transitions for bottom tab changes.
+- Use more expressive but still elegant transitions for auth, onboarding, AI scan, and success flows.
+- Use consistent durations and easing across the app.
+
+Recommended navigation transition patterns:
+
+```kotlin
+fadeIn(animationSpec = tween(250)) + slideIntoContainer(...)
+fadeOut(animationSpec = tween(180)) + slideOutOfContainer(...)
+```
+
+or, depending on the navigation API already used:
+
+```kotlin
+fadeIn(tween(250)) + slideInHorizontally(...)
+fadeOut(tween(180)) + slideOutHorizontally(...)
+```
+
+Suggested timing:
+
+```text
+Bottom tab transition: 180ms - 240ms
+Normal screen push: 240ms - 320ms
+Back navigation: 180ms - 260ms
+Auth/onboarding transition: 280ms - 380ms
+Dialog/bottom sheet transition: 220ms - 320ms
+```
+
+Recommended easing:
+
+- Prefer Material easing defaults when available.
+- Use FastOutSlowInEasing for premium movement.
+- Avoid linear motion for important transitions unless intentionally subtle.
+
+Direction guidance:
+
+- Forward navigation: slide in from right or slightly from bottom depending on context.
+- Back navigation: reverse the forward direction.
+- Bottom tabs: fade/crossfade or very slight vertical/scale movement; avoid aggressive horizontal slides.
+- Modal/bottom sheet: fade + slide up.
+- Full-screen blocking states like No Internet: fade in/out with subtle content slide.
+- Success states: small scale/fade, not excessive bounce.
+
+Placement rules:
+
+```text
+Reusable transition specs/helpers → core/navigation or core/designsystem/motion
+App-wide route transitions        → core/navigation
+Feature-specific transitions      → feature/<feature>/presentation
+Reusable animated wrappers        → shared/component
+```
+
+Recommended reusable files if useful:
+
+```text
+core/navigation/AppNavTransitions.kt
+core/designsystem/motion/MtMotion.kt
+core/designsystem/motion/MtTransitionSpec.kt
+```
+
+Implementation rules:
+
+- Do not duplicate transition specs across many NavGraph files.
+- Prefer centralized transition helpers.
+- Do not over-animate every small composable.
+- Do not add heavy animation libraries unless explicitly requested.
+- Do not break existing navigation architecture.
+- Do not pass NavController into Screen composables.
+- Keep transitions compatible with current Compose Navigation version.
+- If current navigation dependency does not support animated transitions directly, use the best available Compose Navigation approach without adding unnecessary dependencies.
+- Keep transitions performance-safe and avoid jank.
+
+Expected usage:
+
+- AuthGraph should have smooth SignIn ↔ SignUp transitions.
+- MainGraph screen pushes should use consistent fade + slide.
+- Bottom navigation tab changes should feel fast and lightweight.
+- Add Wallet / Transaction / Detail screens should have premium push/pop transitions.
+- Loading overlays, error banners, notification banners, and No Internet overlay should animate in/out cleanly.
+
+Quality bar:
+
+- Screens should not pop in abruptly unless intentionally instant.
+- Motion should support the dark premium FinTech visual identity.
+- Transitions must compile and should not introduce visible jank.
+- If a transition cannot be implemented safely in the current task, document why and leave a clear next step in `PROJECT_MEMO.md`.
+
+
 ### Shared UI Component Placement Rule
 
 When creating Compose UI components, decide whether the component is feature-specific or reusable.

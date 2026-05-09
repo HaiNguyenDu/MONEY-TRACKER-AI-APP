@@ -1,5 +1,9 @@
 package com.example.moneytrackerai.core.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,9 +28,19 @@ import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.common.auth.AuthSessionExpiredViewModel
 import com.example.moneytrackerai.core.common.notification.AppNotification
 import com.example.moneytrackerai.core.common.notification.AppNotificationType
+import com.example.moneytrackerai.core.common.result.AppError
+import com.example.moneytrackerai.feature.budget_report.presentation.add.AddBudgetRoute
 import com.example.moneytrackerai.feature.auth.presentation.signin.SignInRoute
 import com.example.moneytrackerai.feature.auth.presentation.signup.SignUpRoute
+import com.example.moneytrackerai.feature.budget_report.presentation.BudgetRoute
+import com.example.moneytrackerai.feature.home.presentation.HomeRoute
 import com.example.moneytrackerai.feature.splash.presentation.SplashRoute
+import com.example.moneytrackerai.feature.transaction.presentation.TransactionsRoute
+import com.example.moneytrackerai.feature.transaction.presentation.add.AddTransactionRoute
+import com.example.moneytrackerai.feature.wallet.presentation.WalletDetailRoute
+import com.example.moneytrackerai.feature.wallet.presentation.WalletListRoute
+import com.example.moneytrackerai.feature.wallet.presentation.add_edit.AddEditWalletRoute
+import com.example.moneytrackerai.feature.wallet.presentation.add_edit.WalletFormMode
 import com.example.moneytrackerai.feature.wallet.presentation.add.AddWalletRoute
 
 @Composable
@@ -238,13 +252,377 @@ fun AppNavHost(
             )
         }
         composable(AppRoute.Home.route) {
-            HomePlaceholder()
+            HomeRoute(
+                onNavigateToNotifications = {
+                    // Notifications screen will be wired when that feature exists.
+                },
+                onNavigateToWallets = {
+                    navController.navigate(AppRoute.WalletList.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToAddTransaction = {
+                    navController.navigate(AppRoute.AddTransaction.createRoute()) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToScanBill = {
+                    // AI bill scan route is not implemented yet.
+                },
+                onNavigateToAiChat = {
+                    navController.navigate(AppRoute.AiChat.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToReports = {
+                    // Reports route is not implemented yet.
+                },
+                onNavigateToTransactionDetail = {
+                    // Transaction detail route is not implemented yet.
+                },
+                onNavigateToMap = {
+                    // Map route is not implemented yet.
+                },
+            )
+        }
+        composable(
+            route = AppRoute.WalletList.route,
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(300),
+                    )
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(180))
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(220))
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) {
+            WalletListRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onNavigateToAddWallet = {
+                    navController.navigate(AppRoute.AddWallet.createRoute(setupRequired = false))
+                },
+                onNavigateToWalletDetail = { walletId ->
+                    navController.navigate(AppRoute.WalletDetail.createRoute(walletId))
+                },
+            )
+        }
+        composable(
+            route = AppRoute.WalletDetail.route,
+            arguments = listOf(
+                navArgument(AppRoute.WalletDetail.WalletIdArg) {
+                    type = NavType.StringType
+                }
+            ),
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) { backStackEntry ->
+            WalletDetailRoute(
+                walletId = backStackEntry.arguments
+                    ?.getString(AppRoute.WalletDetail.WalletIdArg)
+                    .orEmpty(),
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onNavigateToEditWallet = { walletId ->
+                    navController.navigate(AppRoute.EditWallet.createRoute(walletId))
+                },
+                onNavigateToAddIncome = {
+                    navController.navigate(AppRoute.AddTransaction.createRoute(type = "income"))
+                },
+                onNavigateToAddExpense = {
+                    navController.navigate(AppRoute.AddTransaction.createRoute(type = "expense"))
+                },
+                onNavigateToTransfer = {
+                    // Transfer route will be wired when wallet transfer is implemented.
+                },
+                onNavigateToWalletReport = {
+                    // Wallet Report route will be wired when reports are implemented.
+                },
+                onNavigateToTransactionDetail = {
+                    // Transaction Detail route will be wired when that screen is implemented.
+                },
+                onNavigateToAllWalletTransactions = {
+                    // Wallet filtered transactions route will be wired when transaction list filters are implemented.
+                },
+                onNavigateToAiChat = {
+                    navController.navigate(AppRoute.AiChat.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onShowNotification = onShowNotification,
+            )
+        }
+        composable(
+            route = AppRoute.EditWallet.route,
+            arguments = listOf(
+                navArgument(AppRoute.EditWallet.WalletIdArg) {
+                    type = NavType.StringType
+                }
+            ),
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) { backStackEntry ->
+            AddEditWalletRoute(
+                walletId = backStackEntry.arguments
+                    ?.getString(AppRoute.EditWallet.WalletIdArg)
+                    .orEmpty(),
+                mode = WalletFormMode.Edit,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onWalletSaved = {
+                    navController.popBackStack()
+                },
+                onWalletDeleted = {
+                    navController.popBackStack(AppRoute.WalletList.route, inclusive = false)
+                },
+                onShowNotification = onShowNotification,
+            )
+        }
+        composable(AppRoute.Wallet.route) {
+            MainPlaceholder(
+                title = stringResource(R.string.wallet_title),
+                description = stringResource(R.string.wallet_skeleton),
+            )
+        }
+        composable(AppRoute.Transactions.route) {
+            TransactionsRoute(
+                onNavigateToAddTransaction = {
+                    navController.navigate(AppRoute.AddTransaction.createRoute())
+                },
+                onNavigateToTransactionDetail = {
+                    // Transaction Detail route will be wired when that screen is implemented.
+                },
+                onOpenFilterSheet = {
+                    // Transaction filter sheet will be wired when wallet/category pickers are ready.
+                },
+                onOpenWalletFilter = {
+                    // Wallet filter sheet will be wired when filter UI is implemented.
+                },
+                onOpenCategoryFilter = {
+                    // Category filter sheet will be wired when filter UI is implemented.
+                },
+                onOpenDatePicker = {
+                    // Date filter picker will be wired when reusable date filters are ready.
+                },
+                onOpenPeriodPicker = {
+                    // Compact previous/next month selector is active; full period picker can be wired later.
+                },
+                onNavigateToAiChat = {
+                    navController.navigate(AppRoute.AiChat.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onShowError = { error ->
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Error,
+                            title = errorTitle,
+                            message = error.toDisplayMessage(context),
+                        )
+                    )
+                },
+            )
+        }
+        composable(
+            route = AppRoute.AddTransaction.route,
+            arguments = listOf(
+                navArgument(AppRoute.AddTransaction.TypeArg) {
+                    type = NavType.StringType
+                    defaultValue = "expense"
+                }
+            ),
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Up,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Down,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) {
+            val transactionSavedMessage = stringResource(id = R.string.notification_transaction_created)
+            AddTransactionRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onTransactionSaved = {
+                    navController.popBackStack()
+                },
+                onOpenCurrencyPicker = {
+                    // Currency picker can be upgraded when multi-currency selection is implemented.
+                },
+                onOpenDateTimePicker = {
+                    // Date/time picker will be wired when the shared date-time selector exists.
+                },
+                onOpenAttachmentOptions = {
+                    // Attachment picker and bill scan entry will be wired with upload/bill AI flows.
+                },
+                onOpenLocationPicker = {
+                    // Location picker will be wired when location/place feature is implemented.
+                },
+                onShowSuccess = {
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Success,
+                            title = successTitle,
+                            message = transactionSavedMessage,
+                        )
+                    )
+                },
+                onShowError = { error ->
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Error,
+                            title = errorTitle,
+                            message = error.toDisplayMessage(context),
+                        )
+                    )
+                },
+            )
+        }
+        composable(AppRoute.Budget.route) {
+            BudgetRoute(
+                onNavigateToAddBudget = {
+                    navController.navigate(AppRoute.AddBudget.route)
+                },
+                onNavigateToBudgetDetail = {
+                    // Budget Detail route will be wired when the detail screen is implemented.
+                },
+                onNavigateToNotifications = {
+                    // Notifications screen will be wired when that feature exists.
+                },
+                onOpenPeriodPicker = {
+                    // The compact previous/next month selector is active; full period picker can be wired later.
+                },
+            )
+        }
+        composable(
+            route = AppRoute.AddBudget.route,
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Up,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Down,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) {
+            AddBudgetRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onBudgetCreated = {
+                    navController.navigate(AppRoute.Budget.route) {
+                        popUpTo(AppRoute.Budget.route) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                },
+                onShowNotification = onShowNotification,
+            )
+        }
+        composable(AppRoute.Profile.route) {
+            MainPlaceholder(
+                title = stringResource(R.string.profile_title),
+                description = stringResource(R.string.profile_skeleton),
+            )
+        }
+        composable(AppRoute.AiChat.route) {
+            MainPlaceholder(
+                title = stringResource(R.string.nav_ai_chat),
+                description = stringResource(R.string.ai_chat_skeleton),
+            )
         }
     }
 }
 
+private fun AppError.toDisplayMessage(context: android.content.Context): String {
+    return when (this) {
+        AppError.Network -> context.getString(R.string.error_network)
+        AppError.Timeout -> context.getString(R.string.error_timeout)
+        is AppError.Unauthorized -> message.cleanOrNull()
+            ?: context.getString(R.string.error_unauthorized)
+        is AppError.Forbidden -> message.cleanOrNull()
+            ?: context.getString(R.string.error_forbidden)
+        is AppError.NotFound -> message.cleanOrNull()
+            ?: context.getString(R.string.error_not_found)
+        is AppError.Validation -> details.toDisplayMessage()
+            ?: message.cleanOrNull()
+            ?: context.getString(R.string.error_validation)
+        is AppError.Server -> message.cleanOrNull()
+            ?: context.getString(R.string.error_server)
+        is AppError.Unknown -> message.cleanOrNull()
+            ?: context.getString(R.string.error_unknown)
+    }
+}
+
+private fun List<String>.toDisplayMessage(): String? {
+    return mapNotNull { it.cleanOrNull() }
+        .takeIf { it.isNotEmpty() }
+        ?.joinToString(separator = "\n")
+}
+
+private fun String?.cleanOrNull(): String? {
+    return this?.trim()?.takeIf { it.isNotEmpty() }
+}
+
 @Composable
-private fun HomePlaceholder() {
+private fun MainPlaceholder(
+    title: String,
+    description: String,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -253,11 +631,11 @@ private fun HomePlaceholder() {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = stringResource(R.string.home_title),
+            text = title,
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            text = stringResource(R.string.dashboard_skeleton),
+            text = description,
             style = MaterialTheme.typography.bodyMedium,
         )
     }

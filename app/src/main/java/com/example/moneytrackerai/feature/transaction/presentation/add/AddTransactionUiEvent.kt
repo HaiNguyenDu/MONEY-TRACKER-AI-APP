@@ -1,0 +1,36 @@
+package com.example.moneytrackerai.feature.transaction.presentation.add
+
+import com.example.moneytrackerai.feature.transaction.domain.model.TransactionType
+import com.example.moneytrackerai.feature.transaction.presentation.add.component.TransactionItemFormResult
+
+sealed interface AddTransactionUiEvent {
+    data object OnBackClick : AddTransactionUiEvent
+    data class OnTypeSelected(val type: TransactionType) : AddTransactionUiEvent
+    data class OnAmountChanged(val amount: String) : AddTransactionUiEvent
+    data object OnCurrencyClick : AddTransactionUiEvent
+    data class OnCurrencyChanged(val currencyCode: String) : AddTransactionUiEvent
+    data class OnTitleChanged(val title: String) : AddTransactionUiEvent
+    data object OnWalletClick : AddTransactionUiEvent
+    data class OnWalletSelected(val wallet: TransactionWalletOptionUiModel) : AddTransactionUiEvent
+    data object OnDismissWalletPicker : AddTransactionUiEvent
+    data object OnCategoryClick : AddTransactionUiEvent
+    data object OnRetryCategoriesClick : AddTransactionUiEvent
+    data class OnCategorySelected(val category: TransactionCategoryOptionUiModel) : AddTransactionUiEvent
+    data object OnDismissCategoryPicker : AddTransactionUiEvent
+    data object OnDateTimeClick : AddTransactionUiEvent
+    data class OnNoteChanged(val note: String) : AddTransactionUiEvent
+    data object OnConfirmAiSuggestion : AddTransactionUiEvent
+    data object OnAddItemClick : AddTransactionUiEvent
+    data class OnEditItemClick(val itemId: String) : AddTransactionUiEvent
+    data class OnDeleteItemClick(val itemId: String) : AddTransactionUiEvent
+    data class OnItemFormSaved(val result: TransactionItemFormResult) : AddTransactionUiEvent
+    data object OnDismissItemEditor : AddTransactionUiEvent
+    data object OnAddAttachmentClick : AddTransactionUiEvent
+    data object OnRetakePhotoClick : AddTransactionUiEvent
+    data object OnUploadNewAttachmentClick : AddTransactionUiEvent
+    data object OnLocationClick : AddTransactionUiEvent
+    data class OnExcludeFromReportChanged(val excluded: Boolean) : AddTransactionUiEvent
+    data object OnCancelClick : AddTransactionUiEvent
+    data object OnSaveClick : AddTransactionUiEvent
+    data object OnDismissError : AddTransactionUiEvent
+}

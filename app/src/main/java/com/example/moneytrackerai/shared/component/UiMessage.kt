@@ -17,6 +17,15 @@ enum class UiMessage(@StringRes val stringResId: Int) {
     WalletBalanceRequired(R.string.wallet_error_balance_required),
     WalletBalanceInvalid(R.string.wallet_error_balance_invalid),
     WalletCreated(R.string.notification_wallet_created),
+    WalletUpdated(R.string.notification_wallet_updated),
+    WalletDeleted(R.string.notification_wallet_deleted),
+    WalletDeleteDefaultBlocked(R.string.wallet_detail_delete_default_blocked),
+    BudgetNameRequired(R.string.budget_error_name_required),
+    BudgetAmountRequired(R.string.budget_error_amount_required),
+    BudgetAmountInvalid(R.string.budget_error_amount_invalid),
+    BudgetCategoryRequired(R.string.budget_error_category_required),
+    BudgetCreated(R.string.notification_budget_created),
+    BudgetAiSuggestionReady(R.string.notification_budget_ai_suggestion_ready),
 }
 
 @Composable

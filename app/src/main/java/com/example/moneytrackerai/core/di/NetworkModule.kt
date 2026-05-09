@@ -1,13 +1,19 @@
 package com.example.moneytrackerai.core.di
 
+import com.example.moneytrackerai.BuildConfig
 import com.example.moneytrackerai.core.datastore.SessionDataStore
 import com.example.moneytrackerai.core.network.AuthInterceptor
 import com.example.moneytrackerai.core.network.RetrofitFactory
+import com.example.moneytrackerai.core.network.SafeHttpLogger
 import com.example.moneytrackerai.core.network.SessionTokenProvider
 import com.example.moneytrackerai.core.network.TokenAuthenticator
 import com.example.moneytrackerai.core.network.TokenProvider
 import com.example.moneytrackerai.feature.auth.data.remote.AuthApi
 import com.example.moneytrackerai.feature.auth.data.remote.AuthRefreshApi
+import com.example.moneytrackerai.feature.budget_report.data.remote.BudgetApi
+import com.example.moneytrackerai.feature.category.data.remote.CategoryApi
+import com.example.moneytrackerai.feature.report.data.remote.ReportsApi
+import com.example.moneytrackerai.feature.transaction.data.remote.TransactionApi
 import com.example.moneytrackerai.feature.wallet.data.remote.WalletApi
 import dagger.Module
 import dagger.Provides
@@ -16,6 +22,7 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Named
 import javax.inject.Singleton
 import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 
 @Module
@@ -43,9 +50,11 @@ object NetworkModule {
     fun provideOkHttpClient(
         authInterceptor: AuthInterceptor,
         tokenAuthenticator: TokenAuthenticator,
+        httpLoggingInterceptor: HttpLoggingInterceptor,
     ): OkHttpClient {
         return OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
+            .addInterceptor(httpLoggingInterceptor)
             .authenticator(tokenAuthenticator)
             .build()
     }
@@ -53,9 +62,27 @@ object NetworkModule {
     @Provides
     @Singleton
     @Named(PUBLIC_OKHTTP_CLIENT)
-    fun providePublicOkHttpClient(): OkHttpClient {
+    fun providePublicOkHttpClient(
+        httpLoggingInterceptor: HttpLoggingInterceptor,
+    ): OkHttpClient {
         return OkHttpClient.Builder()
+            .addInterceptor(httpLoggingInterceptor)
             .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideHttpLoggingInterceptor(): HttpLoggingInterceptor {
+        return HttpLoggingInterceptor(SafeHttpLogger()).apply {
+            level = if (BuildConfig.DEBUG) {
+                HttpLoggingInterceptor.Level.BODY
+            } else {
+                HttpLoggingInterceptor.Level.NONE
+            }
+            redactHeader("Authorization")
+            redactHeader("Cookie")
+            redactHeader("Set-Cookie")
+        }
     }
 
     @Provides
@@ -85,6 +112,30 @@ object NetworkModule {
     @Singleton
     fun provideWalletApi(retrofit: Retrofit): WalletApi {
         return retrofit.create(WalletApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideBudgetApi(retrofit: Retrofit): BudgetApi {
+        return retrofit.create(BudgetApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideCategoryApi(retrofit: Retrofit): CategoryApi {
+        return retrofit.create(CategoryApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideReportsApi(retrofit: Retrofit): ReportsApi {
+        return retrofit.create(ReportsApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideTransactionApi(retrofit: Retrofit): TransactionApi {
+        return retrofit.create(TransactionApi::class.java)
     }
 
     @Provides

@@ -1,0 +1,70 @@
+package com.example.moneytrackerai.feature.transaction.data.repository
+
+import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.feature.transaction.data.mapper.toRequestDto
+import com.example.moneytrackerai.feature.transaction.data.mapper.toDomain
+import com.example.moneytrackerai.feature.transaction.data.mapper.toTransactionDtoOrNull
+import com.example.moneytrackerai.feature.transaction.data.mapper.toTransactionList
+import com.example.moneytrackerai.feature.transaction.data.remote.TransactionRemoteDataSource
+import com.example.moneytrackerai.feature.transaction.domain.model.CreateTransactionDraft
+import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
+import com.example.moneytrackerai.feature.transaction.domain.repository.TransactionRepository
+import javax.inject.Inject
+
+class TransactionRepositoryImpl @Inject constructor(
+    private val remoteDataSource: TransactionRemoteDataSource,
+) : TransactionRepository {
+    override suspend fun createTransaction(draft: CreateTransactionDraft): AppResult<Transaction> {
+        return when (val result = remoteDataSource.createTransaction(draft.toRequestDto())) {
+            is AppResult.Success -> {
+                val transaction = result.data.toTransactionDtoOrNull()?.toDomain()
+                    ?: Transaction(
+                        id = "",
+                        title = draft.title.orEmpty(),
+                        note = draft.note,
+                        amount = draft.amount,
+                        currencyCode = draft.currencyCode,
+                        type = draft.type,
+                        categoryId = draft.categoryId,
+                        categoryName = null,
+                        categoryIcon = null,
+                        walletId = draft.walletId,
+                        walletName = null,
+                        walletType = null,
+                        occurredAt = draft.date,
+                        hasLocation = draft.locationId != null || draft.placeId != null,
+                        hasAttachment = draft.imageUrls.isNotEmpty(),
+                        isExcludedFromReport = draft.isExcludedFromReport,
+                        isAiDetection = draft.isAiDetection,
+                    )
+                AppResult.Success(transaction)
+            }
+            is AppResult.Error -> result
+        }
+    }
+
+    override suspend fun getTransactions(
+        startDate: String,
+        endDate: String,
+        type: String?,
+        walletId: String?,
+        categoryId: String?,
+        page: Int,
+        limit: Int,
+    ): AppResult<List<Transaction>> {
+        return when (
+            val result = remoteDataSource.getTransactions(
+                startDate = startDate,
+                endDate = endDate,
+                type = type,
+                walletId = walletId,
+                categoryId = categoryId,
+                page = page,
+                limit = limit,
+            )
+        ) {
+            is AppResult.Success -> AppResult.Success(result.data.toTransactionList().map { it.toDomain() })
+            is AppResult.Error -> result
+        }
+    }
+}

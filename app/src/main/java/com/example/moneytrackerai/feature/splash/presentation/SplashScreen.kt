@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
@@ -132,3 +133,9 @@ private fun SplashLoadingAnimation(
 
 private val SplashMascotSize = 240.dp
 private val SplashLoadingSize = 60.dp
+
+@Preview(showBackground = true)
+@Composable
+fun SplashDemo(){
+    SplashScreen()
+}

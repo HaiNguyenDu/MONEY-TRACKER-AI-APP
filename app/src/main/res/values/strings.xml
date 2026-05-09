@@ -181,6 +181,9 @@
     <string name="home_ai_insight_body">Your dining expenses are up 15% this week. Want a quick breakdown?</string>
     <string name="home_ai_insight_cta">Ask AI</string>
     <string name="home_monthly_budget">Monthly Budget</string>
+    <string name="home_report_loading">Loading your report</string>
+    <string name="home_report_refreshing">Refreshing report data</string>
+    <string name="home_report_error_title">Couldn\'t load Home data</string>
     <string name="home_recent_transactions">Recent Transactions</string>
     <string name="home_spending_locations">Spending Locations</string>
     <string name="home_view_full_map">View Full Map</string>

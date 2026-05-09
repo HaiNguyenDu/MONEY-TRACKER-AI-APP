@@ -42,6 +42,12 @@ fun TotalBalanceCard(
     onMonthClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val balanceTextStyle = when {
+        totalBalance.length > 18 -> MtTypography.heading2
+        totalBalance.length > 12 -> MtTypography.heading1
+        else -> MtTypography.displayLarge
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -75,17 +81,17 @@ fun TotalBalanceCard(
                     onTimeframeSelected = onTimeframeSelected,
                 )
             }
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
+                verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
             ) {
                 Text(
                     text = totalBalance,
                     color = MtColors.TextPrimary,
-                    style = MtTypography.displayLarge,
+                    style = balanceTextStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 if (selectedTimeframe == HomeTimeframe.Month) {
                     Text(
@@ -93,6 +99,7 @@ fun TotalBalanceCard(
                         color = MtColors.TextPrimary,
                         style = MtTypography.smallCaption.copy(fontWeight = FontWeight.Bold),
                         modifier = Modifier
+                            .align(Alignment.End)
                             .clip(MtShapes.pill)
                             .background(MtColors.SurfaceCardAlt.copy(alpha = 0.58f))
                             .clickable(onClick = onMonthClick)

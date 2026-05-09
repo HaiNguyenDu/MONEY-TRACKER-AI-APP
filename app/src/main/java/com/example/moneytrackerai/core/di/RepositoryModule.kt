@@ -6,6 +6,8 @@ import com.example.moneytrackerai.feature.budget_report.data.repository.BudgetRe
 import com.example.moneytrackerai.feature.budget_report.domain.repository.BudgetRepository
 import com.example.moneytrackerai.feature.category.data.repository.CategoryRepositoryImpl
 import com.example.moneytrackerai.feature.category.domain.repository.CategoryRepository
+import com.example.moneytrackerai.feature.report.data.repository.ReportsRepositoryImpl
+import com.example.moneytrackerai.feature.report.domain.repository.ReportsRepository
 import com.example.moneytrackerai.feature.transaction.data.repository.TransactionRepositoryImpl
 import com.example.moneytrackerai.feature.transaction.domain.repository.TransactionRepository
 import com.example.moneytrackerai.feature.wallet.data.repository.WalletRepositoryImpl
@@ -43,6 +45,12 @@ abstract class RepositoryModule {
     abstract fun bindCategoryRepository(
         categoryRepositoryImpl: CategoryRepositoryImpl,
     ): CategoryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindReportsRepository(
+        reportsRepositoryImpl: ReportsRepositoryImpl,
+    ): ReportsRepository
 
     @Binds
     @Singleton

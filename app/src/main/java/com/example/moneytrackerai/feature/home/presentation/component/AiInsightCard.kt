@@ -28,6 +28,7 @@ import com.example.moneytrackerai.core.designsystem.MtTypography
 
 @Composable
 fun AiInsightCard(
+    body: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -66,7 +67,7 @@ fun AiInsightCard(
                 style = MtTypography.titleMedium,
             )
             Text(
-                text = stringResource(id = R.string.home_ai_insight_body),
+                text = body,
                 color = MtColors.TextSecondary,
                 style = MtTypography.bodyMedium,
             )

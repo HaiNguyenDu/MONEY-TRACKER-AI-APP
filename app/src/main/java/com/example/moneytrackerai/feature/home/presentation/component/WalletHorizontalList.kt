@@ -57,13 +57,49 @@ fun WalletHorizontalList(
             horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
             contentPadding = PaddingValues(horizontal = MtSpacing.xl),
         ) {
-            items(wallets, key = { it.id }) { wallet ->
-                HomeWalletCard(
-                    wallet = wallet,
-                    onClick = { onWalletClick(wallet.id) },
-                )
+            if (wallets.isEmpty()) {
+                item {
+                    HomeWalletEmptyCard()
+                }
+            } else {
+                items(wallets, key = { it.id }) { wallet ->
+                    HomeWalletCard(
+                        wallet = wallet,
+                        onClick = { onWalletClick(wallet.id) },
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun HomeWalletEmptyCard() {
+    Column(
+        modifier = Modifier
+            .width(260.dp)
+            .height(150.dp)
+            .clip(MtShapes.card)
+            .background(MtColors.SurfaceCard.copy(alpha = 0.82f))
+            .border(1.dp, MtColors.Stroke, MtShapes.card)
+            .padding(MtSpacing.lg),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = stringResource(id = R.string.wallet_empty_title),
+            color = MtColors.TextPrimary,
+            style = MtTypography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = stringResource(id = R.string.wallet_empty_description),
+            color = MtColors.TextSecondary,
+            style = MtTypography.caption,
+            modifier = Modifier.padding(top = MtSpacing.xs),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

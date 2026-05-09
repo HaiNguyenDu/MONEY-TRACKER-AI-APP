@@ -1,20 +1,33 @@
 package com.example.moneytrackerai.feature.home.presentation
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.MtColors
+import com.example.moneytrackerai.core.designsystem.MtShapes
 import com.example.moneytrackerai.core.designsystem.MtSpacing
+import com.example.moneytrackerai.core.designsystem.MtTypography
+import com.example.moneytrackerai.core.designsystem.component.MtOutlinedButton
 import com.example.moneytrackerai.feature.home.presentation.component.AiInsightCard
 import com.example.moneytrackerai.feature.home.presentation.component.HomeHeader
 import com.example.moneytrackerai.feature.home.presentation.component.HomeQuickActions
@@ -27,6 +40,7 @@ import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerBo
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerMode
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerResult
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodSelection
+import com.example.moneytrackerai.shared.component.localizedMessage
 
 @Composable
 fun HomeScreen(
@@ -70,6 +84,22 @@ fun HomeScreen(
                 )
             }
             item {
+                val errorMessage = uiState.error?.localizedMessage()
+                AnimatedVisibility(
+                    visible = uiState.isLoading || uiState.isRefreshing || errorMessage != null,
+                    modifier = Modifier.padding(horizontal = MtSpacing.xl),
+                ) {
+                    HomeReportStatusCard(
+                        isLoading = uiState.isLoading,
+                        isRefreshing = uiState.isRefreshing,
+                        errorMessage = errorMessage,
+                        onRetryClick = {
+                            onEvent(HomeUiEvent.OnRetryClick)
+                        },
+                    )
+                }
+            }
+            item {
                 TotalBalanceCard(
                     totalBalance = uiState.totalBalance,
                     income = uiState.income,
@@ -108,6 +138,7 @@ fun HomeScreen(
             }
             item {
                 AiInsightCard(
+                    body = uiState.aiInsightText,
                     onClick = {
                         onEvent(HomeUiEvent.OnInsightClick)
                     },
@@ -143,7 +174,7 @@ fun HomeScreen(
 
         TimePeriodPickerBottomSheet(
             visible = uiState.isTimePeriodPickerVisible,
-            mode = TimePeriodPickerMode.DateRange,
+            mode = TimePeriodPickerMode.Month,
             onDismissRequest = {
                 onEvent(HomeUiEvent.OnTimePeriodPickerDismiss)
             },
@@ -160,5 +191,59 @@ fun HomeScreen(
                 month = uiState.selectedMonth,
             ),
         )
+    }
+}
+
+@Composable
+private fun HomeReportStatusCard(
+    isLoading: Boolean,
+    isRefreshing: Boolean,
+    errorMessage: String?,
+    onRetryClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MtShapes.card)
+            .background(MtColors.SurfaceCardAlt.copy(alpha = 0.9f))
+            .border(1.dp, MtColors.Stroke.copy(alpha = 0.72f), MtShapes.card)
+            .padding(MtSpacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+    ) {
+        if (isLoading || isRefreshing) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                color = MtColors.Primary,
+                strokeWidth = 2.dp,
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
+        ) {
+            Text(
+                text = if (errorMessage != null) {
+                    stringResource(id = R.string.home_report_error_title)
+                } else if (isRefreshing) {
+                    stringResource(id = R.string.home_report_refreshing)
+                } else {
+                    stringResource(id = R.string.home_report_loading)
+                },
+                color = MtColors.TextPrimary,
+                style = MtTypography.titleMedium,
+            )
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage,
+                    color = MtColors.TextSecondary,
+                    style = MtTypography.bodyMedium,
+                )
+                MtOutlinedButton(
+                    text = stringResource(id = R.string.common_retry),
+                    onClick = onRetryClick,
+                    modifier = Modifier.padding(top = MtSpacing.xs),
+                )
+            }
+        }
     }
 }

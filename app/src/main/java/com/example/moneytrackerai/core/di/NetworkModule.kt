@@ -12,6 +12,7 @@ import com.example.moneytrackerai.feature.auth.data.remote.AuthApi
 import com.example.moneytrackerai.feature.auth.data.remote.AuthRefreshApi
 import com.example.moneytrackerai.feature.budget_report.data.remote.BudgetApi
 import com.example.moneytrackerai.feature.category.data.remote.CategoryApi
+import com.example.moneytrackerai.feature.report.data.remote.ReportsApi
 import com.example.moneytrackerai.feature.transaction.data.remote.TransactionApi
 import com.example.moneytrackerai.feature.wallet.data.remote.WalletApi
 import dagger.Module
@@ -78,9 +79,9 @@ object NetworkModule {
             } else {
                 HttpLoggingInterceptor.Level.NONE
             }
-//            redactHeader("Authorization")
-//            redactHeader("Cookie")
-//            redactHeader("Set-Cookie")
+            redactHeader("Authorization")
+            redactHeader("Cookie")
+            redactHeader("Set-Cookie")
         }
     }
 
@@ -123,6 +124,12 @@ object NetworkModule {
     @Singleton
     fun provideCategoryApi(retrofit: Retrofit): CategoryApi {
         return retrofit.create(CategoryApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideReportsApi(retrofit: Retrofit): ReportsApi {
+        return retrofit.create(ReportsApi::class.java)
     }
 
     @Provides

@@ -32,6 +32,7 @@ fun HomeRoute(
                     onNavigateToTransactionDetail(effect.transactionId)
                 }
                 HomeUiEffect.NavigateMap -> onNavigateToMap()
+                is HomeUiEffect.ShowError -> Unit
             }
         }
     }

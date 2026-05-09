@@ -10,10 +10,13 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -168,7 +171,9 @@ private fun TimePeriodPickerContent(
     }
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .fillMaxHeight(0.92f),
         shape = MtShapes.xLarge,
         color = MtColors.SurfaceCard,
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.48f)),
@@ -209,115 +214,122 @@ private fun TimePeriodPickerContent(
                     onStateChange(pickerState.copy(activeTab = selectedTab))
                 },
             )
-            AnimatedContent(
-                targetState = pickerState.activeTab,
-                transitionSpec = {
-                    (fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 10 })
-                        .togetherWith(fadeOut(tween(160)) + slideOutVertically(tween(160)) { -it / 12 })
-                        .using(SizeTransform(clip = false))
-                },
-                label = "timePeriodPickerTabContent",
-            ) { tab ->
-                when (tab) {
-                    TimePeriodPickerTab.Day -> DateRangeCalendar(
-                        year = pickerState.visibleYear,
-                        month = pickerState.visibleMonth,
-                        startDate = pickerState.startDate,
-                        endDate = pickerState.endDate,
-                        showAmounts = pickerState.showAmounts,
-                        locale = locale,
-                        previousContentDescription = stringResource(R.string.time_period_cd_previous_month),
-                        nextContentDescription = stringResource(R.string.time_period_cd_next_month),
-                        onPreviousMonthClick = {
-                            val date = TimePeriodDate(
-                                pickerState.visibleYear,
-                                pickerState.visibleMonth,
-                                1,
-                            ).plusMonths(-1)
-                            onStateChange(
-                                pickerState.copy(
-                                    visibleYear = date.year,
-                                    visibleMonth = date.month,
-                                    yearPageStart = date.year - 6,
-                                ),
-                            )
-                        },
-                        onNextMonthClick = {
-                            val date = TimePeriodDate(
-                                pickerState.visibleYear,
-                                pickerState.visibleMonth,
-                                1,
-                            ).plusMonths(1)
-                            onStateChange(
-                                pickerState.copy(
-                                    visibleYear = date.year,
-                                    visibleMonth = date.month,
-                                    yearPageStart = date.year - 6,
-                                ),
-                            )
-                        },
-                        onDateClick = { date ->
-                            onStateChange(pickerState.selectDate(date))
-                        },
-                    )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
+            ) {
+                AnimatedContent(
+                    targetState = pickerState.activeTab,
+                    transitionSpec = {
+                        (fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 10 })
+                            .togetherWith(fadeOut(tween(160)) + slideOutVertically(tween(160)) { -it / 12 })
+                            .using(SizeTransform(clip = false))
+                    },
+                    label = "timePeriodPickerTabContent",
+                ) { tab ->
+                    when (tab) {
+                        TimePeriodPickerTab.Day -> DateRangeCalendar(
+                            year = pickerState.visibleYear,
+                            month = pickerState.visibleMonth,
+                            startDate = pickerState.startDate,
+                            endDate = pickerState.endDate,
+                            showAmounts = pickerState.showAmounts,
+                            locale = locale,
+                            previousContentDescription = stringResource(R.string.time_period_cd_previous_month),
+                            nextContentDescription = stringResource(R.string.time_period_cd_next_month),
+                            onPreviousMonthClick = {
+                                val date = TimePeriodDate(
+                                    pickerState.visibleYear,
+                                    pickerState.visibleMonth,
+                                    1,
+                                ).plusMonths(-1)
+                                onStateChange(
+                                    pickerState.copy(
+                                        visibleYear = date.year,
+                                        visibleMonth = date.month,
+                                        yearPageStart = date.year - 6,
+                                    ),
+                                )
+                            },
+                            onNextMonthClick = {
+                                val date = TimePeriodDate(
+                                    pickerState.visibleYear,
+                                    pickerState.visibleMonth,
+                                    1,
+                                ).plusMonths(1)
+                                onStateChange(
+                                    pickerState.copy(
+                                        visibleYear = date.year,
+                                        visibleMonth = date.month,
+                                        yearPageStart = date.year - 6,
+                                    ),
+                                )
+                            },
+                            onDateClick = { date ->
+                                onStateChange(pickerState.selectDate(date))
+                            },
+                        )
 
-                    TimePeriodPickerTab.Month -> MonthGrid(
-                        year = when (mode) {
-                            TimePeriodPickerMode.DateRange -> pickerState.visibleYear
-                            TimePeriodPickerMode.Month -> pickerState.selectedMonthYear
-                        },
-                        selectedMonth = when (mode) {
-                            TimePeriodPickerMode.DateRange -> pickerState.visibleMonth
-                            TimePeriodPickerMode.Month -> pickerState.selectedMonth
-                        },
-                        showAmounts = pickerState.showAmounts,
-                        locale = locale,
-                        previousContentDescription = stringResource(R.string.time_period_cd_previous_year),
-                        nextContentDescription = stringResource(R.string.time_period_cd_next_year),
-                        onPreviousYearClick = {
-                            onStateChange(pickerState.changeYear(mode, -1))
-                        },
-                        onNextYearClick = {
-                            onStateChange(pickerState.changeYear(mode, 1))
-                        },
-                        onMonthClick = { month ->
-                            onStateChange(pickerState.selectMonth(mode, month))
-                        },
-                    )
+                        TimePeriodPickerTab.Month -> MonthGrid(
+                            year = when (mode) {
+                                TimePeriodPickerMode.DateRange -> pickerState.visibleYear
+                                TimePeriodPickerMode.Month -> pickerState.selectedMonthYear
+                            },
+                            selectedMonth = when (mode) {
+                                TimePeriodPickerMode.DateRange -> pickerState.visibleMonth
+                                TimePeriodPickerMode.Month -> pickerState.selectedMonth
+                            },
+                            showAmounts = pickerState.showAmounts,
+                            locale = locale,
+                            previousContentDescription = stringResource(R.string.time_period_cd_previous_year),
+                            nextContentDescription = stringResource(R.string.time_period_cd_next_year),
+                            onPreviousYearClick = {
+                                onStateChange(pickerState.changeYear(mode, -1))
+                            },
+                            onNextYearClick = {
+                                onStateChange(pickerState.changeYear(mode, 1))
+                            },
+                            onMonthClick = { month ->
+                                onStateChange(pickerState.selectMonth(mode, month))
+                            },
+                        )
 
-                    TimePeriodPickerTab.Year -> YearGrid(
-                        selectedYear = when (mode) {
-                            TimePeriodPickerMode.DateRange -> pickerState.visibleYear
-                            TimePeriodPickerMode.Month -> pickerState.selectedMonthYear
-                        },
-                        pageStartYear = pickerState.yearPageStart,
-                        previousContentDescription = stringResource(R.string.time_period_cd_previous_year_range),
-                        nextContentDescription = stringResource(R.string.time_period_cd_next_year_range),
-                        onPreviousPageClick = {
-                            onStateChange(pickerState.copy(yearPageStart = pickerState.yearPageStart - 12))
-                        },
-                        onNextPageClick = {
-                            onStateChange(pickerState.copy(yearPageStart = pickerState.yearPageStart + 12))
-                        },
-                        onYearClick = { year ->
-                            onStateChange(pickerState.selectYear(mode, year))
-                        },
-                    )
+                        TimePeriodPickerTab.Year -> YearGrid(
+                            selectedYear = when (mode) {
+                                TimePeriodPickerMode.DateRange -> pickerState.visibleYear
+                                TimePeriodPickerMode.Month -> pickerState.selectedMonthYear
+                            },
+                            pageStartYear = pickerState.yearPageStart,
+                            previousContentDescription = stringResource(R.string.time_period_cd_previous_year_range),
+                            nextContentDescription = stringResource(R.string.time_period_cd_next_year_range),
+                            onPreviousPageClick = {
+                                onStateChange(pickerState.copy(yearPageStart = pickerState.yearPageStart - 12))
+                            },
+                            onNextPageClick = {
+                                onStateChange(pickerState.copy(yearPageStart = pickerState.yearPageStart + 12))
+                            },
+                            onYearClick = { year ->
+                                onStateChange(pickerState.selectYear(mode, year))
+                            },
+                        )
+                    }
                 }
+                TimePeriodAmountHint(
+                    showAmounts = pickerState.showAmounts,
+                    label = stringResource(R.string.time_period_show_amounts),
+                    onShowAmountsChange = { checked ->
+                        onStateChange(pickerState.copy(showAmounts = checked))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SelectedSummary(
+                    mode = mode,
+                    pickerState = pickerState,
+                    locale = locale,
+                )
             }
-            TimePeriodAmountHint(
-                showAmounts = pickerState.showAmounts,
-                label = stringResource(R.string.time_period_show_amounts),
-                onShowAmountsChange = { checked ->
-                    onStateChange(pickerState.copy(showAmounts = checked))
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            SelectedSummary(
-                mode = mode,
-                pickerState = pickerState,
-                locale = locale,
-            )
             TimePeriodPickerFooter(
                 clearText = stringResource(R.string.time_period_clear),
                 applyText = stringResource(R.string.time_period_apply),

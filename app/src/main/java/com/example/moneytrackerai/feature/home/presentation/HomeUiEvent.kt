@@ -2,6 +2,10 @@ package com.example.moneytrackerai.feature.home.presentation
 
 sealed interface HomeUiEvent {
     data object OnNotificationClick : HomeUiEvent
+    data object OnRefresh : HomeUiEvent
+    data object OnRetryClick : HomeUiEvent
+    data object OnPreviousPeriodClick : HomeUiEvent
+    data object OnNextPeriodClick : HomeUiEvent
     data class OnTimeframeSelected(val timeframe: HomeTimeframe) : HomeUiEvent
     data object OnMonthClick : HomeUiEvent
     data object OnTimePeriodPickerDismiss : HomeUiEvent

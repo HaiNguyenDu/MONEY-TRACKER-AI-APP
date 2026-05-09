@@ -27,4 +27,24 @@ class GetTransactionsUseCase @Inject constructor(
             limit = limit,
         )
     }
+
+    suspend operator fun invoke(
+        startDate: String,
+        endDate: String,
+        type: String? = null,
+        walletId: String? = null,
+        categoryId: String? = null,
+        page: Int = 1,
+        limit: Int = 50,
+    ): AppResult<List<Transaction>> {
+        return repository.getTransactions(
+            startDate = startDate,
+            endDate = endDate,
+            type = type,
+            walletId = walletId,
+            categoryId = categoryId,
+            page = page,
+            limit = limit,
+        )
+    }
 }

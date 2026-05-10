@@ -2,6 +2,9 @@ package com.example.moneytrackerai.feature.transaction.presentation
 
 import com.example.moneytrackerai.core.common.result.AppError
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionPeriod
+import com.example.moneytrackerai.feature.wallet.domain.model.WalletType
+import com.example.moneytrackerai.shared.component.category.CategoryPickerUiModel
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodDate
 
 data class TransactionsUiState(
     val isLoading: Boolean = true,
@@ -10,8 +13,23 @@ data class TransactionsUiState(
     val selectedPeriod: TransactionPeriod = TransactionPeriod.current(),
     val selectedTypeFilter: TransactionTypeFilter = TransactionTypeFilter.All,
     val searchQuery: String = "",
+    val selectedWalletId: String? = null,
     val selectedWalletName: String? = null,
+    val selectedCategoryId: String? = null,
     val selectedCategoryName: String? = null,
+    val selectedDateRange: TransactionDateRangeFilter? = null,
+    val selectedDateLabel: String? = null,
+    val selectedSortOption: TransactionSortOption = TransactionSortOption.NewestFirst,
+    val isWalletFilterVisible: Boolean = false,
+    val isCategoryFilterVisible: Boolean = false,
+    val isDateFilterVisible: Boolean = false,
+    val isSortFilterVisible: Boolean = false,
+    val walletsForFilter: List<WalletFilterUiModel> = emptyList(),
+    val isLoadingWallets: Boolean = false,
+    val walletFilterError: AppError? = null,
+    val categoryTreeForFilter: List<CategoryPickerUiModel> = emptyList(),
+    val isLoadingCategories: Boolean = false,
+    val categoryFilterError: AppError? = null,
     val incomeTotal: String = "0 VND",
     val expenseTotal: String = "0 VND",
     val netBalance: String = "0 VND",
@@ -31,6 +49,33 @@ enum class TransactionTypeFilter {
     Income,
     Expense,
 }
+
+enum class TransactionSortOption(
+    val sortBy: String,
+    val sortOrder: String,
+) {
+    NewestFirst("date", "desc"),
+    OldestFirst("date", "asc"),
+    AmountHighToLow("amount", "desc"),
+    AmountLowToHigh("amount", "asc"),
+}
+
+data class TransactionDateRangeFilter(
+    val startDate: TimePeriodDate,
+    val endDate: TimePeriodDate,
+    val startIso: String,
+    val endIso: String,
+)
+
+data class WalletFilterUiModel(
+    val id: String,
+    val name: String,
+    val type: WalletType,
+    val balanceText: String?,
+    val currencyCode: String,
+    val colorKey: String? = null,
+    val isDefault: Boolean = false,
+)
 
 data class TransactionDateGroupUiModel(
     val label: String,

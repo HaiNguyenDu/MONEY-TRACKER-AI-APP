@@ -70,7 +70,14 @@ import com.example.moneytrackerai.core.designsystem.MtShapes
 import com.example.moneytrackerai.core.designsystem.MtSpacing
 import com.example.moneytrackerai.core.designsystem.component.MtOutlinedButton
 import com.example.moneytrackerai.core.designsystem.component.MtPrimaryButton
+import com.example.moneytrackerai.feature.transaction.presentation.component.SortTransactionBottomSheet
+import com.example.moneytrackerai.feature.transaction.presentation.component.WalletFilterBottomSheet
 import com.example.moneytrackerai.shared.component.CategoryIconView
+import com.example.moneytrackerai.shared.component.category.CategoryPickerBottomSheet
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerBottomSheet
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerMode
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerResult
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodSelection
 import com.example.moneytrackerai.shared.component.localizedMessage
 
 @Composable
@@ -150,10 +157,16 @@ fun TransactionsScreen(
                 TransactionFilterChips(
                     walletLabel = uiState.selectedWalletName ?: stringResource(id = R.string.transaction_filter_wallet),
                     categoryLabel = uiState.selectedCategoryName ?: stringResource(id = R.string.transaction_filter_category),
+                    dateLabel = uiState.selectedDateLabel ?: stringResource(id = R.string.transaction_filter_date),
+                    sortLabel = uiState.selectedSortOption.compactLabel(),
+                    walletActive = uiState.selectedWalletId != null,
+                    categoryActive = uiState.selectedCategoryId != null,
+                    dateActive = uiState.selectedDateRange != null,
+                    sortActive = uiState.selectedSortOption != TransactionSortOption.NewestFirst,
                     onWalletClick = { onEvent(TransactionsUiEvent.OnWalletFilterClick) },
                     onCategoryClick = { onEvent(TransactionsUiEvent.OnCategoryFilterClick) },
                     onDateClick = { onEvent(TransactionsUiEvent.OnDateFilterClick) },
-                    onMoreClick = { onEvent(TransactionsUiEvent.OnMoreFiltersClick) },
+                    onSortClick = { onEvent(TransactionsUiEvent.OnSortFilterClick) },
                 )
             }
             when {
@@ -206,6 +219,56 @@ fun TransactionsScreen(
                 }
             }
         }
+
+        WalletFilterBottomSheet(
+            visible = uiState.isWalletFilterVisible,
+            wallets = uiState.walletsForFilter,
+            selectedWalletId = uiState.selectedWalletId,
+            isLoading = uiState.isLoadingWallets,
+            errorMessage = uiState.walletFilterError?.localizedMessage(),
+            onDismissRequest = { onEvent(TransactionsUiEvent.OnFilterSheetDismissed) },
+            onApply = { wallet -> onEvent(TransactionsUiEvent.OnWalletFilterApplied(wallet?.id)) },
+            onClear = { onEvent(TransactionsUiEvent.OnWalletFilterCleared) },
+            onRetryClick = { onEvent(TransactionsUiEvent.OnRetryLoadWallets) },
+        )
+
+        CategoryPickerBottomSheet(
+            visible = uiState.isCategoryFilterVisible,
+            categories = uiState.categoryTreeForFilter,
+            selectedCategoryId = uiState.selectedCategoryId,
+            initialType = com.example.moneytrackerai.shared.component.category.CategoryPickerType.Expense,
+            title = stringResource(id = R.string.transaction_category_filter_title),
+            subtitle = stringResource(id = R.string.transaction_category_filter_subtitle),
+            isLoading = uiState.isLoadingCategories,
+            errorMessage = uiState.categoryFilterError?.localizedMessage(),
+            onDismissRequest = { onEvent(TransactionsUiEvent.OnFilterSheetDismissed) },
+            onCategorySelected = {},
+            onApply = { category -> onEvent(TransactionsUiEvent.OnCategoryFilterApplied(category.id)) },
+            onClearSelection = { onEvent(TransactionsUiEvent.OnCategoryFilterCleared) },
+            onRetryClick = { onEvent(TransactionsUiEvent.OnRetryLoadCategories) },
+        )
+
+        TimePeriodPickerBottomSheet(
+            visible = uiState.isDateFilterVisible,
+            mode = TimePeriodPickerMode.DateRange,
+            initialSelection = uiState.selectedDateRange?.let {
+                TimePeriodSelection.DateRange(it.startDate, it.endDate)
+            },
+            onDismissRequest = { onEvent(TransactionsUiEvent.OnFilterSheetDismissed) },
+            onApply = { result ->
+                if (result is TimePeriodPickerResult.DateRange) {
+                    onEvent(TransactionsUiEvent.OnDateFilterApplied(result.startDate, result.endDate))
+                }
+            },
+            onClear = { onEvent(TransactionsUiEvent.OnDateFilterCleared) },
+        )
+
+        SortTransactionBottomSheet(
+            visible = uiState.isSortFilterVisible,
+            selectedSort = uiState.selectedSortOption,
+            onDismissRequest = { onEvent(TransactionsUiEvent.OnFilterSheetDismissed) },
+            onApply = { onEvent(TransactionsUiEvent.OnSortFilterApplied(it)) },
+        )
     }
 }
 
@@ -517,23 +580,40 @@ private fun TransactionTypeFilter.label(): String {
 }
 
 @Composable
+private fun TransactionSortOption.compactLabel(): String {
+    return stringResource(
+        id = when (this) {
+            TransactionSortOption.NewestFirst -> R.string.transaction_sort_chip_newest
+            TransactionSortOption.OldestFirst -> R.string.transaction_sort_chip_oldest
+            TransactionSortOption.AmountHighToLow -> R.string.transaction_sort_chip_highest
+            TransactionSortOption.AmountLowToHigh -> R.string.transaction_sort_chip_lowest
+        }
+    )
+}
+
+@Composable
 private fun TransactionFilterChips(
     walletLabel: String,
     categoryLabel: String,
+    dateLabel: String,
+    sortLabel: String,
+    walletActive: Boolean,
+    categoryActive: Boolean,
+    dateActive: Boolean,
+    sortActive: Boolean,
     onWalletClick: () -> Unit,
     onCategoryClick: () -> Unit,
     onDateClick: () -> Unit,
-    onMoreClick: () -> Unit,
+    onSortClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
     ) {
-        FilterChip(walletLabel.uppercase(), active = true, onClick = onWalletClick)
-        FilterChip(categoryLabel.uppercase(), onClick = onCategoryClick)
-        FilterChip(stringResource(id = R.string.transaction_filter_date).uppercase(), onClick = onDateClick)
-        FilterChip(stringResource(id = R.string.transaction_filter_sort).uppercase(), onClick = onMoreClick)
-        FilterChip(stringResource(id = R.string.transaction_filter_more).uppercase(), onClick = onMoreClick)
+        FilterChip(walletLabel, active = walletActive, onClick = onWalletClick)
+        FilterChip(categoryLabel, active = categoryActive, onClick = onCategoryClick)
+        FilterChip(dateLabel, active = dateActive, onClick = onDateClick)
+        FilterChip(sortLabel, active = sortActive, onClick = onSortClick)
     }
 }
 
@@ -551,9 +631,11 @@ private fun FilterChip(label: String, active: Boolean = false, onClick: () -> Un
             horizontalArrangement = Arrangement.spacedBy(MtSpacing.xs),
         ) {
             Text(
-                text = label,
+                text = label.uppercase(),
                 color = MtColors.TextPrimary,
                 style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = MtColors.TextSecondary, modifier = Modifier.size(18.dp))
         }

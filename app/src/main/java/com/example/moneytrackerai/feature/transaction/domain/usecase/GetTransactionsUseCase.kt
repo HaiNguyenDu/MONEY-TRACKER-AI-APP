@@ -16,6 +16,8 @@ class GetTransactionsUseCase @Inject constructor(
         walletId: String? = null,
         categoryId: String? = null,
         search: String? = null,
+        sortBy: String? = null,
+        sortOrder: String? = null,
         page: Int = 1,
         limit: Int = 50,
     ): AppResult<List<Transaction>> {
@@ -26,6 +28,8 @@ class GetTransactionsUseCase @Inject constructor(
             walletId = walletId,
             categoryId = categoryId,
             search = search,
+            sortBy = sortBy,
+            sortOrder = sortOrder,
             page = page,
             limit = limit,
         )
@@ -38,6 +42,8 @@ class GetTransactionsUseCase @Inject constructor(
         walletId: String? = null,
         categoryId: String? = null,
         search: String? = null,
+        sortBy: String? = null,
+        sortOrder: String? = null,
         page: Int = 1,
         limit: Int = 50,
     ): AppResult<List<Transaction>> {
@@ -48,6 +54,8 @@ class GetTransactionsUseCase @Inject constructor(
             walletId = walletId,
             categoryId = categoryId,
             search = search,
+            sortBy = sortBy,
+            sortOrder = sortOrder,
             page = page,
             limit = limit,
         )
@@ -59,6 +67,8 @@ class GetTransactionsUseCase @Inject constructor(
         walletId: String? = null,
         categoryId: String? = null,
         search: String? = null,
+        sortBy: String? = null,
+        sortOrder: String? = null,
         page: Int = 1,
         limit: Int = 30,
     ): AppResult<TransactionPage> {
@@ -69,6 +79,34 @@ class GetTransactionsUseCase @Inject constructor(
             walletId = walletId,
             categoryId = categoryId,
             search = search,
+            sortBy = sortBy,
+            sortOrder = sortOrder,
+            page = page,
+            limit = limit,
+        )
+    }
+
+    suspend fun page(
+        startDate: String,
+        endDate: String,
+        type: String? = null,
+        walletId: String? = null,
+        categoryId: String? = null,
+        search: String? = null,
+        sortBy: String? = null,
+        sortOrder: String? = null,
+        page: Int = 1,
+        limit: Int = 30,
+    ): AppResult<TransactionPage> {
+        return repository.getTransactionPage(
+            startDate = startDate,
+            endDate = endDate,
+            type = type,
+            walletId = walletId,
+            categoryId = categoryId,
+            search = search,
+            sortBy = sortBy,
+            sortOrder = sortOrder,
             page = page,
             limit = limit,
         )

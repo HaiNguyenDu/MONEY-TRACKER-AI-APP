@@ -102,6 +102,7 @@ class HomeViewModel @Inject constructor(
             is HomeUiEvent.OnWalletClick -> emitEffect(HomeUiEffect.NavigateWallets)
             HomeUiEvent.OnSeeAllWalletsClick -> emitEffect(HomeUiEffect.NavigateWallets)
             HomeUiEvent.OnInsightClick -> emitEffect(HomeUiEffect.NavigateAiChat)
+            HomeUiEvent.OnViewFullReportClick -> emitEffect(HomeUiEffect.NavigateReports)
             HomeUiEvent.OnSeeAllTransactionsClick -> emitEffect(HomeUiEffect.NavigateAddTransaction)
             is HomeUiEvent.OnTransactionClick -> {
                 emitEffect(HomeUiEffect.NavigateTransactionDetail(event.transactionId))

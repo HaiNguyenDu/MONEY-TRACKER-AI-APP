@@ -15,6 +15,7 @@ sealed interface HomeUiEvent {
     data class OnWalletClick(val walletId: String) : HomeUiEvent
     data object OnSeeAllWalletsClick : HomeUiEvent
     data object OnInsightClick : HomeUiEvent
+    data object OnViewFullReportClick : HomeUiEvent
     data object OnSeeAllTransactionsClick : HomeUiEvent
     data class OnTransactionClick(val transactionId: String) : HomeUiEvent
     data object OnViewFullMapClick : HomeUiEvent

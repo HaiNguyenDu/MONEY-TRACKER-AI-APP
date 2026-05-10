@@ -50,7 +50,7 @@ internal fun YearGrid(
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.42f)),
     ) {
         Column(
-            modifier = Modifier.padding(MtSpacing.md),
+            modifier = Modifier.padding(MtSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
             TimePeriodNavigationHeader(
@@ -104,7 +104,7 @@ private fun YearCard(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .height(58.dp)
+            .height(50.dp)
             .scale(scale)
             .semantics { this.selected = selected },
         shape = MtShapes.large,
@@ -117,7 +117,7 @@ private fun YearCard(
         ) {
             Text(
                 text = year.toString(),
-                style = MoneyTrackerTypography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                 color = textColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,

@@ -1,13 +1,15 @@
 package com.example.moneytrackerai.feature.transaction.data.repository
 
 import com.example.moneytrackerai.core.common.result.AppResult
-import com.example.moneytrackerai.feature.transaction.data.mapper.toRequestDto
 import com.example.moneytrackerai.feature.transaction.data.mapper.toDomain
+import com.example.moneytrackerai.feature.transaction.data.mapper.toRequestDto
 import com.example.moneytrackerai.feature.transaction.data.mapper.toTransactionDtoOrNull
 import com.example.moneytrackerai.feature.transaction.data.mapper.toTransactionList
+import com.example.moneytrackerai.feature.transaction.data.mapper.toTransactionPage
 import com.example.moneytrackerai.feature.transaction.data.remote.TransactionRemoteDataSource
 import com.example.moneytrackerai.feature.transaction.domain.model.CreateTransactionDraft
 import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
+import com.example.moneytrackerai.feature.transaction.domain.model.TransactionPage
 import com.example.moneytrackerai.feature.transaction.domain.repository.TransactionRepository
 import javax.inject.Inject
 
@@ -49,6 +51,7 @@ class TransactionRepositoryImpl @Inject constructor(
         type: String?,
         walletId: String?,
         categoryId: String?,
+        search: String?,
         page: Int,
         limit: Int,
     ): AppResult<List<Transaction>> {
@@ -59,11 +62,39 @@ class TransactionRepositoryImpl @Inject constructor(
                 type = type,
                 walletId = walletId,
                 categoryId = categoryId,
+                search = search,
                 page = page,
                 limit = limit,
             )
         ) {
             is AppResult.Success -> AppResult.Success(result.data.toTransactionList().map { it.toDomain() })
+            is AppResult.Error -> result
+        }
+    }
+
+    override suspend fun getTransactionPage(
+        startDate: String,
+        endDate: String,
+        type: String?,
+        walletId: String?,
+        categoryId: String?,
+        search: String?,
+        page: Int,
+        limit: Int,
+    ): AppResult<TransactionPage> {
+        return when (
+            val result = remoteDataSource.getTransactions(
+                startDate = startDate,
+                endDate = endDate,
+                type = type,
+                walletId = walletId,
+                categoryId = categoryId,
+                search = search,
+                page = page,
+                limit = limit,
+            )
+        ) {
+            is AppResult.Success -> AppResult.Success(result.data.toTransactionPage())
             is AppResult.Error -> result
         }
     }

@@ -52,7 +52,7 @@ internal fun MonthGrid(
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.42f)),
     ) {
         Column(
-            modifier = Modifier.padding(MtSpacing.md),
+            modifier = Modifier.padding(MtSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
             TimePeriodNavigationHeader(
@@ -110,7 +110,7 @@ private fun MonthCard(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .height(68.dp)
+            .height(58.dp)
             .scale(scale)
             .semantics { this.selected = selected },
         shape = MtShapes.large,
@@ -124,7 +124,7 @@ private fun MonthCard(
         ) {
             Text(
                 text = monthName(month, locale, short = true),
-                style = MoneyTrackerTypography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                 color = textColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,

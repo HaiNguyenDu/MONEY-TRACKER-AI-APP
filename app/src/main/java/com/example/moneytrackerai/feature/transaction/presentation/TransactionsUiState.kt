@@ -19,6 +19,8 @@ data class TransactionsUiState(
     val aiInsight: String = "",
     val groups: List<TransactionDateGroupUiModel> = emptyList(),
     val activeFilterCount: Int = 0,
+    val isLoadingMore: Boolean = false,
+    val canLoadMore: Boolean = false,
 ) {
     val isEmpty: Boolean
         get() = !isLoading && error == null && groups.all { it.transactions.isEmpty() }

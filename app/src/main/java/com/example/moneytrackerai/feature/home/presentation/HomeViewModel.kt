@@ -195,8 +195,43 @@ class HomeViewModel @Inject constructor(
             val budgetResult = budgetDeferred.await()
             val walletsResult = walletsDeferred.await()
             val transactionsResult = transactionsDeferred.await()
+            val wallets = (walletsResult as? AppResult.Success)?.data.orEmpty()
+            val transactions = (transactionsResult as? AppResult.Success)?.data.orEmpty()
+            val budget = (budgetResult as? AppResult.Success)?.data
 
             if (overviewResult is AppResult.Error) {
+                if (walletsResult is AppResult.Success || transactionsResult is AppResult.Success) {
+                    val currencyCode = wallets.displayCurrencyCode()
+                        ?: transactions.firstOrNull()?.currencyCode
+                        ?: "VND"
+                    val income = transactions
+                        .filter { it.type == TransactionType.Income }
+                        .fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() }
+                    val expense = transactions
+                        .filter { it.type == TransactionType.Expense }
+                        .fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() }
+                    val net = income - expense
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            error = null,
+                            income = income.formatMoney(currencyCode),
+                            expense = expense.formatMoney(currencyCode),
+                            netBalance = net.formatMoney(currencyCode, signed = true),
+                            transactionCount = transactions.size,
+                            totalBalance = wallets.totalVisibleBalance().formatCompactMoney(currencyCode),
+                            topExpenseCategory = transactions.topExpenseCategoryName(),
+                            aiInsightText = "Reports are unavailable on this backend. Showing recent activity instead.",
+                            wallets = wallets.mapIndexed { index, wallet -> wallet.toHomeUiModel(isFirst = index == 0) },
+                            transactions = transactions.map { transaction -> transaction.toHomeUiModel() },
+                            budgetRemaining = budget?.budgetRemainingLabel() ?: "No monthly budget yet",
+                            budgetProgress = budget?.progressPercent?.toProgressFraction() ?: 0f,
+                            budgetWarningCount = budget?.warningCount ?: 0,
+                        )
+                    }
+                    return@launch
+                }
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -210,9 +245,6 @@ class HomeViewModel @Inject constructor(
 
             val overview = (overviewResult as AppResult.Success).data
             val categories = (categoriesResult as? AppResult.Success)?.data.orEmpty()
-            val budget = (budgetResult as? AppResult.Success)?.data
-            val wallets = (walletsResult as? AppResult.Success)?.data.orEmpty()
-            val transactions = (transactionsResult as? AppResult.Success)?.data.orEmpty()
             val currencyCode = overview.currencyCode
 
             _uiState.update {
@@ -346,6 +378,15 @@ class HomeViewModel @Inject constructor(
             categoryIconKey = categoryIcon ?: if (isIncome) "salary" else "other_expense",
             isIncome = isIncome,
         )
+    }
+
+    private fun List<Transaction>.topExpenseCategoryName(): String? {
+        return filter { it.type == TransactionType.Expense }
+            .groupBy { it.categoryName?.takeIf { name -> name.isNotBlank() } ?: "Spending" }
+            .maxByOrNull { entry ->
+                entry.value.fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() }
+            }
+            ?.key
     }
 
     private fun ReportBudgetProgress.budgetRemainingLabel(): String {

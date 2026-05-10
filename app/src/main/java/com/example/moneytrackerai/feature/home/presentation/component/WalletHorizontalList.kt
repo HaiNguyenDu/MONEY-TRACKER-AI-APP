@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
@@ -79,7 +78,7 @@ private fun HomeWalletEmptyCard() {
     Column(
         modifier = Modifier
             .width(260.dp)
-            .height(150.dp)
+            .height(136.dp)
             .clip(MtShapes.card)
             .background(MtColors.SurfaceCard.copy(alpha = 0.82f))
             .border(1.dp, MtColors.Stroke, MtShapes.card)
@@ -112,8 +111,8 @@ private fun HomeWalletCard(
     val accent = wallet.accent.color()
     Box(
         modifier = Modifier
-            .width(if (wallet.isPrimary) 260.dp else 218.dp)
-            .wrapContentHeight()
+            .width(if (wallet.isPrimary) 246.dp else 206.dp)
+            .height(164.dp)
             .clip(MtShapes.card)
             .background(
                 Brush.linearGradient(
@@ -135,8 +134,8 @@ private fun HomeWalletCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.CenterStart)
-                .padding(MtSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
+                .padding(MtSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -161,7 +160,7 @@ private fun HomeWalletCard(
                         painter = painterResource(id = wallet.iconRes),
                         contentDescription = stringResource(id = R.string.home_cd_wallet_card),
                         tint = MtColors.TextPrimary.copy(alpha = 0.82f),
-                        modifier = Modifier.size(21.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -169,7 +168,7 @@ private fun HomeWalletCard(
             Text(
                 text = wallet.balance,
                 color = MtColors.TextPrimary,
-                style = MtTypography.heading2,
+                style = MtTypography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -200,14 +199,14 @@ fun HomeSectionHeader(
         Text(
             text = title,
             color = MtColors.TextPrimary,
-            style = MtTypography.heading2,
+            style = MtTypography.titleLarge,
             modifier = Modifier.weight(1f),
         )
         if (actionLabel != null && onActionClick != null) {
             Text(
                 text = actionLabel,
                 color = MtColors.Primary,
-                style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier
                     .clip(MtShapes.pill)
                     .clickable(onClick = onActionClick)

@@ -62,9 +62,9 @@ fun TotalBalanceCard(
                 ),
             )
             .border(1.dp, MtColors.White.copy(alpha = 0.12f), MtShapes.card)
-            .padding(MtSpacing.xl),
+            .padding(MtSpacing.lg),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.lg)) {
+        Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.md)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -73,7 +73,7 @@ fun TotalBalanceCard(
                 Text(
                     text = stringResource(id = R.string.home_total_balance),
                     color = MtColors.TextSecondary,
-                    style = MtTypography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                    style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     modifier = Modifier.weight(1f),
                 )
                 TimeframeSelector(
@@ -135,7 +135,7 @@ fun TotalBalanceCard(
                     color = MtColors.Danger,
                     modifier = Modifier
                         .weight(1f)
-                        .padding(start = MtSpacing.xl),
+                        .padding(start = MtSpacing.lg),
                 )
             }
         }

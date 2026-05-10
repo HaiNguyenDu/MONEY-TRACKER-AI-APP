@@ -643,13 +643,13 @@ SurfaceCard       = #272A5C
 SurfaceCardAlt    = #1B1D3E
 Primary           = #8E54E9
 SecondaryAccent   = #FF5A96
-AccentBlue        = #4776E6
+        AccentBlue        = #4776E6
 Success           = #00E676
 Danger            = #FF4B4B
-Muted             = #313469
+        Muted             = #313469
 TextPrimary       = #FFFFFF
-TextSecondary     = #B8B9D9
-TextMuted         = #8D8FB3
+        TextSecondary     = #B8B9D9
+        TextMuted         = #8D8FB3
 Stroke            = #3A3D73
 ```
 
@@ -687,6 +687,7 @@ Rules:
 - Use captions for timestamps, descriptions, metadata.
 - Avoid overly small text below 12sp.
 - Keep text contrast high on dark surfaces.
+- Use `Display Large` and `Display Medium` sparingly. They are mainly for hero balances or important financial amount displays, not normal buttons, list rows, chips, bottom sheets, or regular cards.
 
 ### Shape / Radius
 
@@ -722,6 +723,276 @@ Rules:
 - Card padding: 16dp to 24dp
 - Row vertical padding: 12dp to 16dp
 - Minimum touch target: 48dp
+
+
+
+
+### Premium UI Balance / Refinement Rule
+
+When implementing or polishing UI, always make the app feel visually balanced, premium, elegant, calm, and comfortable to look at.
+
+The UI should feel:
+
+```text
+balanced, refined, premium, modern, calm, clean, readable, financial, high-end
+```
+
+Avoid UI that feels:
+
+```text
+rough, oversized, childish, bulky, visually heavy, cramped, unbalanced, inconsistent, generic Material default
+```
+
+#### Typography Refinement
+
+Use large typography only where it creates clear hierarchy, such as hero balances, main financial amounts, and major screen headers.
+
+Do not use oversized text everywhere.
+
+Recommended refined typography direction:
+
+```text
+Hero amount             34sp - 42sp
+Screen title            24sp - 28sp
+Bottom sheet title      22sp - 24sp
+Section title           18sp - 20sp
+Card title              16sp - 18sp
+Body text               14sp - 16sp
+Secondary text          13sp - 14sp
+Caption / metadata      12sp - 13sp
+Chip text               12sp - 14sp
+Button text             14sp - 15sp
+```
+
+Rules:
+
+- Avoid using `displayLarge` or huge text styles in normal cards, lists, rows, chips, and buttons.
+- Use `Medium` or `SemiBold` more often than heavy `Bold` for a premium feel.
+- Keep financial hero values strong, but reduce competing large text around them.
+- Subtitles, descriptions, timestamps, metadata, helper text, and captions should be visually secondary.
+- Use `maxLines` and `TextOverflow.Ellipsis` for long wallet names, category names, transaction titles, and chip labels.
+- Avoid all-caps labels when they feel too aggressive; if used, keep them small and subtle.
+- Keep text contrast readable on dark surfaces.
+
+#### Button Size Refinement
+
+Buttons should feel premium and comfortable, not giant or bulky.
+
+Recommended visual sizes:
+
+```text
+Primary bottom CTA          48dp - 52dp height
+Large CTA                   48dp - 52dp height
+Normal button               44dp - 48dp height
+Secondary/outlined button   44dp - 48dp height
+Filter chip                 32dp - 38dp height
+Segmented control           40dp - 44dp height
+Icon button visual surface  40dp - 44dp
+Small icon chip             32dp - 40dp
+```
+
+Rules:
+
+- Keep touch targets accessible, but do not make the visual surface unnecessarily huge.
+- Header icon buttons should not dominate the screen.
+- Plus/add buttons should feel elegant, not oversized.
+- Bottom sheet footer buttons should be balanced and not too tall.
+- Filter chips should be compact and horizontally scrollable when needed.
+- Use consistent button radius and padding.
+- Selected states should be clear but not visually aggressive.
+- Do not use huge bold button text.
+
+#### Spacing and Padding Refinement
+
+Use the existing 8dp spacing scale, but keep layouts visually refined.
+
+Recommended spacing:
+
+```text
+Screen horizontal padding   20dp - 24dp
+Normal card padding         14dp - 18dp
+Hero card padding           20dp - 24dp
+Bottom sheet padding        20dp - 24dp
+List row vertical padding   10dp - 14dp
+Section spacing             16dp - 24dp
+Compact chip padding        10dp - 14dp horizontal
+```
+
+Rules:
+
+- Avoid over-padded cards that make screens feel heavy.
+- Avoid huge blank vertical gaps unless intentionally used for a hero section.
+- Avoid cramped sections where text, icons, and actions feel squeezed.
+- Keep spacing rhythm consistent across screens.
+- Align left/right content carefully.
+- Cards with empty right-side space should include a subtle visual balance element, such as an icon watermark, status chip, or secondary metadata.
+- Use consistent section spacing between header, filters, cards, lists, and bottom actions.
+
+#### Card and Surface Refinement
+
+Cards should feel soft, premium, and balanced.
+
+Recommended card direction:
+
+```text
+Normal card radius      18dp - 22dp
+Hero card radius        22dp - 28dp
+Input radius            16dp - 20dp
+Bottom sheet corners    24dp - 28dp top corners
+Subtle border alpha     low, not harsh
+```
+
+Rules:
+
+- Do not make every card huge.
+- Do not make every card heavily gradient.
+- Use subtle borders and gradients only when they improve hierarchy.
+- Keep row cards compact enough for scanning.
+- Financial hero cards can be larger, but supporting cards should be calmer.
+- Avoid harsh shadows or thick glowing outlines.
+- Use glassmorphism carefully; do not reduce readability.
+
+#### Bottom Sheet Refinement
+
+Bottom sheets should be compact, premium, and easy to scan.
+
+Apply this especially to:
+
+```text
+CategoryPickerBottomSheet
+AddTransactionItemBottomSheet
+TimePeriodPickerBottomSheet
+WalletFilterBottomSheet
+SortTransactionBottomSheet
+Date/period pickers
+Any selector bottom sheet
+```
+
+Rules:
+
+- Bottom sheet title: around 22sp - 24sp.
+- Subtitle: around 13sp - 14sp.
+- Search/input height: around 48dp - 52dp.
+- Segmented tabs: around 40dp - 44dp.
+- Footer buttons: around 48dp - 52dp.
+- Parent/selector cards should not be too tall.
+- Child/list rows should be readable but compact.
+- Sticky footer should feel light, not heavy.
+- Use `imePadding()` and `navigationBarsPadding()` where needed.
+- Content should scroll on smaller screens.
+- Avoid clipped text, oversized buttons, and giant empty areas.
+
+#### List and Row Refinement
+
+List rows should be compact, readable, and stable.
+
+Rules:
+
+- Transaction rows should show title, subtitle, category/wallet/time, and amount clearly without becoming too tall.
+- Amount text should be readable but not oversized.
+- Icons should usually be 20dp - 28dp.
+- Icon containers should usually be 36dp - 48dp.
+- Use stable row heights where practical.
+- Use `LazyColumn` / `LazyRow` for dynamic lists.
+- Use stable keys for list items.
+- Precompute display strings such as money, date, time, and subtitle in UI models when possible.
+- Avoid formatting money/date repeatedly inside list row recomposition.
+
+#### Visual Hierarchy Rules
+
+Every screen should have a clear hierarchy:
+
+```text
+Primary focus       → one main title / hero value / main action
+Secondary content   → cards, filters, summaries
+Tertiary content    → captions, metadata, descriptions
+Actions             → clear but not visually overpowering
+```
+
+Rules:
+
+- Do not let every text element compete for attention.
+- Do not make multiple cards look equally dominant.
+- Use size, weight, alpha, and spacing to guide the eye.
+- Keep primary actions obvious.
+- Keep destructive actions visually clear but not constantly alarming.
+- Use `Success`, `Danger`, and `Warning` intentionally.
+
+#### Responsive UI Rules
+
+Always check UI with:
+
+```text
+long wallet names
+long category names
+large money values
+Vietnamese strings
+English strings
+small screens
+normal Pixel screens
+keyboard open
+bottom navigation visible
+```
+
+Rules:
+
+- Use `weight()` carefully in rows.
+- Use `maxLines` and ellipsis.
+- Avoid fixed widths that break localized text.
+- Avoid bottom buttons being hidden by keyboard or navigation bar.
+- Avoid bottom navigation overlap.
+- Keep content scrollable when vertical space is limited.
+
+#### Refinement Priority
+
+When UI feels rough, prioritize fixing in this order:
+
+```text
+1. Oversized fonts
+2. Oversized buttons
+3. Overly tall cards/rows
+4. Heavy padding
+5. Poor alignment
+6. Unclear hierarchy
+7. Empty unbalanced areas
+8. Inconsistent chip/button/card styles
+9. Clipped or overflowing text
+10. Janky list performance
+```
+
+#### Implementation Guidance
+
+Before adding new UI styling:
+
+1. Inspect `core/designsystem`.
+2. Prefer updating `MtTypography`, `MtSpacing`, `MtShapes`, or shared components if the issue is repeated.
+3. Use feature-specific fixes only when the style is unique to one screen.
+4. Do not scatter raw font sizes, colors, radii, or padding values across feature screens.
+5. Do not redesign the whole app unless explicitly requested.
+6. Keep changes incremental and compile-safe.
+
+Reusable refinement components can live in:
+
+```text
+core/designsystem
+shared/component
+```
+
+Feature-specific refinement stays in:
+
+```text
+feature/<feature>/presentation/component
+```
+
+#### Quality Bar
+
+After UI changes, the result should feel:
+
+```text
+premium, calm, balanced, readable, elegant, compact enough, and suitable for a real finance product
+```
+
+If the UI still feels bulky, oversized, or visually heavy, continue refining typography, button sizing, spacing, and hierarchy before considering the task complete.
 
 
 ### Brand Assets / Drawable Resources
@@ -763,10 +1034,10 @@ Compose usage rules:
 - Give mascot visuals enough breathing room and avoid clutter around them.
 - For accessibility, provide meaningful `contentDescription` when the image communicates state, for example `"AI bill scanning mascot"` or `"Coiny AI logo"`.
 - Use the mascot that best matches the screen state:
-  - scan/loading bill → `img_mascot_scan_bill`
-  - success/positive → `img_mascot_like`
-  - onboarding/friendly → `img_mascot_sitdown`
-  - general assistant/empty state → `img_mascot_stand`
+    - scan/loading bill → `img_mascot_scan_bill`
+    - success/positive → `img_mascot_like`
+    - onboarding/friendly → `img_mascot_sitdown`
+    - general assistant/empty state → `img_mascot_stand`
 - Do not rename these drawable resources unless explicitly requested, because UI prompts may refer to them by name.
 
 ### Component Naming
@@ -802,7 +1073,8 @@ Primary button:
 - Purple gradient or solid `Primary`
 - White text
 - Pill shape
-- Height 52dp to 56dp
+- Default height 48dp to 52dp
+- Use 56dp only for rare hero CTA buttons
 
 Secondary/accent button:
 

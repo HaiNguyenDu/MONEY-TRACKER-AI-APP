@@ -173,7 +173,7 @@ private fun TimePeriodPickerContent(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .fillMaxHeight(0.92f),
+            .fillMaxHeight(0.88f),
         shape = MtShapes.xLarge,
         color = MtColors.SurfaceCard,
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.48f)),
@@ -193,9 +193,9 @@ private fun TimePeriodPickerContent(
                 .padding(
                     PaddingValues(
                         start = MtSpacing.xl,
-                        top = MtSpacing.md,
+                        top = MtSpacing.sm,
                         end = MtSpacing.xl,
-                        bottom = MtSpacing.xl,
+                        bottom = MtSpacing.lg,
                     ),
                 ),
             verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
@@ -218,7 +218,7 @@ private fun TimePeriodPickerContent(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
             ) {
                 AnimatedContent(
                     targetState = pickerState.activeTab,
@@ -373,7 +373,7 @@ private fun SelectedSummary(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp),
+            .height(40.dp),
         shape = MtShapes.pill,
         color = MtColors.SurfaceCardAlt,
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.35f)),
@@ -383,7 +383,7 @@ private fun SelectedSummary(
             style = MoneyTrackerTypography.bodySmall,
             color = MtColors.TextPrimary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
+            modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = 7.dp),
         )
     }
 }

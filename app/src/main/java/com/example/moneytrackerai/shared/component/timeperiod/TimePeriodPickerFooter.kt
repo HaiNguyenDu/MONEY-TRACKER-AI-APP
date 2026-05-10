@@ -35,7 +35,7 @@ internal fun TimePeriodPickerFooter(
             onClick = onClear,
             modifier = Modifier
                 .weight(0.85f)
-                .height(56.dp),
+                .height(50.dp),
             shape = MtShapes.large,
             border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.7f)),
             colors = ButtonDefaults.outlinedButtonColors(
@@ -50,7 +50,7 @@ internal fun TimePeriodPickerFooter(
             onClick = onApply,
             modifier = Modifier
                 .weight(1.35f)
-                .height(56.dp),
+                .height(50.dp),
             enabled = applyEnabled,
             shape = MtShapes.large,
             colors = ButtonDefaults.buttonColors(

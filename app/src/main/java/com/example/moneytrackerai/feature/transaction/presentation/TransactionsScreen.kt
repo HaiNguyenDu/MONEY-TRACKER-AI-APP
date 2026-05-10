@@ -1,15 +1,8 @@
 package com.example.moneytrackerai.feature.transaction.presentation
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,8 +26,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -47,10 +41,12 @@ import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -66,6 +62,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.MoneyTrackerTypography
 import com.example.moneytrackerai.core.designsystem.MtColors
@@ -108,10 +105,10 @@ fun TransactionsScreen(
             contentPadding = PaddingValues(
                 start = MtSpacing.lg,
                 end = MtSpacing.lg,
-                top = 48.dp,
-                bottom = 132.dp,
+                top = 36.dp,
+                bottom = 116.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
         ) {
             item {
                 TransactionsHeader(
@@ -159,38 +156,51 @@ fun TransactionsScreen(
                     onMoreClick = { onEvent(TransactionsUiEvent.OnMoreFiltersClick) },
                 )
             }
-            item {
-                AnimatedContent(
-                    targetState = when {
-                        uiState.isLoading -> "loading"
-                        uiState.error != null -> "error"
-                        uiState.isEmpty -> "empty"
-                        else -> "content"
-                    },
-                    transitionSpec = {
-                        fadeIn(tween(220)) + slideInVertically { it / 12 } togetherWith
-                            fadeOut(tween(160)) + slideOutVertically { -it / 16 }
-                    },
-                    label = "transactionsContent",
-                ) { state ->
-                    when (state) {
-                        "loading" -> TransactionsLoadingState()
-                        "error" -> TransactionsErrorState(
-                            message = uiState.error?.localizedMessage().orEmpty(),
+            when {
+                uiState.isLoading -> {
+                    item(key = "transactions_loading", contentType = "state") {
+                        TransactionsLoadingState()
+                    }
+                }
+                uiState.error != null -> {
+                    item(key = "transactions_error", contentType = "state") {
+                        TransactionsErrorState(
+                            message = uiState.error.localizedMessage(),
                             onRetryClick = { onEvent(TransactionsUiEvent.OnRetryClick) },
                         )
-                        "empty" -> TransactionsEmptyState(
+                    }
+                }
+                uiState.isEmpty -> {
+                    item(key = "transactions_empty", contentType = "state") {
+                        TransactionsEmptyState(
                             onAddClick = { onEvent(TransactionsUiEvent.OnAddTransactionClick) },
                         )
-                        else -> Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.xl)) {
-                            uiState.groups.forEach { group ->
-                                TransactionDateGroup(
-                                    group = group,
-                                    onTransactionClick = {
-                                        onEvent(TransactionsUiEvent.OnTransactionClick(it))
-                                    },
-                                )
-                            }
+                    }
+                }
+                else -> {
+                    uiState.groups.forEach { group ->
+                        item(key = "header_${group.label}", contentType = "date_header") {
+                            TransactionDateHeader(label = group.label)
+                        }
+                        items(
+                            items = group.transactions,
+                            key = { it.id },
+                            contentType = { "transaction_row" },
+                        ) { transaction ->
+                            TransactionRowCard(
+                                transaction = transaction,
+                                onClick = {
+                                    onEvent(TransactionsUiEvent.OnTransactionClick(transaction.id))
+                                },
+                            )
+                        }
+                    }
+                    if (uiState.canLoadMore || uiState.isLoadingMore) {
+                        item(key = "transactions_load_more", contentType = "load_more") {
+                            TransactionLoadMoreFooter(
+                                isLoading = uiState.isLoadingMore,
+                                onLoadMore = { onEvent(TransactionsUiEvent.OnLoadMore) },
+                            )
                         }
                     }
                 }
@@ -214,12 +224,12 @@ private fun TransactionsHeader(
             Text(
                 text = stringResource(id = R.string.transactions_title),
                 color = MtColors.TextPrimary,
-                style = MoneyTrackerTypography.heading1.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.SemiBold),
             )
             Text(
                 text = stringResource(id = R.string.transactions_subtitle),
                 color = MtColors.TextSecondary.copy(alpha = 0.72f),
-                style = MoneyTrackerTypography.bodyLarge,
+                style = MoneyTrackerTypography.bodyMedium,
             )
         }
         HeaderIconButton(
@@ -247,7 +257,7 @@ private fun HeaderIconButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(58.dp),
+        modifier = Modifier.size(52.dp),
         shape = MtShapes.pill,
         color = if (transparent) Color.Transparent else MtColors.SurfaceCardAlt.copy(alpha = 0.9f),
         border = if (transparent) null else BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.4f)),
@@ -257,14 +267,14 @@ private fun HeaderIconButton(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = MtColors.TextPrimary,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(24.dp),
             )
             if (hasDot) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 12.dp, end = 12.dp)
-                        .size(12.dp)
+                        .padding(top = 11.dp, end = 11.dp)
+                        .size(10.dp)
                         .clip(MtShapes.pill)
                         .background(MtColors.SecondaryAccent),
                 )
@@ -288,16 +298,16 @@ private fun TransactionPeriodSelector(
             border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.24f)),
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
+                modifier = Modifier.padding(horizontal = MtSpacing.sm, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
             ) {
                 SmallIconButton(Icons.Rounded.ChevronLeft, onPreviousClick)
                 Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = MtColors.Primary, modifier = Modifier.size(20.dp))
                 Text(
                     text = label,
                     color = MtColors.TextPrimary,
-                    style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 )
                 SmallIconButton(Icons.Rounded.ChevronRight, onNextClick)
             }
@@ -307,9 +317,9 @@ private fun TransactionPeriodSelector(
 
 @Composable
 private fun SmallIconButton(icon: ImageVector, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = Color.Transparent, modifier = Modifier.size(32.dp), shape = MtShapes.pill) {
+    Surface(onClick = onClick, color = Color.Transparent, modifier = Modifier.size(30.dp), shape = MtShapes.pill) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(imageVector = icon, contentDescription = null, tint = MtColors.TextSecondary, modifier = Modifier.size(24.dp))
+            Icon(imageVector = icon, contentDescription = null, tint = MtColors.TextSecondary, modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -326,18 +336,18 @@ private fun TransactionAiInsightCard(
         border = BorderStroke(1.dp, MtColors.Primary.copy(alpha = 0.36f)),
     ) {
         Row(
-            modifier = Modifier.padding(MtSpacing.lg),
+            modifier = Modifier.padding(MtSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(42.dp)
                     .clip(MtShapes.pill)
                     .background(MtColors.Primary.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MtColors.SecondaryAccent)
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MtColors.SecondaryAccent, modifier = Modifier.size(22.dp))
             }
             Text(
                 text = buildString {
@@ -346,7 +356,7 @@ private fun TransactionAiInsightCard(
                     append(insight)
                 },
                 color = MtColors.TextPrimary.copy(alpha = 0.84f),
-                style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f),
             )
             Text(
@@ -364,14 +374,17 @@ private fun TransactionAiInsightCard(
 
 @Composable
 private fun TransactionSummaryCards(uiState: TransactionsUiState) {
-    Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.md), modifier = Modifier.fillMaxWidth()) {
-        SummaryCard(R.string.transaction_income, uiState.incomeTotal, MtColors.Success, Modifier.weight(1f))
-        SummaryCard(R.string.transaction_expense, uiState.expenseTotal, MtColors.Danger, Modifier.weight(1f))
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        SummaryCard(R.string.transaction_income, uiState.incomeTotal, MtColors.Success, modifier = Modifier.weight(1f))
+        SummaryCard(R.string.transaction_expense, uiState.expenseTotal, MtColors.Danger, modifier = Modifier.weight(1f))
         SummaryCard(
             R.string.transaction_net_balance,
             uiState.netBalance,
             if (uiState.isNetPositive) MtColors.TextPrimary else MtColors.Danger,
-            Modifier.weight(1f),
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -379,7 +392,8 @@ private fun TransactionSummaryCards(uiState: TransactionsUiState) {
 @Composable
 private fun SummaryCard(labelRes: Int, value: String, accent: Color, modifier: Modifier = Modifier) {
     Surface(
-        modifier = modifier.heightIn(min = 132.dp),
+        modifier = modifier
+            .heightIn(min = 96.dp),
         shape = MtShapes.xLarge,
         color = MtColors.SurfaceCard.copy(alpha = 0.58f),
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.22f)),
@@ -390,22 +404,25 @@ private fun SummaryCard(labelRes: Int, value: String, accent: Color, modifier: M
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(MtShapes.pill)
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(accent.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = if (accent == MtColors.Success) "IN" else "OUT", color = accent, fontWeight = FontWeight.Bold)
+                Text(text = if (accent == MtColors.Success) "IN" else "OUT", color = accent, fontWeight = FontWeight.SemiBold, fontSize = 10.sp)
             }
             Text(
                 text = stringResource(id = labelRes).uppercase(),
                 color = MtColors.TextSecondary,
-                style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
             )
             Text(
                 text = value,
                 color = accent,
-                style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.smallCaption.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -422,24 +439,24 @@ private fun TransactionSearchBar(
         value = query,
         onValueChange = onQueryChange,
         singleLine = true,
-        textStyle = MoneyTrackerTypography.bodyLarge.copy(color = MtColors.TextPrimary, fontWeight = FontWeight.Bold),
+        textStyle = MoneyTrackerTypography.bodyMedium.copy(color = MtColors.TextPrimary, fontWeight = FontWeight.SemiBold),
         cursorBrush = SolidColor(MtColors.Primary),
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp)
+            .height(60.dp)
             .clip(MtShapes.xLarge)
             .background(MtColors.SurfaceCardAlt.copy(alpha = 0.92f))
             .border(1.dp, MtColors.Stroke.copy(alpha = 0.32f), MtShapes.xLarge)
             .padding(horizontal = MtSpacing.lg),
         decorationBox = { innerTextField ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MtSpacing.md)) {
-                Icon(Icons.Rounded.Search, contentDescription = null, tint = MtColors.TextSecondary, modifier = Modifier.size(30.dp))
+                Icon(Icons.Rounded.Search, contentDescription = null, tint = MtColors.TextSecondary, modifier = Modifier.size(24.dp))
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (query.isBlank()) {
                         Text(
                             text = stringResource(id = R.string.transaction_search_placeholder),
                             color = MtColors.TextSecondary,
-                            style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                            style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                         )
                     }
                     innerTextField()
@@ -471,7 +488,7 @@ private fun TransactionTypeSegmentedControl(
                     onClick = { onFilterSelected(filter) },
                     modifier = Modifier
                         .weight(1f)
-                        .height(54.dp),
+                        .height(46.dp),
                     shape = MtShapes.large,
                     color = container,
                 ) {
@@ -479,7 +496,7 @@ private fun TransactionTypeSegmentedControl(
                         Text(
                             text = filter.label(),
                             color = if (selected) MtColors.TextPrimary else MtColors.TextSecondary,
-                            style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                         )
                     }
                 }
@@ -529,14 +546,14 @@ private fun FilterChip(label: String, active: Boolean = false, onClick: () -> Un
         border = BorderStroke(1.dp, if (active) MtColors.Primary else MtColors.Stroke.copy(alpha = 0.35f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = MtSpacing.lg, vertical = MtSpacing.sm),
+            modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MtSpacing.xs),
         ) {
             Text(
                 text = label,
                 color = MtColors.TextPrimary,
-                style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
             )
             Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = MtColors.TextSecondary, modifier = Modifier.size(18.dp))
         }
@@ -544,25 +561,36 @@ private fun FilterChip(label: String, active: Boolean = false, onClick: () -> Un
 }
 
 @Composable
-private fun TransactionDateGroup(
-    group: TransactionDateGroupUiModel,
-    onTransactionClick: (String) -> Unit,
+private fun TransactionDateHeader(label: String) {
+    Text(
+        text = label,
+        color = MtColors.TextPrimary.copy(alpha = 0.84f),
+        style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+        modifier = Modifier.padding(start = MtSpacing.xs),
+    )
+}
+
+@Composable
+private fun TransactionLoadMoreFooter(
+    isLoading: Boolean,
+    onLoadMore: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.md)) {
-        Text(
-            text = group.label,
-            color = MtColors.TextPrimary.copy(alpha = 0.84f),
-            style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-            modifier = Modifier.padding(start = MtSpacing.xs),
-        )
-        group.transactions.forEachIndexed { index, transaction ->
-            AnimatedVisibility(
-                visible = true,
-                enter = fadeIn(tween(180 + index * 35)) + slideInVertically(tween(180 + index * 35)) { it / 5 },
-            ) {
-                TransactionRowCard(transaction = transaction, onClick = { onTransactionClick(transaction.id) })
-            }
+    LaunchedEffect(isLoading) {
+        if (!isLoading) {
+            onLoadMore()
         }
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = MtSpacing.md),
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(28.dp),
+            color = MtColors.Primary,
+            strokeWidth = 3.dp,
+        )
     }
 }
 
@@ -586,13 +614,13 @@ private fun TransactionRowCard(transaction: TransactionUiModel, onClick: () -> U
         interactionSource = interactionSource,
     ) {
         Row(
-            modifier = Modifier.padding(MtSpacing.lg),
+            modifier = Modifier.padding(MtSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
         ) {
             CategoryIconView(
                 iconKey = transaction.categoryIconKey,
-                size = 66.dp,
+                size = 52.dp,
                 backgroundColor = if (transaction.isIncome) MtColors.Success.copy(alpha = 0.16f) else MtColors.Warning.copy(alpha = 0.18f),
                 accentColor = if (transaction.isIncome) MtColors.Success else MtColors.Warning,
             )
@@ -600,14 +628,14 @@ private fun TransactionRowCard(transaction: TransactionUiModel, onClick: () -> U
                 Text(
                     text = transaction.title,
                     color = MtColors.TextPrimary,
-                    style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = transaction.subtitle,
                     color = MtColors.TextSecondary,
-                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Medium),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -630,12 +658,14 @@ private fun TransactionRowCard(transaction: TransactionUiModel, onClick: () -> U
                 Text(
                     text = transaction.amount,
                     color = if (transaction.isIncome) MtColors.Success else MtColors.Danger,
-                    style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = transaction.displayTime,
                     color = MtColors.TextSecondary,
-                    style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Medium),
                 )
             }
         }
@@ -675,7 +705,7 @@ private fun TransactionsLoadingState() {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(112.dp),
+                    .height(96.dp),
                 shape = MtShapes.xLarge,
                 color = MtColors.SurfaceCard.copy(alpha = 0.42f),
                 border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.22f)),

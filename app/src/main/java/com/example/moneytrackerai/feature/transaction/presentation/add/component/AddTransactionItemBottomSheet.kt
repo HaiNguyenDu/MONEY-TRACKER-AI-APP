@@ -147,7 +147,7 @@ fun AddTransactionItemBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         modifier = modifier,
-        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MtColors.SurfaceCardAlt,
         contentColor = MtColors.TextPrimary,
         dragHandle = null,
@@ -232,15 +232,15 @@ private fun TransactionItemSheetContent(
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = MtSpacing.lg)
-                .padding(top = MtSpacing.md, bottom = MtSpacing.lg)
+                .padding(top = MtSpacing.sm, bottom = MtSpacing.md)
                 .animateContentSize(animationSpec = tween(180)),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
         ) {
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
-                    .width(76.dp)
-                    .height(6.dp)
+                    .width(48.dp)
+                    .height(4.dp)
                     .clip(MtShapes.pill)
                     .background(MtColors.TextSecondary.copy(alpha = 0.42f)),
             )
@@ -387,8 +387,8 @@ private fun TransactionItemSheetContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = MtSpacing.lg, vertical = MtSpacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+                .padding(horizontal = MtSpacing.lg, vertical = MtSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MtOutlinedButton(
@@ -445,17 +445,21 @@ private fun SheetHeader(
             Text(
                 text = stringResource(id = if (mode == TransactionItemSheetMode.Add) R.string.transaction_item_add_title else R.string.transaction_item_edit_title),
                 color = MtColors.TextPrimary,
-                style = MoneyTrackerTypography.heading1.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = stringResource(id = if (mode == TransactionItemSheetMode.Add) R.string.transaction_item_add_subtitle else R.string.transaction_item_edit_subtitle),
                 color = MtColors.TextSecondary,
-                style = MoneyTrackerTypography.bodyMedium,
+                style = MoneyTrackerTypography.smallCaption,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Surface(
             onClick = onDismissRequest,
-            modifier = Modifier.size(58.dp),
+            modifier = Modifier.size(40.dp),
             shape = MtShapes.pill,
             color = MtColors.TextPrimary.copy(alpha = 0.06f),
             border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.72f)),
@@ -465,7 +469,7 @@ private fun SheetHeader(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = stringResource(id = R.string.transaction_item_cd_close),
                     tint = MtColors.TextSecondary,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
@@ -496,7 +500,7 @@ private fun PreviewPill(
                         ),
                     )
                 )
-                .padding(horizontal = MtSpacing.lg, vertical = MtSpacing.md),
+                .padding(horizontal = MtSpacing.md, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
         ) {
@@ -509,7 +513,7 @@ private fun PreviewPill(
                 Text(
                     text = target,
                     color = MtColors.TextPrimary,
-                    style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -518,12 +522,12 @@ private fun PreviewPill(
                 Text(
                     text = stringResource(id = R.string.transaction_item_preview_total).uppercase(),
                     color = MtColors.TextSecondary,
-                    style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
                 )
                 Text(
                     text = amount.toBigDecimalOrNull()?.formatCurrency(currencyCode).orEmpty(),
                     color = accent,
-                    style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
                 )
             }
@@ -540,7 +544,7 @@ private fun FormLabel(
     Text(
         text = text.uppercase(),
         color = color,
-        style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+        style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
         modifier = modifier.padding(start = MtSpacing.xs),
     )
 }
@@ -575,18 +579,18 @@ private fun SheetInput(
             singleLine = singleLine,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             textStyle = if (prominent) {
-                MoneyTrackerTypography.heading1.copy(color = MtColors.TextPrimary, fontWeight = FontWeight.Bold)
+                MoneyTrackerTypography.titleMedium.copy(color = MtColors.TextPrimary, fontWeight = FontWeight.SemiBold)
             } else {
-                MoneyTrackerTypography.bodyLarge.copy(color = MtColors.TextPrimary, fontWeight = FontWeight.Bold)
+                MoneyTrackerTypography.bodyMedium.copy(color = MtColors.TextPrimary, fontWeight = FontWeight.Medium)
             },
             cursorBrush = SolidColor(MtColors.Primary),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (singleLine) if (prominent) 72.dp else 62.dp else 82.dp)
+                .height(if (singleLine) if (prominent) 54.dp else 48.dp else 66.dp)
                 .clip(MtShapes.large)
                 .background(MtColors.SurfaceCard.copy(alpha = 0.66f))
                 .border(1.2.dp, borderColor, MtShapes.large)
-                .padding(horizontal = MtSpacing.lg, vertical = if (prominent) MtSpacing.md else MtSpacing.sm),
+                .padding(horizontal = MtSpacing.md, vertical = if (prominent) MtSpacing.sm else 7.dp),
             decorationBox = { innerTextField ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -597,7 +601,7 @@ private fun SheetInput(
                         Text(
                             text = prefix,
                             color = MtColors.Primary,
-                            style = if (prominent) MoneyTrackerTypography.heading1.copy(fontWeight = FontWeight.Bold) else MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                            style = if (prominent) MoneyTrackerTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold) else MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                         )
                     }
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -605,7 +609,7 @@ private fun SheetInput(
                             Text(
                                 text = placeholder,
                                 color = MtColors.TextMuted,
-                                style = if (prominent) MoneyTrackerTypography.heading1.copy(fontWeight = FontWeight.Bold) else MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                style = if (prominent) MoneyTrackerTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold) else MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                 maxLines = if (singleLine) 1 else 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -616,7 +620,7 @@ private fun SheetInput(
                         Text(
                             text = suffix,
                             color = MtColors.TextMuted,
-                            style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.SemiBold),
                         )
                     }
                     if (trailingIcon != null) {
@@ -624,7 +628,7 @@ private fun SheetInput(
                             imageVector = trailingIcon,
                             contentDescription = null,
                             tint = MtColors.TextSecondary,
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -646,13 +650,13 @@ private fun QuantityInput(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(74.dp),
+            .height(50.dp),
         shape = MtShapes.large,
         color = MtColors.SurfaceCard.copy(alpha = 0.66f),
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.44f)),
     ) {
         Row(
-            modifier = Modifier.padding(start = MtSpacing.lg, end = MtSpacing.sm),
+            modifier = Modifier.padding(start = MtSpacing.sm, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
@@ -661,7 +665,7 @@ private fun QuantityInput(
                 onValueChange = onValueChange,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                textStyle = MoneyTrackerTypography.heading2.copy(color = MtColors.TextPrimary, fontWeight = FontWeight.Bold),
+                textStyle = MoneyTrackerTypography.bodyMedium.copy(color = MtColors.TextPrimary, fontWeight = FontWeight.SemiBold),
                 cursorBrush = SolidColor(MtColors.Primary),
                 modifier = Modifier.weight(1f),
             )
@@ -689,12 +693,12 @@ private fun QuantityStepButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(28.dp),
+        modifier = Modifier.size(24.dp),
         shape = MtShapes.pill,
         color = MtColors.TextPrimary.copy(alpha = 0.06f),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = contentDescription, tint = MtColors.TextSecondary, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = contentDescription, tint = MtColors.TextSecondary, modifier = Modifier.size(15.dp))
         }
     }
 }
@@ -709,8 +713,8 @@ private fun StatusBadge(text: String) {
         Text(
             text = text.uppercase(),
             color = MtColors.Primary,
-            style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
-            modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = MtSpacing.xs),
+            style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.padding(horizontal = MtSpacing.sm, vertical = 4.dp),
         )
     }
 }
@@ -732,20 +736,22 @@ private fun CategorySelector(
             border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.32f)),
         ) {
             Row(
-                modifier = Modifier.padding(MtSpacing.md),
+                modifier = Modifier.padding(horizontal = MtSpacing.sm, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
             ) {
                 CategoryIconView(
                     iconKey = category?.iconKey,
-                    size = 48.dp,
+                    size = 34.dp,
                     backgroundColor = MtColors.Warning.copy(alpha = 0.14f),
                     accentColor = MtColors.Warning,
                 )
                 Text(
                     text = category?.name ?: stringResource(id = R.string.transaction_item_select_category),
                     color = MtColors.TextPrimary,
-                    style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = MtColors.TextSecondary)
@@ -777,14 +783,14 @@ private fun CategorySelector(
                             CategoryIconView(
                                 iconKey = item.iconKey,
                                 selected = item == category,
-                                size = 38.dp,
+                                size = 30.dp,
                                 backgroundColor = MtColors.Primary.copy(alpha = 0.12f),
                                 accentColor = MtColors.Primary,
                             )
                             Text(
                                 text = item.name,
                                 color = MtColors.TextPrimary,
-                                style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.SemiBold),
                                 modifier = Modifier.weight(1f),
                             )
                             if (item == category) {
@@ -807,7 +813,7 @@ private fun AiGeneratedBadge() {
         border = BorderStroke(1.dp, MtColors.SecondaryAccent.copy(alpha = 0.32f)),
     ) {
         Row(
-            modifier = Modifier.padding(MtSpacing.md),
+            modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
@@ -815,7 +821,7 @@ private fun AiGeneratedBadge() {
             Text(
                 text = stringResource(id = R.string.transaction_item_ai_badge),
                 color = MtColors.TextPrimary,
-                style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.SemiBold),
             )
         }
     }
@@ -873,7 +879,7 @@ private fun SmallHintChip(text: String) {
         Text(
             text = text,
             color = MtColors.TextSecondary,
-            style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.Bold),
+            style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
             modifier = Modifier.padding(horizontal = MtSpacing.sm, vertical = MtSpacing.xs),
         )
     }

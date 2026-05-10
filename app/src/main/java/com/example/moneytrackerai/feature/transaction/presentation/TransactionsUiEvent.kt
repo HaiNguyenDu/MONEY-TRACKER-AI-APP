@@ -15,6 +15,7 @@ sealed interface TransactionsUiEvent {
     data class OnTransactionClick(val transactionId: String) : TransactionsUiEvent
     data object OnRetryClick : TransactionsUiEvent
     data object OnRefresh : TransactionsUiEvent
+    data object OnLoadMore : TransactionsUiEvent
     data object OnClearFiltersClick : TransactionsUiEvent
     data object OnAskAiClick : TransactionsUiEvent
 }

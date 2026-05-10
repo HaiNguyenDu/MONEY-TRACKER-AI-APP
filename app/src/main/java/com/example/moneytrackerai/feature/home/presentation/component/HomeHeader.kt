@@ -40,7 +40,7 @@ fun HomeHeader(
     ) {
         Box(
             modifier = Modifier
-                .size(58.dp)
+                .size(52.dp)
                 .clip(MtShapes.pill)
                 .background(MtColors.SurfaceCard)
                 .border(1.dp, MtColors.White.copy(alpha = 0.16f), MtShapes.pill),
@@ -50,7 +50,7 @@ fun HomeHeader(
                 painter = painterResource(id = R.drawable.img_mascot_sitdown),
                 contentDescription = stringResource(id = R.string.home_cd_avatar),
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(52.dp),
+                modifier = Modifier.size(46.dp),
             )
         }
         Spacer(modifier = Modifier.width(MtSpacing.md))
@@ -63,12 +63,12 @@ fun HomeHeader(
             Text(
                 text = userName,
                 color = MtColors.TextPrimary,
-                style = MtTypography.heading2.copy(fontWeight = FontWeight.Bold),
+                style = MtTypography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
             )
         }
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(50.dp)
                 .clip(MtShapes.large)
                 .background(MtColors.SurfaceCardAlt)
                 .border(1.dp, MtColors.Stroke.copy(alpha = 0.8f), MtShapes.large)
@@ -79,12 +79,12 @@ fun HomeHeader(
                 painter = painterResource(id = R.drawable.ic_home_bell),
                 contentDescription = stringResource(id = R.string.home_cd_notifications),
                 tint = MtColors.TextPrimary,
-                modifier = Modifier.size(25.dp),
+                modifier = Modifier.size(23.dp),
             )
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(12.dp)
+                    .size(10.dp)
                     .clip(MtShapes.pill)
                     .background(MtColors.SecondaryAccent)
                     .border(2.dp, MtColors.SurfaceCardAlt, MtShapes.pill),

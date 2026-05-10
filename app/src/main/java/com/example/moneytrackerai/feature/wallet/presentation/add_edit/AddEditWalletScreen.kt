@@ -351,20 +351,18 @@ private fun WalletLivePreviewCard(uiState: AddEditWalletUiState) {
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm)) {
-                        PreviewPill(text = stringResource(id = uiState.type.labelRes()).uppercase())
-                        if (uiState.isDefault) {
-                            PreviewPill(
-                                text = stringResource(id = R.string.wallet_detail_default).uppercase(),
-                                accent = MtColors.Warning,
-                            )
-                        }
-                        if (uiState.isExcluded) {
-                            PreviewPill(
-                                text = stringResource(id = R.string.wallet_detail_excluded).uppercase(),
-                                accent = MtColors.Danger,
-                            )
-                        }
+                    PreviewPill(text = stringResource(id = uiState.type.labelRes()).uppercase())
+                    if (uiState.isDefault) {
+                        PreviewPill(
+                            text = stringResource(id = R.string.wallet_detail_default).uppercase(),
+                            accent = MtColors.Warning,
+                        )
+                    }
+                    if (uiState.isExcluded) {
+                        PreviewPill(
+                            text = stringResource(id = R.string.wallet_detail_excluded).uppercase(),
+                            accent = MtColors.Danger,
+                        )
                     }
                 }
                 Box(
@@ -394,7 +392,9 @@ private fun WalletLivePreviewCard(uiState: AddEditWalletUiState) {
                 targetState = balanceText,
                 animationSpec = tween(180),
                 label = "walletPreviewBalance",
-                modifier = Modifier.wrapContentHeight().fillMaxWidth(),
+                modifier = Modifier
+                    .wrapContentHeight()
+                    .fillMaxWidth(),
             ) { text ->
                 Text(
                     text = text,

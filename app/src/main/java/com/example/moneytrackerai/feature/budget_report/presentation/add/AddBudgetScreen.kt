@@ -64,6 +64,9 @@ import com.example.moneytrackerai.core.designsystem.component.MtTextField
 import com.example.moneytrackerai.shared.component.CategoryIconView
 import com.example.moneytrackerai.shared.component.SquareIconButton
 import com.example.moneytrackerai.shared.component.InlineErrorBanner
+import com.example.moneytrackerai.shared.component.category.CategoryPickerBottomSheet
+import com.example.moneytrackerai.shared.component.category.CategoryPickerType
+import com.example.moneytrackerai.shared.component.category.CategoryPickerUiModel
 import com.example.moneytrackerai.shared.component.localizedMessage
 import com.example.moneytrackerai.shared.component.localizedString
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodDate
@@ -205,12 +208,20 @@ fun AddBudgetScreen(
             }
         }
 
-        AddBudgetCategoryPickerSheet(
+        CategoryPickerBottomSheet(
             visible = uiState.isCategoryPickerVisible,
             categories = uiState.categories,
             selectedCategoryId = uiState.selectedCategoryId,
+            initialType = CategoryPickerType.Expense,
+            allowedType = CategoryPickerType.Expense,
+            title = stringResourceCompat(R.string.add_budget_select_category),
+            subtitle = stringResourceCompat(R.string.add_budget_category_info),
+            isLoading = uiState.isLoadingCategories,
+            errorMessage = uiState.categoriesError?.localizedMessage(),
             onDismissRequest = { onEvent(AddBudgetUiEvent.OnDismissCategoryPicker) },
-            onCategorySelected = { onEvent(AddBudgetUiEvent.OnCategorySelected(it)) },
+            onCategorySelected = {},
+            onApply = { category -> onEvent(AddBudgetUiEvent.OnCategorySelected(category.id)) },
+            onRetryClick = { onEvent(AddBudgetUiEvent.OnRetryLoadCategories) },
         )
 
         TimePeriodPickerBottomSheet(
@@ -589,7 +600,7 @@ private fun CurrencySelector(
 
 @Composable
 private fun BudgetCategorySelector(
-    selectedCategory: AddBudgetCategoryOption?,
+    selectedCategory: CategoryPickerUiModel?,
     error: String?,
     onClick: () -> Unit,
 ) {
@@ -799,79 +810,6 @@ private fun AddBudgetBottomActions(
             enabled = createEnabled,
             isLoading = isLoading,
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AddBudgetCategoryPickerSheet(
-    visible: Boolean,
-    categories: List<AddBudgetCategoryOption>,
-    selectedCategoryId: String?,
-    onDismissRequest: () -> Unit,
-    onCategorySelected: (String) -> Unit,
-) {
-    if (!visible) return
-
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MtColors.SurfaceCardAlt,
-        contentColor = MtColors.TextPrimary,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = MtSpacing.sm, bottom = MtSpacing.xs)
-                    .size(width = 42.dp, height = 4.dp)
-                    .clip(MtShapes.pill)
-                    .background(MtColors.TextSecondary.copy(alpha = 0.32f)),
-            )
-        },
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = MtSpacing.lg, vertical = MtSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
-        ) {
-            Text(
-                text = stringResourceCompat(R.string.add_budget_select_category),
-                color = MtColors.TextPrimary,
-                style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-            )
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
-                contentPadding = PaddingValues(bottom = MtSpacing.lg),
-            ) {
-                items(categories, key = { it.id }) { category ->
-                    val selected = selectedCategoryId == category.id
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(MtShapes.large)
-                            .background(if (selected) MtColors.Primary.copy(alpha = 0.2f) else MtColors.SurfaceCard)
-                            .clickable { onCategorySelected(category.id) }
-                            .padding(MtSpacing.md),
-                        horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CategoryIconView(
-                            iconKey = category.iconKey,
-                            selected = selected,
-                            size = 44.dp,
-                            accentColor = if (selected) MtColors.TextPrimary else MtColors.SecondaryAccent,
-                        )
-                        Text(
-                            text = category.name,
-                            color = MtColors.TextPrimary,
-                            style = MoneyTrackerTypography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 

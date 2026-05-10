@@ -58,7 +58,7 @@ internal fun DateRangeCalendar(
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.42f)),
     ) {
         Column(
-            modifier = Modifier.padding(MtSpacing.md),
+            modifier = Modifier.padding(MtSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
             TimePeriodNavigationHeader(
@@ -178,7 +178,7 @@ private fun CalendarDayCell(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .height(50.dp)
+            .height(42.dp)
             .scale(scale)
             .semantics { selected = selectedEdge },
         shape = MtShapes.medium,
@@ -197,7 +197,7 @@ private fun CalendarDayCell(
         ) {
             Text(
                 text = date.day.toString(),
-                style = MoneyTrackerTypography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                 color = textColor,
                 textAlign = TextAlign.Center,
             )

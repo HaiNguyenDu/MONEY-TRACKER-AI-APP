@@ -23,6 +23,7 @@ class TransactionRemoteDataSource @Inject constructor(
         type: String?,
         walletId: String?,
         categoryId: String?,
+        search: String?,
         page: Int,
         limit: Int,
     ): AppResult<JsonElement> {
@@ -33,6 +34,7 @@ class TransactionRemoteDataSource @Inject constructor(
                 type = type,
                 walletId = walletId,
                 categoryId = categoryId,
+                search = search,
                 page = page,
                 limit = limit,
             )

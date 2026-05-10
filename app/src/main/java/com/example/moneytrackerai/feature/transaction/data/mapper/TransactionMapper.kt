@@ -5,6 +5,7 @@ import com.example.moneytrackerai.feature.transaction.data.remote.dto.CreateTran
 import com.example.moneytrackerai.feature.transaction.data.remote.dto.TransactionResponseDto
 import com.example.moneytrackerai.feature.transaction.domain.model.CreateTransactionDraft
 import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
+import com.example.moneytrackerai.feature.transaction.domain.model.TransactionPage
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionType
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
@@ -86,6 +87,33 @@ fun JsonElement.toTransactionList(): List<TransactionResponseDto> {
     }
 }
 
+fun JsonElement.toTransactionPage(): TransactionPage {
+    val items = toTransactionList().map { it.toDomain() }
+    val meta = takeIf { it.isJsonObject }
+        ?.asJsonObject
+        ?.objectMember("meta")
+        ?: takeIf { it.isJsonObject }
+            ?.asJsonObject
+            ?.objectMember("data")
+            ?.objectMember("meta")
+
+    val page = meta?.intMember("page") ?: 1
+    val limit = meta?.intMember("limit") ?: items.size
+    val total = meta?.intMember("total") ?: items.size
+    val totalPages = meta?.intMember("totalPages") ?: 1
+    val hasNextPage = meta?.booleanMember("hasNextPage")
+        ?: (items.size >= limit && page < totalPages)
+
+    return TransactionPage(
+        items = items,
+        page = page,
+        limit = limit,
+        total = total,
+        totalPages = totalPages,
+        hasNextPage = hasNextPage,
+    )
+}
+
 fun JsonElement.toTransactionDtoOrNull(): TransactionResponseDto? {
     return when {
         isJsonObject -> {
@@ -156,6 +184,11 @@ private fun JsonObject.stringMember(name: String): String? {
 private fun JsonObject.booleanMember(name: String): Boolean? {
     val member = get(name) ?: return null
     return runCatching { member.asBoolean }.getOrNull()
+}
+
+private fun JsonObject.intMember(name: String): Int? {
+    val member = get(name) ?: return null
+    return runCatching { member.asInt }.getOrNull()
 }
 
 private fun String?.toMoneyOrZero(): BigDecimal {

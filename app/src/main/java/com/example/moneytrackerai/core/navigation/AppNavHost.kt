@@ -575,6 +575,7 @@ fun AppNavHost(
                         launchSingleTop = true
                     }
                 },
+                onShowNotification = onShowNotification,
             )
         }
         composable(

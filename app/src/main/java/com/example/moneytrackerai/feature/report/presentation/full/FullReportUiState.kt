@@ -12,6 +12,7 @@ data class FullReportUiState(
     val selectedStartDate: String = "",
     val selectedEndDate: String = "",
     val selectedTab: FullReportTab = FullReportTab.Overview,
+    val selectedTrendGroup: ReportTrendGroup = ReportTrendGroup.Day,
     val activeCurrencyCode: String = "VND",
     val overview: ReportOverviewUiModel? = null,
     val categories: List<CategoryReportUiModel> = emptyList(),
@@ -34,6 +35,12 @@ enum class FullReportTab {
     Wallet,
     Trend,
     Budget,
+}
+
+enum class ReportTrendGroup(val queryValue: String) {
+    Day("day"),
+    Week("week"),
+    Month("month"),
 }
 
 data class ReportOverviewUiModel(

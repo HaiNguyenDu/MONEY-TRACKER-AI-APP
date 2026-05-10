@@ -54,6 +54,7 @@ class FullReportViewModel @Inject constructor(
     fun onEvent(event: FullReportUiEvent) {
         when (event) {
             FullReportUiEvent.OnBackClick -> emitEffect(FullReportUiEffect.NavigateBack)
+            FullReportUiEvent.OnExportClick -> emitEffect(FullReportUiEffect.ShowExportComingSoon)
             FullReportUiEvent.OnRefreshClick,
             FullReportUiEvent.OnRetryClick,
             -> loadReports(refresh = true)
@@ -62,6 +63,12 @@ class FullReportViewModel @Inject constructor(
             FullReportUiEvent.OnPeriodClick -> Unit
             is FullReportUiEvent.OnTabSelected -> {
                 _uiState.update { it.copy(selectedTab = event.tab) }
+            }
+            is FullReportUiEvent.OnTrendGroupSelected -> {
+                if (uiState.value.selectedTrendGroup != event.group) {
+                    _uiState.update { it.copy(selectedTrendGroup = event.group) }
+                    loadDateReport()
+                }
             }
             FullReportUiEvent.OnAskAiClick -> emitEffect(FullReportUiEffect.NavigateToAiChat)
             FullReportUiEvent.OnAddTransactionClick -> emitEffect(FullReportUiEffect.NavigateToAddTransaction)
@@ -145,7 +152,7 @@ class FullReportViewModel @Inject constructor(
                     startDate = range.startDate,
                     endDate = range.endDate,
                     period = MonthlyPeriod,
-                    groupBy = DayGroup,
+                    groupBy = uiState.value.selectedTrendGroup.queryValue,
                 )
             }
             val budgetDeferred = async {
@@ -209,6 +216,44 @@ class FullReportViewModel @Inject constructor(
                     budget = budgetUi,
                     aiInsightText = buildInsight(overview, categoryUi, budgetUi),
                 )
+            }
+        }
+    }
+
+    private fun loadDateReport() {
+        viewModelScope.launch {
+            val state = uiState.value
+            val range = monthDateRange(state.selectedYear, state.selectedMonth)
+            _uiState.update {
+                it.copy(
+                    isRefreshing = true,
+                    error = null,
+                    selectedStartDate = range.startDate,
+                    selectedEndDate = range.endDate,
+                )
+            }
+
+            when (
+                val result = getReportByDateUseCase(
+                    startDate = range.startDate,
+                    endDate = range.endDate,
+                    period = MonthlyPeriod,
+                    groupBy = state.selectedTrendGroup.queryValue,
+                    includeExcludedFromReport = false,
+                )
+            ) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isRefreshing = false,
+                            datePoints = result.data.map { point -> point.toUiModel(it.activeCurrencyCode) },
+                        )
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isRefreshing = false, error = result.error) }
+                    emitEffect(FullReportUiEffect.ShowError(result.error.toPlainMessage()))
+                }
             }
         }
     }
@@ -431,6 +476,5 @@ class FullReportViewModel @Inject constructor(
         private const val ExpenseType = "expense"
         private const val AllType = "all"
         private const val DescSort = "desc"
-        private const val DayGroup = "day"
     }
 }

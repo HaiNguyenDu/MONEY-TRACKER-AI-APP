@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -106,7 +107,7 @@ fun FullReportScreen(
             item {
                 FullReportHeader(
                     onBackClick = { onEvent(FullReportUiEvent.OnBackClick) },
-                    onRefreshClick = { onEvent(FullReportUiEvent.OnRefreshClick) },
+                    onExportClick = { onEvent(FullReportUiEvent.OnExportClick) },
                     isRefreshing = uiState.isRefreshing,
                 )
             }
@@ -165,7 +166,13 @@ fun FullReportScreen(
                                     wallets = uiState.wallets,
                                     onWalletClick = { onEvent(FullReportUiEvent.OnWalletClick(it)) },
                                 )
-                                FullReportTab.Trend -> ReportTrendContent(points = uiState.datePoints)
+                                FullReportTab.Trend -> ReportTrendContent(
+                                    selectedGroup = uiState.selectedTrendGroup,
+                                    points = uiState.datePoints,
+                                    onGroupSelected = {
+                                        onEvent(FullReportUiEvent.OnTrendGroupSelected(it))
+                                    },
+                                )
                                 FullReportTab.Budget -> ReportBudgetContent(
                                     budget = uiState.budget,
                                     onAddTransactionClick = { onEvent(FullReportUiEvent.OnAddTransactionClick) },
@@ -182,7 +189,7 @@ fun FullReportScreen(
 @Composable
 private fun FullReportHeader(
     onBackClick: () -> Unit,
-    onRefreshClick: () -> Unit,
+    onExportClick: () -> Unit,
     isRefreshing: Boolean,
 ) {
     Row(
@@ -192,19 +199,19 @@ private fun FullReportHeader(
     ) {
         CircleIconButton(
             iconRes = R.drawable.ic_wallet_arrow_back,
-            contentDescription = "Back",
+            contentDescription = stringResource(id = R.string.common_back),
             onClick = onBackClick,
         )
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = "Full Report",
+                text = stringResource(id = R.string.full_report_title),
                 color = MtColors.TextPrimary,
                 style = MtTypography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "Deep insights into your money",
+                text = stringResource(id = R.string.full_report_subtitle),
                 color = MtColors.TextSecondary,
                 style = MtTypography.smallCaption,
                 maxLines = 1,
@@ -213,8 +220,8 @@ private fun FullReportHeader(
         }
         CircleIconButton(
             iconRes = R.drawable.ic_report,
-            contentDescription = "Refresh report",
-            onClick = onRefreshClick,
+            contentDescription = stringResource(id = R.string.full_report_cd_export),
+            onClick = onExportClick,
             showLoading = isRefreshing,
         )
     }
@@ -315,7 +322,7 @@ private fun ReportInternalTabs(
         items(FullReportTab.entries, key = { it.name }) { tab ->
             val selected = tab == selectedTab
             Text(
-                text = tab.name,
+                text = tab.label(),
                 color = if (selected) MtColors.TextPrimary else MtColors.TextSecondary,
                 style = MtTypography.caption.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier
@@ -346,7 +353,7 @@ private fun ReportOverviewContent(
         SpendingTrendCard(points = uiState.datePoints.takeLast(12))
         TopSpendingCard(
             categories = uiState.categories.take(5),
-            title = "Top Spending",
+            title = stringResource(id = R.string.full_report_top_spending),
         )
         BudgetProgressReportCard(budget = uiState.budget)
     }
@@ -361,7 +368,7 @@ private fun ReportOverviewHeroCard(overview: ReportOverviewUiModel) {
             verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
         ) {
             Text(
-                text = "NET",
+                text = stringResource(id = R.string.full_report_net_label),
                 color = MtColors.TextMuted,
                 style = MtTypography.smallCaption.copy(fontWeight = FontWeight.Bold),
             )
@@ -373,12 +380,12 @@ private fun ReportOverviewHeroCard(overview: ReportOverviewUiModel) {
                 overflow = TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.md)) {
-                SummaryMetricPill("Income", overview.totalIncome, MtColors.Success, Modifier.weight(1f))
-                SummaryMetricPill("Expense", overview.totalExpense, MtColors.Danger, Modifier.weight(1f))
+                SummaryMetricPill(stringResource(id = R.string.full_report_income), overview.totalIncome, MtColors.Success, Modifier.weight(1f))
+                SummaryMetricPill(stringResource(id = R.string.full_report_expense), overview.totalExpense, MtColors.Danger, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.md)) {
-                MiniStat("Transactions", overview.transactionCount.toString(), Modifier.weight(1f))
-                MiniStat("Daily Avg", overview.averageDailyExpense, Modifier.weight(1f))
+                MiniStat(stringResource(id = R.string.full_report_transactions), overview.transactionCount.toString(), Modifier.weight(1f))
+                MiniStat(stringResource(id = R.string.full_report_daily_avg), overview.averageDailyExpense, Modifier.weight(1f))
             }
         }
     }
@@ -459,9 +466,9 @@ private fun ReportAiInsightCard(
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.xs), modifier = Modifier.weight(1f)) {
-                Text(text = "AI Insight", color = MtColors.TextPrimary, style = MtTypography.titleMedium)
+                Text(text = stringResource(id = R.string.full_report_ai_insight), color = MtColors.TextPrimary, style = MtTypography.titleMedium)
                 Text(text = text, color = MtColors.TextSecondary, style = MtTypography.bodyMedium)
-                Text(text = "Ask AI", color = MtColors.Primary, style = MtTypography.caption.copy(fontWeight = FontWeight.Bold))
+                Text(text = stringResource(id = R.string.full_report_ask_ai), color = MtColors.Primary, style = MtTypography.caption.copy(fontWeight = FontWeight.Bold))
             }
         }
     }
@@ -470,10 +477,10 @@ private fun ReportAiInsightCard(
 @Composable
 private fun SpendingTrendCard(points: List<DateReportPointUiModel>) {
     ReportGlassCard {
-        SectionHeader(title = "Spending Trend")
+        SectionHeader(title = stringResource(id = R.string.full_report_spending_trend))
         Spacer(modifier = Modifier.height(MtSpacing.md))
         if (points.none { it.hasActivity }) {
-            SmallEmptyText("No trend data for this period.")
+            SmallEmptyText(stringResource(id = R.string.full_report_no_trend_data))
         } else {
             SimpleBarChart(points = points)
         }
@@ -554,10 +561,10 @@ private fun ReportCategoryContent(
                     modifier = Modifier.size(134.dp),
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MtSpacing.xs)) {
-                    Text(text = "Category", color = MtColors.TextMuted, style = MtTypography.caption)
-                    Text(text = "Total Expense", color = MtColors.TextPrimary, style = MtTypography.titleMedium)
+                    Text(text = stringResource(id = R.string.full_report_category), color = MtColors.TextMuted, style = MtTypography.caption)
+                    Text(text = stringResource(id = R.string.full_report_total_expense), color = MtColors.TextPrimary, style = MtTypography.titleMedium)
                     Text(
-                        text = "${categories.size} active categories",
+                        text = stringResource(id = R.string.full_report_active_categories, categories.size),
                         color = MtColors.TextSecondary,
                         style = MtTypography.bodyMedium,
                     )
@@ -566,7 +573,7 @@ private fun ReportCategoryContent(
         }
         TopSpendingCard(
             categories = categories,
-            title = "Top Spending",
+            title = stringResource(id = R.string.full_report_top_spending),
             onCategoryClick = onCategoryClick,
         )
     }
@@ -604,7 +611,7 @@ private fun DonutProgress(
             )
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = "TOTAL", color = MtColors.TextMuted, style = MtTypography.smallCaption)
+            Text(text = stringResource(id = R.string.full_report_total), color = MtColors.TextMuted, style = MtTypography.smallCaption)
             Text(
                 text = centerText,
                 color = MtColors.TextPrimary,
@@ -627,7 +634,7 @@ private fun TopSpendingCard(
         SectionHeader(title = title)
         Spacer(modifier = Modifier.height(MtSpacing.md))
         if (categories.isEmpty()) {
-            SmallEmptyText("No category spending for this period.")
+            SmallEmptyText(stringResource(id = R.string.full_report_no_category_spending))
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.sm)) {
                 categories.forEach { category ->
@@ -671,7 +678,7 @@ private fun CategoryReportRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = category.name, color = MtColors.TextPrimary, style = MtTypography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    text = "${category.transactionCount} transactions",
+                    text = stringResource(id = R.string.full_report_transaction_count, category.transactionCount),
                     color = MtColors.TextMuted,
                     style = MtTypography.smallCaption,
                 )
@@ -688,10 +695,10 @@ private fun ReportWalletContent(
     onWalletClick: (String?) -> Unit,
 ) {
     ReportGlassCard {
-        SectionHeader(title = "Wallet Spending")
+        SectionHeader(title = stringResource(id = R.string.full_report_wallet_spending))
         Spacer(modifier = Modifier.height(MtSpacing.md))
         if (wallets.isEmpty()) {
-            SmallEmptyText("No wallet report data for this month.")
+            SmallEmptyText(stringResource(id = R.string.full_report_no_wallet_data))
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.md)) {
                 wallets.forEach { wallet ->
@@ -747,9 +754,9 @@ private fun WalletReportCard(
             Text(text = "${wallet.percentOfExpense.toInt()}%", color = MtColors.TextSecondary, style = MtTypography.caption.copy(fontWeight = FontWeight.Bold))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm)) {
-            WalletMetric("Income", wallet.income, MtColors.Success, Modifier.weight(1f))
-            WalletMetric("Expense", wallet.expense, MtColors.Danger, Modifier.weight(1f))
-            WalletMetric("Net", wallet.net, MtColors.Primary, Modifier.weight(1f))
+            WalletMetric(stringResource(id = R.string.full_report_income), wallet.income, MtColors.Success, Modifier.weight(1f))
+            WalletMetric(stringResource(id = R.string.full_report_expense), wallet.expense, MtColors.Danger, Modifier.weight(1f))
+            WalletMetric(stringResource(id = R.string.full_report_net_label), wallet.net, MtColors.Primary, Modifier.weight(1f))
         }
     }
 }
@@ -769,41 +776,42 @@ private fun WalletMetric(label: String, amount: String, color: Color, modifier: 
 }
 
 @Composable
-private fun ReportTrendContent(points: List<DateReportPointUiModel>) {
+private fun ReportTrendContent(
+    selectedGroup: ReportTrendGroup,
+    points: List<DateReportPointUiModel>,
+    onGroupSelected: (ReportTrendGroup) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.lg)) {
         ReportGlassCard {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Text(
-                    text = "Daily",
-                    color = MtColors.TextMuted,
-                    style = MtTypography.smallCaption,
-                    modifier = Modifier
-                        .clip(MtShapes.pill)
-                        .background(MtColors.SurfaceCardAlt)
-                        .padding(horizontal = MtSpacing.md, vertical = MtSpacing.xs),
-                )
-                Text(
-                    text = "Monthly",
-                    color = MtColors.TextPrimary,
-                    style = MtTypography.smallCaption.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier
-                        .padding(horizontal = MtSpacing.xs)
-                        .clip(MtShapes.pill)
-                        .background(MtColors.Primary)
-                        .padding(horizontal = MtSpacing.md, vertical = MtSpacing.xs),
-                )
+                ReportTrendGroup.entries.forEach { group ->
+                    val selected = group == selectedGroup
+                    Text(
+                        text = group.label(),
+                        color = if (selected) MtColors.TextPrimary else MtColors.TextMuted,
+                        style = MtTypography.smallCaption.copy(
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        ),
+                        modifier = Modifier
+                            .padding(horizontal = MtSpacing.xs)
+                            .clip(MtShapes.pill)
+                            .background(if (selected) MtColors.Primary else MtColors.SurfaceCardAlt)
+                            .clickable { onGroupSelected(group) }
+                            .padding(horizontal = MtSpacing.md, vertical = MtSpacing.xs),
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(MtSpacing.md))
             SimpleBarChart(points = points.takeLast(10))
         }
         ReportGlassCard {
-            SectionHeader(title = "Daily Breakdown")
+            SectionHeader(title = selectedGroup.breakdownTitle())
             Spacer(modifier = Modifier.height(MtSpacing.md))
             if (points.none { it.hasActivity }) {
-                SmallEmptyText("No daily activity for this period.")
+                SmallEmptyText(stringResource(id = R.string.full_report_no_trend_activity))
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.sm)) {
                     points.filter { it.hasActivity }.takeLast(8).forEach { point ->
@@ -840,24 +848,24 @@ private fun ReportBudgetContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
                 ) {
-                    Text(text = "No budget for this month", color = MtColors.TextPrimary, style = MtTypography.titleMedium)
+                    Text(text = stringResource(id = R.string.full_report_no_budget_title), color = MtColors.TextPrimary, style = MtTypography.titleMedium)
                     Text(
-                        text = "Create a budget later or add more transactions to improve your report.",
+                        text = stringResource(id = R.string.full_report_no_budget_description),
                         color = MtColors.TextSecondary,
                         style = MtTypography.bodyMedium,
                         textAlign = TextAlign.Center,
                     )
-                    PrimaryPillButton(text = "Add Transaction", onClick = onAddTransactionClick)
+                    PrimaryPillButton(text = stringResource(id = R.string.add_transaction_title), onClick = onAddTransactionClick)
                 }
             }
             return@Column
         }
         BudgetProgressReportCard(budget = budget)
         ReportGlassCard {
-            SectionHeader(title = "Category Budgets")
+            SectionHeader(title = stringResource(id = R.string.full_report_category_budgets))
             Spacer(modifier = Modifier.height(MtSpacing.md))
             if (budget.categoryBudgets.isEmpty()) {
-                SmallEmptyText("No category budgets for this period.")
+                SmallEmptyText(stringResource(id = R.string.full_report_no_category_budgets))
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.sm)) {
                     budget.categoryBudgets.forEach { item ->
@@ -873,7 +881,7 @@ private fun ReportBudgetContent(
 private fun BudgetProgressReportCard(budget: BudgetProgressUiModel?) {
     ReportGlassCard(accent = MtColors.Warning) {
         if (budget == null || !budget.hasBudget) {
-            SmallEmptyText("No monthly budget configured.")
+            SmallEmptyText(stringResource(id = R.string.full_report_no_monthly_budget))
             return@ReportGlassCard
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -881,14 +889,14 @@ private fun BudgetProgressReportCard(budget: BudgetProgressUiModel?) {
                 Text(text = budget.name, color = MtColors.TextMuted, style = MtTypography.smallCaption)
                 Text(text = budget.budgetAmount, color = MtColors.TextPrimary, style = MtTypography.heading2)
                 Text(
-                    text = "${budget.spentAmount} spent",
+                    text = stringResource(id = R.string.full_report_spent_amount, budget.spentAmount),
                     color = MtColors.TextSecondary,
                     style = MtTypography.caption,
                 )
             }
             if (budget.warningCount > 0) {
                 Text(
-                    text = "${budget.warningCount} warning",
+                    text = stringResource(id = R.string.full_report_warning_count, budget.warningCount),
                     color = MtColors.Warning,
                     style = MtTypography.smallCaption.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier
@@ -1055,14 +1063,14 @@ private fun ReportEmptyState(
                 tint = MtColors.Primary,
                 modifier = Modifier.size(54.dp),
             )
-            Text(text = "No report data yet", color = MtColors.TextPrimary, style = MtTypography.titleMedium)
+            Text(text = stringResource(id = R.string.full_report_empty_title), color = MtColors.TextPrimary, style = MtTypography.titleMedium)
             Text(
-                text = "Add transactions to see your financial insights and trends.",
+                text = stringResource(id = R.string.full_report_empty_description),
                 color = MtColors.TextSecondary,
                 style = MtTypography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
-            PrimaryPillButton(text = "Add Transaction", onClick = onAddTransactionClick)
+            PrimaryPillButton(text = stringResource(id = R.string.add_transaction_title), onClick = onAddTransactionClick)
         }
     }
 }
@@ -1089,9 +1097,9 @@ private fun ReportErrorState(
             ) {
                 Text(text = "!", color = MtColors.Danger, style = MtTypography.heading2.copy(fontWeight = FontWeight.Bold))
             }
-            Text(text = "Unable to load report", color = MtColors.TextPrimary, style = MtTypography.titleMedium)
+            Text(text = stringResource(id = R.string.full_report_error_title), color = MtColors.TextPrimary, style = MtTypography.titleMedium)
             Text(text = message, color = MtColors.TextSecondary, style = MtTypography.bodyMedium, textAlign = TextAlign.Center)
-            PrimaryPillButton(text = "Retry", onClick = onRetryClick)
+            PrimaryPillButton(text = stringResource(id = R.string.common_retry), onClick = onRetryClick)
         }
     }
 }
@@ -1127,6 +1135,35 @@ private fun SmallEmptyText(text: String) {
             .padding(MtSpacing.lg),
         textAlign = TextAlign.Center,
     )
+}
+
+@Composable
+private fun FullReportTab.label(): String {
+    return when (this) {
+        FullReportTab.Overview -> stringResource(id = R.string.full_report_tab_overview)
+        FullReportTab.Category -> stringResource(id = R.string.full_report_tab_category)
+        FullReportTab.Wallet -> stringResource(id = R.string.full_report_tab_wallet)
+        FullReportTab.Trend -> stringResource(id = R.string.full_report_tab_trend)
+        FullReportTab.Budget -> stringResource(id = R.string.full_report_tab_budget)
+    }
+}
+
+@Composable
+private fun ReportTrendGroup.label(): String {
+    return when (this) {
+        ReportTrendGroup.Day -> stringResource(id = R.string.full_report_group_day)
+        ReportTrendGroup.Week -> stringResource(id = R.string.full_report_group_week)
+        ReportTrendGroup.Month -> stringResource(id = R.string.full_report_group_month)
+    }
+}
+
+@Composable
+private fun ReportTrendGroup.breakdownTitle(): String {
+    return when (this) {
+        ReportTrendGroup.Day -> stringResource(id = R.string.full_report_daily_breakdown)
+        ReportTrendGroup.Week -> stringResource(id = R.string.full_report_weekly_breakdown)
+        ReportTrendGroup.Month -> stringResource(id = R.string.full_report_monthly_breakdown)
+    }
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF11122C)

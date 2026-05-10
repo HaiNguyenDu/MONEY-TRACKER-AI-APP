@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
@@ -112,7 +113,7 @@ private fun HomeWalletCard(
     Box(
         modifier = Modifier
             .width(if (wallet.isPrimary) 260.dp else 218.dp)
-            .height(150.dp)
+            .wrapContentHeight()
             .clip(MtShapes.card)
             .background(
                 Brush.linearGradient(

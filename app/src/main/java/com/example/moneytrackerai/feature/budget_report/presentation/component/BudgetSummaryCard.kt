@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.MtColors
@@ -60,8 +61,8 @@ fun BudgetSummaryCard(
                         ),
                     ),
                 )
-                .padding(MtSpacing.xl),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+                .padding(MtSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -70,13 +71,15 @@ fun BudgetSummaryCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.budget_remaining_budget),
-                        style = MtTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                        style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MtColors.TextSecondary,
                     )
                     Text(
                         text = totalBudget.remainingAmount,
-                        style = MtTypography.displayLarge,
+                        style = MtTypography.heading1,
                         color = if (totalBudget.isExceeded) MtColors.Danger else MtColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = stringResource(R.string.budget_of_total, totalBudget.budgetAmount),
@@ -97,14 +100,14 @@ fun BudgetSummaryCard(
                 color = MtColors.SurfaceCardAlt.copy(alpha = 0.66f),
             ) {
                 Row(
-                    modifier = Modifier.padding(MtSpacing.md),
+                    modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
                 ) {
                     Text(
                         text = if (warningCount > 0) "!" else "+",
                         color = if (warningCount > 0) MtColors.SecondaryAccent else MtColors.Success,
-                        style = MtTypography.titleMedium,
+                        style = MtTypography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                     )
                     Text(
                         text = if (warningCount > 0) {
@@ -135,13 +138,14 @@ private fun BudgetProgressRing(
         label = "budgetProgressRing",
     )
     val ringColor = if (isExceeded) MtColors.Danger else MtColors.Primary
+    val displayPercent = if (percent > 999) "999+%" else "$percent%"
 
     Box(
-        modifier = modifier.size(86.dp),
+        modifier = modifier.size(78.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.size(86.dp)) {
-            val stroke = Stroke(width = 9.dp.toPx(), cap = StrokeCap.Round)
+        Canvas(modifier = Modifier.size(78.dp)) {
+            val stroke = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
             val arcSize = Size(size.width - stroke.width, size.height - stroke.width)
             val topLeft = Offset(stroke.width / 2f, stroke.width / 2f)
             drawArc(
@@ -164,10 +168,11 @@ private fun BudgetProgressRing(
             )
         }
         Text(
-            text = "$percent%",
-            style = MtTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+            text = displayPercent,
+            style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MtColors.TextPrimary,
             textAlign = TextAlign.Center,
+            maxLines = 1,
         )
     }
 }

@@ -57,13 +57,13 @@ fun CoinyBottomNavigationBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(96.dp),
+            .height(88.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(68.dp)
+                .height(62.dp)
                 .shadow(
                     elevation = 18.dp,
                     shape = MtShapes.pill,
@@ -93,7 +93,7 @@ fun CoinyBottomNavigationBar(
                     contentDescription = walletContentDescription,
                     onClick = onWalletClick,
                 )
-                Spacer(modifier = Modifier.width(64.dp))
+                Spacer(modifier = Modifier.width(58.dp))
                 BottomNavIconButton(
                     selected = selectedRoute == TransactionsRoute,
                     iconRes = R.drawable.ic_report,
@@ -141,14 +141,14 @@ private fun BottomNavIconButton(
     Box(
         modifier = Modifier
             .width(54.dp)
-            .height(68.dp),
+            .height(62.dp),
         contentAlignment = Alignment.Center,
     ) {
         IconButton(
             onClick = onClick,
             modifier = Modifier
                 .align(Alignment.Center)
-                .size(54.dp),
+                .size(50.dp),
         ) {
             Icon(
                 painter = painterResource(id = iconRes),
@@ -158,7 +158,7 @@ private fun BottomNavIconButton(
                 } else {
                     MtColors.TextSecondary.copy(alpha = iconAlpha)
                 },
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(22.dp),
             )
         }
 
@@ -172,8 +172,8 @@ private fun BottomNavIconButton(
         ) {
             Box(
                 modifier = Modifier
-                    .width(28.dp)
-                    .height(4.dp)
+                    .width(24.dp)
+                    .height(3.dp)
                     .scale(scaleX = indicatorScale, scaleY = 1f)
                     .background(
                         brush = Brush.horizontalGradient(
@@ -206,7 +206,7 @@ private fun AiChatButton(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .size(64.dp)
+            .size(58.dp)
             .scale(scale)
             .shadow(
                 elevation = 20.dp,
@@ -234,7 +234,7 @@ private fun AiChatButton(
                 painter = painterResource(id = R.drawable.ic_nav_ai_chat),
                 contentDescription = contentDescription,
                 tint = MtColors.White,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(26.dp),
             )
         }
     }

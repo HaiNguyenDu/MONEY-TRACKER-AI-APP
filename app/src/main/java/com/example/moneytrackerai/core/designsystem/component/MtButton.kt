@@ -157,4 +157,4 @@ private fun RowScope.MtButtonContent(
     }
 }
 
-private val ButtonMinHeight = 56.dp
+private val ButtonMinHeight = 52.dp

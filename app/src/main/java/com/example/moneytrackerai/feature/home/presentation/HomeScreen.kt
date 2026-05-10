@@ -72,10 +72,10 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.xl),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                top = MtSpacing.xl,
-                bottom = 132.dp,
+                top = MtSpacing.lg,
+                bottom = 116.dp,
             ),
         ) {
             item {

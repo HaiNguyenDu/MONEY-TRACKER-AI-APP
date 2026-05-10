@@ -68,11 +68,11 @@ private fun QuickActionItem(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
     ) {
         androidx.compose.foundation.layout.Box(
             modifier = Modifier
-                .size(64.dp)
+                .size(56.dp)
                 .clip(MtShapes.large)
                 .background(MtColors.SurfaceCardAlt)
                 .border(1.dp, MtColors.Stroke.copy(alpha = 0.75f), MtShapes.large)
@@ -83,13 +83,13 @@ private fun QuickActionItem(
                 painter = painterResource(id = action.iconRes),
                 contentDescription = labelFor(action.type),
                 tint = tint,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(24.dp),
             )
         }
         Text(
             text = labelFor(action.type),
             color = MtColors.TextPrimary,
-            style = MtTypography.caption.copy(fontWeight = FontWeight.Bold),
+            style = MtTypography.caption.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
             maxLines = 2,
         )

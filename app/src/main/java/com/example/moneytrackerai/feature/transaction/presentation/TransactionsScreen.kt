@@ -1,15 +1,8 @@
 package com.example.moneytrackerai.feature.transaction.presentation
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -32,9 +25,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -47,10 +42,12 @@ import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -66,6 +63,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.MoneyTrackerTypography
 import com.example.moneytrackerai.core.designsystem.MtColors
@@ -159,38 +157,51 @@ fun TransactionsScreen(
                     onMoreClick = { onEvent(TransactionsUiEvent.OnMoreFiltersClick) },
                 )
             }
-            item {
-                AnimatedContent(
-                    targetState = when {
-                        uiState.isLoading -> "loading"
-                        uiState.error != null -> "error"
-                        uiState.isEmpty -> "empty"
-                        else -> "content"
-                    },
-                    transitionSpec = {
-                        fadeIn(tween(220)) + slideInVertically { it / 12 } togetherWith
-                            fadeOut(tween(160)) + slideOutVertically { -it / 16 }
-                    },
-                    label = "transactionsContent",
-                ) { state ->
-                    when (state) {
-                        "loading" -> TransactionsLoadingState()
-                        "error" -> TransactionsErrorState(
-                            message = uiState.error?.localizedMessage().orEmpty(),
+            when {
+                uiState.isLoading -> {
+                    item(key = "transactions_loading", contentType = "state") {
+                        TransactionsLoadingState()
+                    }
+                }
+                uiState.error != null -> {
+                    item(key = "transactions_error", contentType = "state") {
+                        TransactionsErrorState(
+                            message = uiState.error.localizedMessage(),
                             onRetryClick = { onEvent(TransactionsUiEvent.OnRetryClick) },
                         )
-                        "empty" -> TransactionsEmptyState(
+                    }
+                }
+                uiState.isEmpty -> {
+                    item(key = "transactions_empty", contentType = "state") {
+                        TransactionsEmptyState(
                             onAddClick = { onEvent(TransactionsUiEvent.OnAddTransactionClick) },
                         )
-                        else -> Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.xl)) {
-                            uiState.groups.forEach { group ->
-                                TransactionDateGroup(
-                                    group = group,
-                                    onTransactionClick = {
-                                        onEvent(TransactionsUiEvent.OnTransactionClick(it))
-                                    },
-                                )
-                            }
+                    }
+                }
+                else -> {
+                    uiState.groups.forEach { group ->
+                        item(key = "header_${group.label}", contentType = "date_header") {
+                            TransactionDateHeader(label = group.label)
+                        }
+                        items(
+                            items = group.transactions,
+                            key = { it.id },
+                            contentType = { "transaction_row" },
+                        ) { transaction ->
+                            TransactionRowCard(
+                                transaction = transaction,
+                                onClick = {
+                                    onEvent(TransactionsUiEvent.OnTransactionClick(transaction.id))
+                                },
+                            )
+                        }
+                    }
+                    if (uiState.canLoadMore || uiState.isLoadingMore) {
+                        item(key = "transactions_load_more", contentType = "load_more") {
+                            TransactionLoadMoreFooter(
+                                isLoading = uiState.isLoadingMore,
+                                onLoadMore = { onEvent(TransactionsUiEvent.OnLoadMore) },
+                            )
                         }
                     }
                 }
@@ -364,14 +375,13 @@ private fun TransactionAiInsightCard(
 
 @Composable
 private fun TransactionSummaryCards(uiState: TransactionsUiState) {
-    Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.md), modifier = Modifier.fillMaxWidth()) {
-        SummaryCard(R.string.transaction_income, uiState.incomeTotal, MtColors.Success, Modifier.weight(1f))
-        SummaryCard(R.string.transaction_expense, uiState.expenseTotal, MtColors.Danger, Modifier.weight(1f))
+    Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.md), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+        SummaryCard(R.string.transaction_income, uiState.incomeTotal, MtColors.Success)
+        SummaryCard(R.string.transaction_expense, uiState.expenseTotal, MtColors.Danger)
         SummaryCard(
             R.string.transaction_net_balance,
             uiState.netBalance,
             if (uiState.isNetPositive) MtColors.TextPrimary else MtColors.Danger,
-            Modifier.weight(1f),
         )
     }
 }
@@ -379,7 +389,7 @@ private fun TransactionSummaryCards(uiState: TransactionsUiState) {
 @Composable
 private fun SummaryCard(labelRes: Int, value: String, accent: Color, modifier: Modifier = Modifier) {
     Surface(
-        modifier = modifier.heightIn(min = 132.dp),
+        modifier = modifier.heightIn(min = 132.dp).wrapContentWidth(),
         shape = MtShapes.xLarge,
         color = MtColors.SurfaceCard.copy(alpha = 0.58f),
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.22f)),
@@ -390,12 +400,12 @@ private fun SummaryCard(labelRes: Int, value: String, accent: Color, modifier: M
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(MtShapes.pill)
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(15.dp))
                     .background(accent.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = if (accent == MtColors.Success) "IN" else "OUT", color = accent, fontWeight = FontWeight.Bold)
+                Text(text = if (accent == MtColors.Success) "IN" else "OUT", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
             Text(
                 text = stringResource(id = labelRes).uppercase(),
@@ -544,25 +554,36 @@ private fun FilterChip(label: String, active: Boolean = false, onClick: () -> Un
 }
 
 @Composable
-private fun TransactionDateGroup(
-    group: TransactionDateGroupUiModel,
-    onTransactionClick: (String) -> Unit,
+private fun TransactionDateHeader(label: String) {
+    Text(
+        text = label,
+        color = MtColors.TextPrimary.copy(alpha = 0.84f),
+        style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+        modifier = Modifier.padding(start = MtSpacing.xs),
+    )
+}
+
+@Composable
+private fun TransactionLoadMoreFooter(
+    isLoading: Boolean,
+    onLoadMore: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.md)) {
-        Text(
-            text = group.label,
-            color = MtColors.TextPrimary.copy(alpha = 0.84f),
-            style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-            modifier = Modifier.padding(start = MtSpacing.xs),
-        )
-        group.transactions.forEachIndexed { index, transaction ->
-            AnimatedVisibility(
-                visible = true,
-                enter = fadeIn(tween(180 + index * 35)) + slideInVertically(tween(180 + index * 35)) { it / 5 },
-            ) {
-                TransactionRowCard(transaction = transaction, onClick = { onTransactionClick(transaction.id) })
-            }
+    LaunchedEffect(isLoading) {
+        if (!isLoading) {
+            onLoadMore()
         }
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = MtSpacing.md),
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(28.dp),
+            color = MtColors.Primary,
+            strokeWidth = 3.dp,
+        )
     }
 }
 

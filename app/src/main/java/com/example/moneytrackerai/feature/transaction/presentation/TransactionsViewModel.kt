@@ -16,7 +16,9 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -35,6 +37,10 @@ class TransactionsViewModel @Inject constructor(
     val effect = _effect.receiveAsFlow()
 
     private var loadedTransactions: List<Transaction> = emptyList()
+    private var currentPage: Int = 1
+    private var canLoadMore: Boolean = false
+    private var isPageRequestInFlight: Boolean = false
+    private var searchJob: Job? = null
 
     init {
         loadTransactions()
@@ -49,11 +55,15 @@ class TransactionsViewModel @Inject constructor(
             TransactionsUiEvent.OnPeriodClick -> sendEffect(TransactionsUiEffect.OpenPeriodPicker)
             is TransactionsUiEvent.OnSearchChanged -> {
                 _uiState.update { it.copy(searchQuery = event.query) }
-                rebuildUi()
+                searchJob?.cancel()
+                searchJob = viewModelScope.launch {
+                    delay(SearchDebounceMillis)
+                    loadTransactions(refresh = true)
+                }
             }
             is TransactionsUiEvent.OnTypeFilterSelected -> {
                 _uiState.update { it.copy(selectedTypeFilter = event.filter) }
-                loadTransactions()
+                loadTransactions(refresh = true)
             }
             TransactionsUiEvent.OnWalletFilterClick -> sendEffect(TransactionsUiEffect.OpenWalletFilter)
             TransactionsUiEvent.OnCategoryFilterClick -> sendEffect(TransactionsUiEffect.OpenCategoryFilter)
@@ -64,8 +74,10 @@ class TransactionsViewModel @Inject constructor(
             }
             TransactionsUiEvent.OnRetryClick,
             TransactionsUiEvent.OnRefresh,
-            -> loadTransactions()
+            -> loadTransactions(refresh = true)
+            TransactionsUiEvent.OnLoadMore -> loadMore()
             TransactionsUiEvent.OnClearFiltersClick -> {
+                searchJob?.cancel()
                 _uiState.update {
                     it.copy(
                         selectedTypeFilter = TransactionTypeFilter.All,
@@ -74,53 +86,95 @@ class TransactionsViewModel @Inject constructor(
                         selectedCategoryName = null,
                     )
                 }
-                loadTransactions()
+                loadTransactions(refresh = true)
             }
             TransactionsUiEvent.OnAskAiClick -> sendEffect(TransactionsUiEffect.NavigateToAiChat)
         }
     }
 
     private fun updatePeriod(period: TransactionPeriod) {
+        searchJob?.cancel()
         _uiState.update { it.copy(selectedPeriod = period) }
-        loadTransactions()
+        loadTransactions(refresh = true)
     }
 
-    private fun loadTransactions() {
+    private fun loadMore() {
+        if (!canLoadMore || isPageRequestInFlight || uiState.value.searchQuery.length > MaxSearchLength) {
+            return
+        }
+        loadTransactions(page = currentPage + 1, append = true)
+    }
+
+    private fun loadTransactions(
+        page: Int = 1,
+        append: Boolean = false,
+        refresh: Boolean = false,
+    ) {
+        if (isPageRequestInFlight) return
         val state = uiState.value
+        val initialLoad = loadedTransactions.isEmpty() && !append
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            isPageRequestInFlight = true
+            _uiState.update {
+                it.copy(
+                    isLoading = initialLoad && !refresh,
+                    isRefreshing = refresh && !initialLoad,
+                    isLoadingMore = append,
+                    error = if (append) it.error else null,
+                )
+            }
+
             when (
-                val result = getTransactionsUseCase(
+                val result = getTransactionsUseCase.page(
                     period = state.selectedPeriod,
                     type = state.selectedTypeFilter.apiKey(),
-                    limit = 80,
+                    search = state.searchQuery.cleanOrNull(),
+                    page = page,
+                    limit = PageLimit,
                 )
             ) {
                 is AppResult.Success -> {
-                    loadedTransactions = result.data
-                    rebuildUi(isLoading = false)
+                    val transactionPage = result.data
+                    currentPage = transactionPage.page
+                    canLoadMore = transactionPage.hasNextPage
+                    loadedTransactions = if (append) {
+                        (loadedTransactions + transactionPage.items).distinctBy { it.id }
+                    } else {
+                        transactionPage.items
+                    }
+                    rebuildUi(
+                        isLoading = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        canLoadMore = canLoadMore,
+                    )
                 }
                 is AppResult.Error -> {
-                    loadedTransactions = emptyList()
-                    _uiState.update { it.copy(isLoading = false, error = result.error) }
+                    if (!append) {
+                        loadedTransactions = emptyList()
+                    }
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            isLoadingMore = false,
+                            canLoadMore = append && canLoadMore,
+                            error = if (append) it.error else result.error,
+                        )
+                    }
                     sendEffect(TransactionsUiEffect.ShowError(result.error))
                 }
             }
+            isPageRequestInFlight = false
         }
     }
 
-    private fun rebuildUi(isLoading: Boolean = uiState.value.isLoading) {
-        val state = uiState.value
-        val filtered = loadedTransactions
-            .filter { transaction ->
-                val query = state.searchQuery.trim()
-                query.isBlank() ||
-                    transaction.title.contains(query, ignoreCase = true) ||
-                    transaction.note.orEmpty().contains(query, ignoreCase = true) ||
-                    transaction.categoryName.orEmpty().contains(query, ignoreCase = true) ||
-                    transaction.walletName.orEmpty().contains(query, ignoreCase = true)
-            }
-
+    private fun rebuildUi(
+        isLoading: Boolean = uiState.value.isLoading,
+        isRefreshing: Boolean = uiState.value.isRefreshing,
+        isLoadingMore: Boolean = uiState.value.isLoadingMore,
+        canLoadMore: Boolean = uiState.value.canLoadMore,
+    ) {
         val income = loadedTransactions
             .filter { it.type == TransactionType.Income }
             .fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() }
@@ -133,13 +187,16 @@ class TransactionsViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 isLoading = isLoading,
+                isRefreshing = isRefreshing,
+                isLoadingMore = isLoadingMore,
+                canLoadMore = canLoadMore,
                 error = null,
                 incomeTotal = income.formatMoney(currencyCode, signed = true),
                 expenseTotal = "-${expense.formatMoney(currencyCode)}",
                 netBalance = net.formatMoney(currencyCode, signed = true),
                 isNetPositive = net >= BigDecimal.ZERO,
-                aiInsight = filtered.topExpenseCategoryInsight(),
-                groups = filtered.toDateGroups(),
+                aiInsight = loadedTransactions.topExpenseCategoryInsight(),
+                groups = loadedTransactions.toDateGroups(),
                 activeFilterCount = activeFilterCount(it),
             )
         }
@@ -192,7 +249,7 @@ class TransactionsViewModel @Inject constructor(
             .maxByOrNull { entry -> entry.value.fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() } }
             ?.key
             ?: "Spending"
-        return "$top has been your top expense this week."
+        return "$top is your top loaded expense for this period."
     }
 
     private fun TransactionTypeFilter.apiKey(): String? {
@@ -258,9 +315,17 @@ class TransactionsViewModel @Inject constructor(
             get(Calendar.DAY_OF_YEAR) == other.get(Calendar.DAY_OF_YEAR)
     }
 
+    private fun String.cleanOrNull(): String? = trim().takeIf { it.isNotEmpty() }
+
     private fun sendEffect(effect: TransactionsUiEffect) {
         viewModelScope.launch {
             _effect.send(effect)
         }
+    }
+
+    private companion object {
+        const val PageLimit = 30
+        const val SearchDebounceMillis = 300L
+        const val MaxSearchLength = 120
     }
 }

@@ -53,7 +53,7 @@ internal fun TimePeriodPickerHeader(
                 content = {},
             )
         }
-        Spacer(modifier = Modifier.height(MtSpacing.lg))
+        Spacer(modifier = Modifier.height(MtSpacing.md))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -131,7 +131,7 @@ internal fun TimePeriodIconTextButton(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .size(48.dp)
+            .size(42.dp)
             .scale(scale)
             .semantics { this.contentDescription = contentDescription },
         shape = MtShapes.pill,
@@ -142,7 +142,7 @@ internal fun TimePeriodIconTextButton(
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = text,
-                style = MoneyTrackerTypography.button,
+                style = MoneyTrackerTypography.bodyMedium,
                 color = MtColors.TextSecondary,
             )
         }

@@ -37,7 +37,7 @@ internal fun TimePeriodPickerTabs(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp),
+            .height(44.dp),
         shape = MtShapes.large,
         color = MtColors.SurfaceCardAlt.copy(alpha = 0.9f),
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.35f)),
@@ -86,7 +86,7 @@ private fun TimePeriodTabItem(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .height(40.dp)
+            .height(36.dp)
             .scale(scale)
             .semantics { this.selected = selected },
         shape = MtShapes.medium,
@@ -99,7 +99,7 @@ private fun TimePeriodTabItem(
         ) {
             Text(
                 text = label,
-                style = MoneyTrackerTypography.bodySmall,
+                style = MoneyTrackerTypography.smallCaption,
                 color = textColor,
                 modifier = Modifier.weight(1f),
             )

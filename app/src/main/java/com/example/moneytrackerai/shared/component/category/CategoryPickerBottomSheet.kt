@@ -117,7 +117,7 @@ fun CategoryPickerBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         modifier = modifier,
-        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MtColors.SurfaceCardAlt,
         contentColor = MtColors.TextPrimary,
         dragHandle = null,
@@ -212,15 +212,15 @@ private fun CategoryPickerContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false)
-                .padding(horizontal = MtSpacing.lg)
-                .padding(top = MtSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+                .padding(horizontal = MtSpacing.md)
+                .padding(top = MtSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
-                    .width(76.dp)
-                    .height(6.dp)
+                    .width(48.dp)
+                    .height(4.dp)
                     .clip(MtShapes.pill)
                     .background(MtColors.TextSecondary.copy(alpha = 0.42f)),
             )
@@ -280,8 +280,8 @@ private fun CategoryPickerContent(
                     CategoryPickerContentState.Content -> {
                         LazyColumn(
                             modifier = Modifier.fillMaxHeight(),
-                            contentPadding = PaddingValues(bottom = MtSpacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+                            contentPadding = PaddingValues(bottom = MtSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
                         ) {
                             items(
                                 items = visibleGroups,
@@ -291,7 +291,7 @@ private fun CategoryPickerContent(
                                 val expanded = forceExpanded || group.parent.id in expandedParentIds
                                 Column(
                                     modifier = Modifier.animateContentSize(animationSpec = tween(180)),
-                                    verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     CategoryParentCard(
                                         group = group,
@@ -345,23 +345,27 @@ private fun CategoryPickerHeader(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MtSpacing.xs)) {
             Text(
                 text = title,
                 color = MtColors.TextPrimary,
-                style = MoneyTrackerTypography.heading1.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 color = MtColors.TextSecondary,
-                style = MoneyTrackerTypography.bodyLarge,
+                style = MoneyTrackerTypography.smallCaption,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Surface(
             onClick = onDismissRequest,
-            modifier = Modifier.size(58.dp),
+            modifier = Modifier.size(40.dp),
             shape = MtShapes.pill,
             color = MtColors.TextPrimary.copy(alpha = 0.06f),
             border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.72f)),
@@ -371,7 +375,7 @@ private fun CategoryPickerHeader(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = stringResource(id = R.string.category_picker_cd_close),
                     tint = MtColors.TextSecondary,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
@@ -438,7 +442,7 @@ private fun CategoryTypeSegment(
     Surface(
         onClick = { if (enabled) onClick(type) },
         modifier = modifier
-            .height(58.dp)
+            .height(38.dp)
             .semantics {
                 role = Role.Tab
                 this.selected = selected
@@ -454,13 +458,13 @@ private fun CategoryTypeSegment(
             Text(
                 text = if (type == CategoryPickerType.Expense) "->" else "<-",
                 color = contentColor,
-                style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.SemiBold),
             )
-            Spacer(modifier = Modifier.width(MtSpacing.sm))
+            Spacer(modifier = Modifier.width(MtSpacing.xs))
             Text(
                 text = stringResource(id = if (type == CategoryPickerType.Expense) R.string.category_picker_expense else R.string.category_picker_income),
                 color = contentColor,
-                style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.SemiBold),
             )
         }
     }
@@ -474,25 +478,25 @@ private fun CategoryPickerSearchBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp),
+            .height(48.dp),
         shape = MtShapes.xLarge,
         color = MtColors.SurfaceCardAlt.copy(alpha = 0.88f),
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.28f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = MtSpacing.lg),
+            modifier = Modifier.padding(horizontal = MtSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
-            Icon(Icons.Rounded.Search, contentDescription = null, tint = MtColors.TextSecondary, modifier = Modifier.size(28.dp))
+            Icon(Icons.Rounded.Search, contentDescription = null, tint = MtColors.TextSecondary, modifier = Modifier.size(20.dp))
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                textStyle = MoneyTrackerTypography.bodyLarge.copy(
+                textStyle = MoneyTrackerTypography.bodyMedium.copy(
                     color = MtColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                 ),
                 cursorBrush = SolidColor(MtColors.Primary),
                 modifier = Modifier.weight(1f),
@@ -502,7 +506,7 @@ private fun CategoryPickerSearchBar(
                             Text(
                                 text = stringResource(id = R.string.category_picker_search_placeholder),
                                 color = MtColors.TextMuted,
-                                style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                             )
                         }
                         innerTextField()
@@ -527,18 +531,18 @@ private fun SelectedCategoryPreview(
         border = BorderStroke(1.4.dp, MtColors.Primary.copy(alpha = 0.48f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
+            modifier = Modifier.padding(horizontal = MtSpacing.sm, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
             Text(
                 text = "${stringResource(id = R.string.category_picker_selected).uppercase()}:",
                 color = MtColors.Primary,
-                style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
             )
             CategoryPickerIcon(
                 iconKey = category.iconKey,
-                size = 38.dp,
+                size = 30.dp,
                 selected = true,
                 backgroundColor = MtColors.Primary.copy(alpha = 0.22f),
                 accentColor = MtColors.Primary,
@@ -546,14 +550,14 @@ private fun SelectedCategoryPreview(
             Text(
                 text = category.name,
                 color = MtColors.TextPrimary,
-                style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Surface(
                 onClick = onClearClick,
-                modifier = Modifier.size(38.dp),
+                modifier = Modifier.size(32.dp),
                 shape = MtShapes.pill,
                 color = MtColors.Primary.copy(alpha = 0.18f),
             ) {
@@ -562,7 +566,7 @@ private fun SelectedCategoryPreview(
                         Icons.Rounded.Close,
                         contentDescription = stringResource(id = R.string.category_picker_cd_clear_selection),
                         tint = MtColors.Primary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
@@ -592,21 +596,21 @@ private fun CategoryParentCard(
         ),
     ) {
         Row(
-            modifier = Modifier.padding(MtSpacing.lg),
+            modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
             Box(
                 modifier = Modifier
-                    .size(66.dp)
+                    .size(42.dp)
                     .clip(MtShapes.large)
                     .background(MtColors.TextPrimary.copy(alpha = 0.08f))
-                    .border(1.4.dp, MtColors.TextSecondary.copy(alpha = 0.26f), MtShapes.large),
+                    .border(1.dp, MtColors.TextSecondary.copy(alpha = 0.22f), MtShapes.large),
                 contentAlignment = Alignment.Center,
             ) {
                 CategoryPickerIcon(
                     iconKey = group.parent.iconKey,
-                    size = 42.dp,
+                    size = 26.dp,
                     backgroundColor = Color.Transparent,
                     accentColor = MtColors.TextPrimary,
                 )
@@ -615,18 +619,18 @@ private fun CategoryParentCard(
                 Text(
                     text = group.parent.name,
                     color = MtColors.TextPrimary,
-                    style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = stringResource(id = R.string.category_picker_categories_count, group.children.size),
                     color = MtColors.TextSecondary,
-                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.Medium),
                 )
             }
             Surface(
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(34.dp),
                 shape = MtShapes.pill,
                 color = MtColors.TextPrimary.copy(alpha = 0.06f),
             ) {
@@ -639,7 +643,7 @@ private fun CategoryParentCard(
                         ),
                         tint = MtColors.TextSecondary,
                         modifier = Modifier
-                            .size(26.dp)
+                            .size(20.dp)
                             .rotate(rotation),
                     )
                 }
@@ -658,13 +662,13 @@ private fun CategoryChildrenList(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = MtSpacing.xl),
-        horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+            .padding(start = MtSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
     ) {
         Box(
             modifier = Modifier
-                .width(52.dp)
-                .height((children.size * 82).dp),
+                .width(30.dp)
+                .height((children.size * 56).dp),
         ) {
             Canvas(modifier = Modifier.fillMaxHeight().align(Alignment.Center)) {
                 val x = size.width * 0.5f
@@ -675,7 +679,7 @@ private fun CategoryChildrenList(
                     strokeWidth = 1.5.dp.toPx(),
                 )
                 children.indices.forEach { index ->
-                    val y = (index * 82 + 41).dp.toPx()
+                    val y = (index * 56 + 28).dp.toPx()
                     drawLine(
                         color = MtColors.Stroke.copy(alpha = 0.38f),
                         start = Offset(x, y),
@@ -687,7 +691,7 @@ private fun CategoryChildrenList(
         }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             children.forEach { child ->
                 CategoryChildRow(
@@ -720,31 +724,31 @@ private fun CategoryChildRow(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 66.dp)
+            .heightIn(min = 48.dp)
             .semantics {
                 role = Role.RadioButton
                 this.selected = selected
             },
         shape = MtShapes.xLarge,
         color = background,
-        border = BorderStroke(1.4.dp, border),
+        border = BorderStroke(1.dp, border),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = MtSpacing.lg, vertical = MtSpacing.md),
+            modifier = Modifier.padding(horizontal = MtSpacing.sm, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
             CategoryPickerIcon(
                 iconKey = category.iconKey,
                 selected = selected,
-                size = 48.dp,
+                size = 34.dp,
                 backgroundColor = if (selected) MtColors.Primary.copy(alpha = 0.9f) else MtColors.SurfaceCardAlt.copy(alpha = 0.62f),
                 accentColor = if (selected) MtColors.TextPrimary else MtColors.TextSecondary,
             )
             Text(
                 text = category.name,
                 color = if (selected) MtColors.Primary else MtColors.TextPrimary,
-                style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -768,14 +772,14 @@ private fun SelectionCircle(selected: Boolean) {
     )
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(26.dp)
             .clip(MtShapes.pill)
             .background(fill)
-            .border(1.6.dp, stroke, MtShapes.pill),
+            .border(1.2.dp, stroke, MtShapes.pill),
         contentAlignment = Alignment.Center,
     ) {
         AnimatedVisibility(visible = selected, enter = fadeIn(tween(120)), exit = fadeOut(tween(90))) {
-            Icon(Icons.Rounded.Check, contentDescription = null, tint = MtColors.White, modifier = Modifier.size(22.dp))
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = MtColors.White, modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -789,14 +793,14 @@ private fun CategoryPickerFooter(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MtColors.SurfaceCard.copy(alpha = 0.62f)),
+            .background(MtColors.SurfaceCard.copy(alpha = 0.58f)),
     ) {
         HorizontalDivider(color = MtColors.Stroke.copy(alpha = 0.42f))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = MtSpacing.lg, vertical = MtSpacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(MtSpacing.xl),
+                .padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MtOutlinedButton(
@@ -821,7 +825,7 @@ private fun CategoryPickerLoadingState() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 52.dp),
+            .padding(vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
     ) {
@@ -832,7 +836,7 @@ private fun CategoryPickerLoadingState() {
         Text(
             text = stringResource(id = R.string.category_picker_loading_title),
             color = MtColors.TextPrimary,
-            style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
+            style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
         )
         Text(
             text = stringResource(id = R.string.category_picker_loading_subtitle),
@@ -852,23 +856,23 @@ private fun CategoryPickerErrorState(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 44.dp),
+            .padding(vertical = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
     ) {
         Box(
             modifier = Modifier
-                .size(74.dp)
+                .size(58.dp)
                 .clip(MtShapes.pill)
                 .background(MtColors.Danger.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Close, contentDescription = null, tint = MtColors.Danger, modifier = Modifier.size(34.dp))
+            Icon(Icons.Rounded.Close, contentDescription = null, tint = MtColors.Danger, modifier = Modifier.size(28.dp))
         }
         Text(
             text = stringResource(id = R.string.category_picker_error_title),
             color = MtColors.TextPrimary,
-            style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
+            style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
         )
         Text(
             text = message.ifBlank { fallbackMessage },
@@ -893,23 +897,23 @@ private fun CategoryPickerEmptyState(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 44.dp),
+            .padding(vertical = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
     ) {
         Box(
             modifier = Modifier
-                .size(74.dp)
+                .size(58.dp)
                 .clip(MtShapes.pill)
                 .background(MtColors.Primary.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Search, contentDescription = null, tint = MtColors.Primary, modifier = Modifier.size(34.dp))
+            Icon(Icons.Rounded.Search, contentDescription = null, tint = MtColors.Primary, modifier = Modifier.size(28.dp))
         }
         Text(
             text = stringResource(id = R.string.category_picker_empty_title),
             color = MtColors.TextPrimary,
-            style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
+            style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
         )
         Text(
             text = stringResource(id = R.string.category_picker_empty_subtitle),

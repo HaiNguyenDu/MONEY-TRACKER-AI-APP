@@ -12,6 +12,7 @@ sealed interface AddBudgetUiEvent {
     data class OnBudgetScopeChanged(val value: AddBudgetScope) : AddBudgetUiEvent
     data object OnCategoryClick : AddBudgetUiEvent
     data class OnCategorySelected(val categoryId: String) : AddBudgetUiEvent
+    data object OnRetryLoadCategories : AddBudgetUiEvent
     data class OnPeriodSelected(val value: AddBudgetPeriodType) : AddBudgetUiEvent
     data object OnChangePeriodClick : AddBudgetUiEvent
     data class OnTimePeriodSelected(val result: TimePeriodPickerResult) : AddBudgetUiEvent

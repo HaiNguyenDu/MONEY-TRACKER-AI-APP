@@ -3,9 +3,14 @@ package com.example.moneytrackerai.feature.budget_report.presentation.add
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.model.Category
+import com.example.moneytrackerai.core.model.CategoryType
 import com.example.moneytrackerai.feature.budget_report.domain.model.BudgetPeriod
 import com.example.moneytrackerai.feature.budget_report.domain.usecase.CreateBudgetUseCase
+import com.example.moneytrackerai.feature.category.domain.usecase.GetCategoriesUseCase
 import com.example.moneytrackerai.shared.component.UiMessage
+import com.example.moneytrackerai.shared.component.category.CategoryPickerType
+import com.example.moneytrackerai.shared.component.category.CategoryPickerUiModel
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodDate
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,6 +29,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class AddBudgetViewModel @Inject constructor(
     private val createBudgetUseCase: CreateBudgetUseCase,
+    private val getCategoriesUseCase: GetCategoriesUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(defaultState())
@@ -31,6 +37,10 @@ class AddBudgetViewModel @Inject constructor(
 
     private val _effect = Channel<AddBudgetUiEffect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
+
+    init {
+        loadExpenseCategories()
+    }
 
     fun onEvent(event: AddBudgetUiEvent) {
         when (event) {
@@ -71,12 +81,14 @@ class AddBudgetViewModel @Inject constructor(
 
             AddBudgetUiEvent.OnCategoryClick -> {
                 if (_uiState.value.budgetScope == AddBudgetScope.Category) {
+                    loadExpenseCategories()
                     _uiState.update { it.copy(isCategoryPickerVisible = true) }
                 }
             }
 
             is AddBudgetUiEvent.OnCategorySelected -> {
-                val category = _uiState.value.categories.firstOrNull { it.id == event.categoryId }
+                val category = _uiState.value.categories.flattenCategories()
+                    .firstOrNull { it.id == event.categoryId && it.isSelectable }
                 _uiState.update {
                     it.copy(
                         selectedCategoryId = category?.id,
@@ -127,6 +139,10 @@ class AddBudgetViewModel @Inject constructor(
                 _uiState.update { it.copy(isCategoryPickerVisible = false) }
             }
 
+            AddBudgetUiEvent.OnRetryLoadCategories -> {
+                loadExpenseCategories(force = true)
+            }
+
             AddBudgetUiEvent.OnDismissTimePeriodPicker -> {
                 _uiState.update { it.copy(isTimePeriodPickerVisible = false) }
             }
@@ -141,17 +157,51 @@ class AddBudgetViewModel @Inject constructor(
 
     private fun applySuggestion() {
         _uiState.update { state ->
-            val suggestedCategory = state.selectedCategory ?: state.categories.first()
+            val suggestedCategory = state.selectedCategory
+                ?: state.categories.flattenCategories().firstOrNull { it.isSelectable }
             state.copy(
-                budgetScope = AddBudgetScope.Category,
-                selectedCategoryId = suggestedCategory.id,
-                budgetName = "Monthly ${suggestedCategory.name}",
+                budgetScope = if (suggestedCategory != null) AddBudgetScope.Category else state.budgetScope,
+                selectedCategoryId = suggestedCategory?.id,
+                budgetName = suggestedCategory?.let { "Monthly ${it.name}" } ?: state.budgetName,
                 amount = if (state.currencyCode == "VND") "1500000" else "800",
                 nameError = null,
                 amountError = null,
                 categoryError = null,
                 generalError = null,
             )
+        }
+    }
+
+    private fun loadExpenseCategories(force: Boolean = false) {
+        val state = _uiState.value
+        if (!force && (state.categories.isNotEmpty() || state.isLoadingCategories)) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isLoadingCategories = true, categoriesError = null)
+            }
+            when (val result = getCategoriesUseCase(type = CategoryType.Expense, includeChildren = true)) {
+                is AppResult.Success -> {
+                    val categories = result.data.map { it.toBudgetPickerUiModel() }
+                    _uiState.update { current ->
+                        current.copy(
+                            categories = categories,
+                            selectedCategoryId = current.selectedCategoryId
+                                ?.takeIf { selectedId -> categories.flattenCategories().any { it.id == selectedId && it.isSelectable } },
+                            isLoadingCategories = false,
+                            categoriesError = null,
+                        )
+                    }
+                }
+
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingCategories = false,
+                            categoriesError = result.error,
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -262,6 +312,38 @@ class AddBudgetViewModel @Inject constructor(
         val startIso: String,
         val endIso: String,
     )
+
+    private fun Category.toBudgetPickerUiModel(): CategoryPickerUiModel {
+        val childModels = children.map { it.toBudgetPickerUiModel() }
+        val model = CategoryPickerUiModel(
+            id = id,
+            name = name,
+            type = CategoryPickerType.Expense,
+            iconKey = iconKey,
+            parentId = parentId,
+            color = color,
+            isSystem = isSystem,
+            children = childModels,
+        )
+        return if (parentId == null && childModels.isEmpty()) {
+            model.copy(children = listOf(model.asSelfChild()))
+        } else {
+            model
+        }
+    }
+
+    private fun CategoryPickerUiModel.asSelfChild(): CategoryPickerUiModel {
+        return copy(
+            parentId = id,
+            children = emptyList(),
+        )
+    }
+
+    private fun List<CategoryPickerUiModel>.flattenCategories(): List<CategoryPickerUiModel> {
+        return flatMap { category ->
+            listOf(category) + category.children.flattenCategories()
+        }
+    }
 
     private companion object {
         private val UtcTimeZone: TimeZone = TimeZone.getTimeZone("UTC")

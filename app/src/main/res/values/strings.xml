@@ -180,6 +180,8 @@
     <string name="home_ai_insight_title">AI Financial Insight</string>
     <string name="home_ai_insight_body">Your dining expenses are up 15% this week. Want a quick breakdown?</string>
     <string name="home_ai_insight_cta">Ask AI</string>
+    <string name="home_view_full_report">View Full Report</string>
+    <string name="home_view_full_report_subtitle">Deep insights into spending, wallets, trends, and budgets.</string>
     <string name="home_monthly_budget">Monthly Budget</string>
     <string name="home_report_loading">Loading your report</string>
     <string name="home_report_refreshing">Refreshing report data</string>

@@ -11,8 +11,21 @@ class ReportsRemoteDataSource @Inject constructor(
     suspend fun getOverview(
         startDate: String,
         endDate: String,
+        period: String?,
+        walletId: String?,
+        categoryId: String?,
+        currencyCode: String?,
+        includeExcludedFromReport: Boolean,
     ): AppResult<JsonElement> = safeApiCall {
-        reportsApi.getOverview(startDate = startDate, endDate = endDate)
+        reportsApi.getOverview(
+            startDate = startDate,
+            endDate = endDate,
+            period = period,
+            walletId = walletId,
+            categoryId = categoryId,
+            currencyCode = currencyCode,
+            includeExcludedFromReport = includeExcludedFromReport,
+        )
     }
 
     suspend fun getByCategory(
@@ -20,12 +33,70 @@ class ReportsRemoteDataSource @Inject constructor(
         endDate: String,
         type: String?,
         limit: Int,
+        period: String?,
+        walletId: String?,
+        categoryId: String?,
+        currencyCode: String?,
+        includeExcludedFromReport: Boolean,
+        sortOrder: String,
     ): AppResult<JsonElement> = safeApiCall {
         reportsApi.getByCategory(
             startDate = startDate,
             endDate = endDate,
+            period = period,
+            walletId = walletId,
+            categoryId = categoryId,
+            currencyCode = currencyCode,
+            includeExcludedFromReport = includeExcludedFromReport,
             type = type,
             limit = limit,
+            sortOrder = sortOrder,
+        )
+    }
+
+    suspend fun getByWallet(
+        startDate: String,
+        endDate: String,
+        period: String?,
+        walletId: String?,
+        categoryId: String?,
+        currencyCode: String?,
+        includeExcludedFromReport: Boolean,
+        type: String?,
+        includeHiddenWallets: Boolean,
+    ): AppResult<JsonElement> = safeApiCall {
+        reportsApi.getByWallet(
+            startDate = startDate,
+            endDate = endDate,
+            period = period,
+            walletId = walletId,
+            categoryId = categoryId,
+            currencyCode = currencyCode,
+            includeExcludedFromReport = includeExcludedFromReport,
+            type = type,
+            includeHiddenWallets = includeHiddenWallets,
+        )
+    }
+
+    suspend fun getByDate(
+        startDate: String,
+        endDate: String,
+        period: String?,
+        walletId: String?,
+        categoryId: String?,
+        currencyCode: String?,
+        includeExcludedFromReport: Boolean,
+        groupBy: String,
+    ): AppResult<JsonElement> = safeApiCall {
+        reportsApi.getByDate(
+            startDate = startDate,
+            endDate = endDate,
+            period = period,
+            walletId = walletId,
+            categoryId = categoryId,
+            currencyCode = currencyCode,
+            includeExcludedFromReport = includeExcludedFromReport,
+            groupBy = groupBy,
         )
     }
 

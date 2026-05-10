@@ -3,6 +3,7 @@ package com.example.moneytrackerai.feature.home.presentation
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +16,15 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.MtColors
@@ -146,6 +150,14 @@ fun HomeScreen(
                 )
             }
             item {
+                HomeFullReportCta(
+                    onClick = {
+                        onEvent(HomeUiEvent.OnViewFullReportClick)
+                    },
+                    modifier = Modifier.padding(horizontal = MtSpacing.xl),
+                )
+            }
+            item {
                 MonthlyBudgetCard(
                     remaining = uiState.budgetRemaining,
                     progress = uiState.budgetProgress,
@@ -190,6 +202,56 @@ fun HomeScreen(
                 year = uiState.selectedMonthYear,
                 month = uiState.selectedMonth,
             ),
+        )
+    }
+}
+
+@Composable
+private fun HomeFullReportCta(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MtShapes.card)
+            .background(MtColors.SurfaceCard.copy(alpha = 0.82f))
+            .border(1.dp, MtColors.Primary.copy(alpha = 0.32f), MtShapes.card)
+            .clickable(onClick = onClick)
+            .padding(MtSpacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(MtShapes.medium)
+                .background(MtColors.Primary.copy(alpha = 0.18f)),
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_report),
+                contentDescription = null,
+                tint = MtColors.Primary,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(id = R.string.home_view_full_report),
+                color = MtColors.TextPrimary,
+                style = MtTypography.titleMedium,
+            )
+            Text(
+                text = stringResource(id = R.string.home_view_full_report_subtitle),
+                color = MtColors.TextSecondary,
+                style = MtTypography.bodyMedium,
+            )
+        }
+        Text(
+            text = ">",
+            color = MtColors.Primary,
+            style = MtTypography.titleMedium.copy(fontWeight = FontWeight.Bold),
         )
     }
 }

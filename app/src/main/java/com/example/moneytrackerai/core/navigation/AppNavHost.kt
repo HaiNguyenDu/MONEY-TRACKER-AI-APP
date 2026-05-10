@@ -34,6 +34,7 @@ import com.example.moneytrackerai.feature.auth.presentation.signin.SignInRoute
 import com.example.moneytrackerai.feature.auth.presentation.signup.SignUpRoute
 import com.example.moneytrackerai.feature.budget_report.presentation.BudgetRoute
 import com.example.moneytrackerai.feature.home.presentation.HomeRoute
+import com.example.moneytrackerai.feature.report.presentation.full.FullReportRoute
 import com.example.moneytrackerai.feature.splash.presentation.SplashRoute
 import com.example.moneytrackerai.feature.transaction.presentation.TransactionsRoute
 import com.example.moneytrackerai.feature.transaction.presentation.add.AddTransactionRoute
@@ -275,7 +276,9 @@ fun AppNavHost(
                     }
                 },
                 onNavigateToReports = {
-                    // Reports route is not implemented yet.
+                    navController.navigate(AppRoute.FullReport.route) {
+                        launchSingleTop = true
+                    }
                 },
                 onNavigateToTransactionDetail = {
                     // Transaction detail route is not implemented yet.
@@ -538,6 +541,39 @@ fun AppNavHost(
                 },
                 onOpenPeriodPicker = {
                     // The compact previous/next month selector is active; full period picker can be wired later.
+                },
+            )
+        }
+        composable(
+            route = AppRoute.FullReport.route,
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) {
+            FullReportRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onAskAiClick = {
+                    navController.navigate(AppRoute.AiChat.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onAddTransactionClick = {
+                    navController.navigate(AppRoute.AddTransaction.createRoute()) {
+                        launchSingleTop = true
+                    }
                 },
             )
         }

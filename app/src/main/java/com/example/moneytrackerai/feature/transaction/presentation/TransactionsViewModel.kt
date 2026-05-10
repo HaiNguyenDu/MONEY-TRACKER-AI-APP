@@ -3,10 +3,18 @@ package com.example.moneytrackerai.feature.transaction.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.model.Category
+import com.example.moneytrackerai.core.model.CategoryType
+import com.example.moneytrackerai.feature.category.domain.usecase.GetCategoriesUseCase
 import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionPeriod
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionType
 import com.example.moneytrackerai.feature.transaction.domain.usecase.GetTransactionsUseCase
+import com.example.moneytrackerai.feature.wallet.domain.model.Wallet
+import com.example.moneytrackerai.feature.wallet.domain.usecase.GetWalletsUseCase
+import com.example.moneytrackerai.shared.component.category.CategoryPickerType
+import com.example.moneytrackerai.shared.component.category.CategoryPickerUiModel
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodDate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -28,6 +36,8 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
     private val getTransactionsUseCase: GetTransactionsUseCase,
+    private val getWalletsUseCase: GetWalletsUseCase,
+    private val getCategoriesUseCase: GetCategoriesUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TransactionsUiState())
@@ -65,10 +75,106 @@ class TransactionsViewModel @Inject constructor(
                 _uiState.update { it.copy(selectedTypeFilter = event.filter) }
                 loadTransactions(refresh = true)
             }
-            TransactionsUiEvent.OnWalletFilterClick -> sendEffect(TransactionsUiEffect.OpenWalletFilter)
-            TransactionsUiEvent.OnCategoryFilterClick -> sendEffect(TransactionsUiEffect.OpenCategoryFilter)
-            TransactionsUiEvent.OnDateFilterClick -> sendEffect(TransactionsUiEffect.OpenDatePicker)
-            TransactionsUiEvent.OnMoreFiltersClick -> sendEffect(TransactionsUiEffect.OpenFilterSheet)
+            TransactionsUiEvent.OnWalletFilterClick -> {
+                loadWalletsForFilter()
+                _uiState.update { it.copy(isWalletFilterVisible = true) }
+            }
+            TransactionsUiEvent.OnCategoryFilterClick -> {
+                loadCategoriesForFilter()
+                _uiState.update { it.copy(isCategoryFilterVisible = true) }
+            }
+            TransactionsUiEvent.OnDateFilterClick -> {
+                _uiState.update { it.copy(isDateFilterVisible = true) }
+            }
+            TransactionsUiEvent.OnSortFilterClick,
+            TransactionsUiEvent.OnMoreFiltersClick -> {
+                _uiState.update { it.copy(isSortFilterVisible = true) }
+            }
+            is TransactionsUiEvent.OnWalletFilterApplied -> {
+                val wallet = _uiState.value.walletsForFilter.firstOrNull { it.id == event.walletId }
+                _uiState.update {
+                    it.copy(
+                        selectedWalletId = wallet?.id,
+                        selectedWalletName = wallet?.name,
+                        isWalletFilterVisible = false,
+                    )
+                }
+                loadTransactions(refresh = true)
+            }
+            TransactionsUiEvent.OnWalletFilterCleared -> {
+                _uiState.update {
+                    it.copy(
+                        selectedWalletId = null,
+                        selectedWalletName = null,
+                        isWalletFilterVisible = false,
+                    )
+                }
+                loadTransactions(refresh = true)
+            }
+            is TransactionsUiEvent.OnCategoryFilterApplied -> {
+                val category = _uiState.value.categoryTreeForFilter.flattenCategories()
+                    .firstOrNull { it.id == event.categoryId && it.isSelectable }
+                _uiState.update {
+                    it.copy(
+                        selectedCategoryId = category?.id,
+                        selectedCategoryName = category?.name,
+                        isCategoryFilterVisible = false,
+                    )
+                }
+                loadTransactions(refresh = true)
+            }
+            TransactionsUiEvent.OnCategoryFilterCleared -> {
+                _uiState.update {
+                    it.copy(
+                        selectedCategoryId = null,
+                        selectedCategoryName = null,
+                        isCategoryFilterVisible = false,
+                    )
+                }
+                loadTransactions(refresh = true)
+            }
+            is TransactionsUiEvent.OnDateFilterApplied -> {
+                val range = event.startDate.toFilterRange(event.endDate)
+                _uiState.update {
+                    it.copy(
+                        selectedDateRange = range,
+                        selectedDateLabel = range.displayLabel(),
+                        isDateFilterVisible = false,
+                    )
+                }
+                loadTransactions(refresh = true)
+            }
+            TransactionsUiEvent.OnDateFilterCleared -> {
+                _uiState.update {
+                    it.copy(
+                        selectedDateRange = null,
+                        selectedDateLabel = null,
+                        isDateFilterVisible = false,
+                    )
+                }
+                loadTransactions(refresh = true)
+            }
+            is TransactionsUiEvent.OnSortFilterApplied -> {
+                _uiState.update {
+                    it.copy(
+                        selectedSortOption = event.sortOption,
+                        isSortFilterVisible = false,
+                    )
+                }
+                loadTransactions(refresh = true)
+            }
+            TransactionsUiEvent.OnFilterSheetDismissed -> {
+                _uiState.update {
+                    it.copy(
+                        isWalletFilterVisible = false,
+                        isCategoryFilterVisible = false,
+                        isDateFilterVisible = false,
+                        isSortFilterVisible = false,
+                    )
+                }
+            }
+            TransactionsUiEvent.OnRetryLoadWallets -> loadWalletsForFilter(force = true)
+            TransactionsUiEvent.OnRetryLoadCategories -> loadCategoriesForFilter(force = true)
             is TransactionsUiEvent.OnTransactionClick -> {
                 sendEffect(TransactionsUiEffect.NavigateToTransactionDetail(event.transactionId))
             }
@@ -82,8 +188,13 @@ class TransactionsViewModel @Inject constructor(
                     it.copy(
                         selectedTypeFilter = TransactionTypeFilter.All,
                         searchQuery = "",
+                        selectedWalletId = null,
                         selectedWalletName = null,
+                        selectedCategoryId = null,
                         selectedCategoryName = null,
+                        selectedDateRange = null,
+                        selectedDateLabel = null,
+                        selectedSortOption = TransactionSortOption.NewestFirst,
                     )
                 }
                 loadTransactions(refresh = true)
@@ -94,7 +205,13 @@ class TransactionsViewModel @Inject constructor(
 
     private fun updatePeriod(period: TransactionPeriod) {
         searchJob?.cancel()
-        _uiState.update { it.copy(selectedPeriod = period) }
+        _uiState.update {
+            it.copy(
+                selectedPeriod = period,
+                selectedDateRange = null,
+                selectedDateLabel = null,
+            )
+        }
         loadTransactions(refresh = true)
     }
 
@@ -115,6 +232,8 @@ class TransactionsViewModel @Inject constructor(
         val initialLoad = loadedTransactions.isEmpty() && !append
         viewModelScope.launch {
             isPageRequestInFlight = true
+            val startDate = state.selectedDateRange?.startIso ?: state.selectedPeriod.startDateIso()
+            val endDate = state.selectedDateRange?.endIso ?: state.selectedPeriod.endDateIso()
             _uiState.update {
                 it.copy(
                     isLoading = initialLoad && !refresh,
@@ -126,9 +245,14 @@ class TransactionsViewModel @Inject constructor(
 
             when (
                 val result = getTransactionsUseCase.page(
-                    period = state.selectedPeriod,
+                    startDate = startDate,
+                    endDate = endDate,
                     type = state.selectedTypeFilter.apiKey(),
+                    walletId = state.selectedWalletId,
+                    categoryId = state.selectedCategoryId,
                     search = state.searchQuery.cleanOrNull(),
+                    sortBy = state.selectedSortOption.sortBy,
+                    sortOrder = state.selectedSortOption.sortOrder,
                     page = page,
                     limit = PageLimit,
                 )
@@ -196,15 +320,14 @@ class TransactionsViewModel @Inject constructor(
                 netBalance = net.formatMoney(currencyCode, signed = true),
                 isNetPositive = net >= BigDecimal.ZERO,
                 aiInsight = loadedTransactions.topExpenseCategoryInsight(),
-                groups = loadedTransactions.toDateGroups(),
+                groups = loadedTransactions.sortedForUi(it.selectedSortOption).toDateGroups(),
                 activeFilterCount = activeFilterCount(it),
             )
         }
     }
 
     private fun List<Transaction>.toDateGroups(): List<TransactionDateGroupUiModel> {
-        return sortedByDescending { it.occurredAt.orEmpty() }
-            .groupBy { it.dateGroupLabel() }
+        return groupBy { it.dateGroupLabel() }
             .map { (label, items) ->
                 TransactionDateGroupUiModel(
                     label = label,
@@ -252,6 +375,149 @@ class TransactionsViewModel @Inject constructor(
         return "$top is your top loaded expense for this period."
     }
 
+    private fun loadWalletsForFilter(force: Boolean = false) {
+        val state = _uiState.value
+        if (!force && (state.walletsForFilter.isNotEmpty() || state.isLoadingWallets)) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingWallets = true, walletFilterError = null) }
+            when (val result = getWalletsUseCase(page = 1, limit = 100)) {
+                is AppResult.Success -> {
+                    _uiState.update { current ->
+                        val wallets = result.data.map { it.toFilterUiModel() }
+                        current.copy(
+                            walletsForFilter = wallets,
+                            selectedWalletId = current.selectedWalletId?.takeIf { selectedId ->
+                                wallets.any { it.id == selectedId }
+                            },
+                            selectedWalletName = wallets.firstOrNull { it.id == current.selectedWalletId }?.name,
+                            isLoadingWallets = false,
+                            walletFilterError = null,
+                        )
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(isLoadingWallets = false, walletFilterError = result.error)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun loadCategoriesForFilter(force: Boolean = false) {
+        val state = _uiState.value
+        if (!force && (state.categoryTreeForFilter.isNotEmpty() || state.isLoadingCategories)) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingCategories = true, categoryFilterError = null) }
+            when (val result = getCategoriesUseCase(type = null, includeChildren = true)) {
+                is AppResult.Success -> {
+                    val categories = result.data.map { it.toPickerUiModel() }
+                    _uiState.update { current ->
+                        current.copy(
+                            categoryTreeForFilter = categories,
+                            selectedCategoryId = current.selectedCategoryId?.takeIf { selectedId ->
+                                categories.flattenCategories().any { it.id == selectedId && it.isSelectable }
+                            },
+                            selectedCategoryName = categories.flattenCategories()
+                                .firstOrNull { it.id == current.selectedCategoryId && it.isSelectable }
+                                ?.name,
+                            isLoadingCategories = false,
+                            categoryFilterError = null,
+                        )
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(isLoadingCategories = false, categoryFilterError = result.error)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun List<Transaction>.sortedForUi(sortOption: TransactionSortOption): List<Transaction> {
+        return when (sortOption) {
+            TransactionSortOption.NewestFirst -> sortedByDescending { it.occurredAt.orEmpty() }
+            TransactionSortOption.OldestFirst -> sortedBy { it.occurredAt.orEmpty() }
+            TransactionSortOption.AmountHighToLow -> sortedByDescending { it.amount.abs() }
+            TransactionSortOption.AmountLowToHigh -> sortedBy { it.amount.abs() }
+        }
+    }
+
+    private fun Wallet.toFilterUiModel(): WalletFilterUiModel {
+        return WalletFilterUiModel(
+            id = id,
+            name = name,
+            type = type,
+            balanceText = balance.formatMoney(currencyCode),
+            currencyCode = currencyCode,
+            colorKey = color,
+            isDefault = isDefault,
+        )
+    }
+
+    private fun Category.toPickerUiModel(): CategoryPickerUiModel {
+        val childModels = children.map { it.toPickerUiModel() }
+        val pickerType = when (type) {
+            CategoryType.Income -> CategoryPickerType.Income
+            CategoryType.Expense -> CategoryPickerType.Expense
+        }
+        val model = CategoryPickerUiModel(
+            id = id,
+            name = name,
+            type = pickerType,
+            iconKey = iconKey,
+            parentId = parentId,
+            color = color,
+            isSystem = isSystem,
+            children = childModels,
+        )
+        return if (parentId == null && childModels.isEmpty()) {
+            model.copy(children = listOf(model.copy(parentId = id, children = emptyList())))
+        } else {
+            model
+        }
+    }
+
+    private fun List<CategoryPickerUiModel>.flattenCategories(): List<CategoryPickerUiModel> {
+        return flatMap { category -> listOf(category) + category.children.flattenCategories() }
+    }
+
+    private fun TimePeriodDate.toFilterRange(other: TimePeriodDate): TransactionDateRangeFilter {
+        val start = minOf(this, other)
+        val end = maxOf(this, other)
+        return TransactionDateRangeFilter(
+            startDate = start,
+            endDate = end,
+            startIso = start.toIso(endOfDay = false),
+            endIso = end.toIso(endOfDay = true),
+        )
+    }
+
+    private fun TransactionDateRangeFilter.displayLabel(): String {
+        return if (startDate == endDate) {
+            "%02d/%02d".format(Locale.US, startDate.day, startDate.month)
+        } else {
+            "%02d/%02d - %02d/%02d".format(
+                Locale.US,
+                startDate.day,
+                startDate.month,
+                endDate.day,
+                endDate.month,
+            )
+        }
+    }
+
+    private fun TimePeriodDate.toIso(endOfDay: Boolean): String {
+        return "%04d-%02d-%02dT%sZ".format(
+            Locale.US,
+            year,
+            month,
+            day,
+            if (endOfDay) "23:59:59.999" else "00:00:00.000",
+        )
+    }
+
     private fun TransactionTypeFilter.apiKey(): String? {
         return when (this) {
             TransactionTypeFilter.All -> null
@@ -264,8 +530,10 @@ class TransactionsViewModel @Inject constructor(
         return listOf(
             state.selectedTypeFilter != TransactionTypeFilter.All,
             state.searchQuery.isNotBlank(),
-            state.selectedWalletName != null,
-            state.selectedCategoryName != null,
+            state.selectedWalletId != null,
+            state.selectedCategoryId != null,
+            state.selectedDateRange != null,
+            state.selectedSortOption != TransactionSortOption.NewestFirst,
         ).count { it }
     }
 

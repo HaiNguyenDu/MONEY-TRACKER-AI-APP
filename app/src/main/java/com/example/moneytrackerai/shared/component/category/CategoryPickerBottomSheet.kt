@@ -106,6 +106,7 @@ fun CategoryPickerBottomSheet(
     onDismissRequest: () -> Unit,
     onCategorySelected: (CategoryPickerUiModel) -> Unit,
     onApply: (CategoryPickerUiModel) -> Unit,
+    onClearSelection: (() -> Unit)? = null,
     onRetryClick: (() -> Unit)? = null,
     onCreateCategoryClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -141,6 +142,7 @@ fun CategoryPickerBottomSheet(
                 onDismissRequest = onDismissRequest,
                 onCategorySelected = onCategorySelected,
                 onApply = onApply,
+                onClearSelection = onClearSelection,
                 onRetryClick = onRetryClick,
                 onCreateCategoryClick = onCreateCategoryClick,
                 modifier = Modifier.heightIn(max = maxHeight * 0.92f),
@@ -163,6 +165,7 @@ private fun CategoryPickerContent(
     onDismissRequest: () -> Unit,
     onCategorySelected: (CategoryPickerUiModel) -> Unit,
     onApply: (CategoryPickerUiModel) -> Unit,
+    onClearSelection: (() -> Unit)?,
     onRetryClick: (() -> Unit)?,
     onCreateCategoryClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -332,6 +335,7 @@ private fun CategoryPickerContent(
             selectedCategory = selectedCategory,
             onDismissRequest = onDismissRequest,
             onApply = onApply,
+            onClearSelection = onClearSelection,
         )
     }
 }
@@ -789,6 +793,7 @@ private fun CategoryPickerFooter(
     selectedCategory: CategoryPickerUiModel?,
     onDismissRequest: () -> Unit,
     onApply: (CategoryPickerUiModel) -> Unit,
+    onClearSelection: (() -> Unit)?,
 ) {
     Column(
         modifier = Modifier
@@ -804,8 +809,20 @@ private fun CategoryPickerFooter(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MtOutlinedButton(
-                text = stringResource(id = R.string.common_cancel),
-                onClick = onDismissRequest,
+                text = stringResource(
+                    id = if (onClearSelection != null && selectedCategory != null) {
+                        R.string.transaction_filter_clear
+                    } else {
+                        R.string.common_cancel
+                    }
+                ),
+                onClick = {
+                    if (onClearSelection != null && selectedCategory != null) {
+                        onClearSelection()
+                    } else {
+                        onDismissRequest()
+                    }
+                },
                 modifier = Modifier.weight(0.86f),
             )
             PressScaleBox(modifier = Modifier.weight(1.35f)) {
@@ -1095,6 +1112,7 @@ private fun CategoryPickerExpensePreview() {
         onDismissRequest = {},
         onCategorySelected = {},
         onApply = {},
+        onClearSelection = null,
         onRetryClick = {},
         onCreateCategoryClick = {},
         modifier = Modifier.height(760.dp),
@@ -1117,6 +1135,7 @@ private fun CategoryPickerIncomePreview() {
         onDismissRequest = {},
         onCategorySelected = {},
         onApply = {},
+        onClearSelection = null,
         onRetryClick = {},
         onCreateCategoryClick = null,
         modifier = Modifier.height(760.dp),

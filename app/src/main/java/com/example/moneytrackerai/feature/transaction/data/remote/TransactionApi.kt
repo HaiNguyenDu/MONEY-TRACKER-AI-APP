@@ -22,6 +22,8 @@ interface TransactionApi {
         @Query("walletId") walletId: String?,
         @Query("categoryId") categoryId: String?,
         @Query("search") search: String?,
+        @Query("sortBy") sortBy: String?,
+        @Query("sortOrder") sortOrder: String?,
         @Query("page") page: Int,
         @Query("limit") limit: Int,
     ): Response<JsonElement>

@@ -52,6 +52,8 @@ class TransactionRepositoryImpl @Inject constructor(
         walletId: String?,
         categoryId: String?,
         search: String?,
+        sortBy: String?,
+        sortOrder: String?,
         page: Int,
         limit: Int,
     ): AppResult<List<Transaction>> {
@@ -63,6 +65,8 @@ class TransactionRepositoryImpl @Inject constructor(
                 walletId = walletId,
                 categoryId = categoryId,
                 search = search,
+                sortBy = sortBy,
+                sortOrder = sortOrder,
                 page = page,
                 limit = limit,
             )
@@ -79,6 +83,8 @@ class TransactionRepositoryImpl @Inject constructor(
         walletId: String?,
         categoryId: String?,
         search: String?,
+        sortBy: String?,
+        sortOrder: String?,
         page: Int,
         limit: Int,
     ): AppResult<TransactionPage> {
@@ -90,6 +96,8 @@ class TransactionRepositoryImpl @Inject constructor(
                 walletId = walletId,
                 categoryId = categoryId,
                 search = search,
+                sortBy = sortBy,
+                sortOrder = sortOrder,
                 page = page,
                 limit = limit,
             )

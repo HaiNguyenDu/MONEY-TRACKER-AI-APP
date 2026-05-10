@@ -15,6 +15,8 @@ interface TransactionRepository {
         walletId: String? = null,
         categoryId: String? = null,
         search: String? = null,
+        sortBy: String? = null,
+        sortOrder: String? = null,
         page: Int = 1,
         limit: Int = 50,
     ): AppResult<List<Transaction>>
@@ -26,6 +28,8 @@ interface TransactionRepository {
         walletId: String? = null,
         categoryId: String? = null,
         search: String? = null,
+        sortBy: String? = null,
+        sortOrder: String? = null,
         page: Int = 1,
         limit: Int = 30,
     ): AppResult<TransactionPage>

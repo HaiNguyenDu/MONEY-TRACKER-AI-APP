@@ -3,8 +3,10 @@ package com.example.moneytrackerai.feature.transaction.data.remote
 import com.example.moneytrackerai.feature.transaction.data.remote.dto.CreateTransactionRequestDto
 import com.google.gson.JsonElement
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.Response
 import retrofit2.http.GET
+import retrofit2.http.Path
 import retrofit2.http.POST
 import retrofit2.http.Query
 
@@ -26,5 +28,15 @@ interface TransactionApi {
         @Query("sortOrder") sortOrder: String?,
         @Query("page") page: Int,
         @Query("limit") limit: Int,
+    ): Response<JsonElement>
+
+    @GET("transactions/{id}")
+    suspend fun getTransaction(
+        @Path("id") id: String,
+    ): Response<JsonElement>
+
+    @DELETE("transactions/{id}")
+    suspend fun deleteTransaction(
+        @Path("id") id: String,
     ): Response<JsonElement>
 }

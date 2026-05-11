@@ -8,6 +8,10 @@ import com.example.moneytrackerai.feature.transaction.domain.model.TransactionPa
 interface TransactionRepository {
     suspend fun createTransaction(draft: CreateTransactionDraft): AppResult<Transaction>
 
+    suspend fun getTransaction(id: String): AppResult<Transaction>
+
+    suspend fun deleteTransaction(id: String): AppResult<Unit>
+
     suspend fun getTransactions(
         startDate: String,
         endDate: String,

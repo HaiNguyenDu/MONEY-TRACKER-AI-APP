@@ -69,6 +69,16 @@ sealed interface AppRoute : NavigationDestination {
         }
     }
 
+    data object TransactionDetail : AppRoute {
+        const val TransactionIdArg = "transactionId"
+        const val BaseRoute = "transaction_detail"
+        override val route: String = "$BaseRoute/{$TransactionIdArg}"
+
+        fun createRoute(transactionId: String): String {
+            return "$BaseRoute/${Uri.encode(transactionId)}"
+        }
+    }
+
     data object Budget : AppRoute {
         override val route: String = "budget"
     }

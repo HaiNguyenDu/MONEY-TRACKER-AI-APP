@@ -23,6 +23,7 @@ class TransactionRepositoryImpl @Inject constructor(
                     ?: Transaction(
                         id = "",
                         title = draft.title.orEmpty(),
+                        description = draft.description,
                         note = draft.note,
                         amount = draft.amount,
                         currencyCode = draft.currencyCode,
@@ -34,6 +35,10 @@ class TransactionRepositoryImpl @Inject constructor(
                         walletName = null,
                         walletType = null,
                         occurredAt = draft.date,
+                        createdAt = null,
+                        updatedAt = null,
+                        imageUrls = draft.imageUrls,
+                        items = emptyList(),
                         hasLocation = draft.locationId != null || draft.placeId != null,
                         hasAttachment = draft.imageUrls.isNotEmpty(),
                         isExcludedFromReport = draft.isExcludedFromReport,
@@ -41,6 +46,27 @@ class TransactionRepositoryImpl @Inject constructor(
                     )
                 AppResult.Success(transaction)
             }
+            is AppResult.Error -> result
+        }
+    }
+
+    override suspend fun getTransaction(id: String): AppResult<Transaction> {
+        return when (val result = remoteDataSource.getTransaction(id)) {
+            is AppResult.Success -> {
+                val transaction = result.data.toTransactionDtoOrNull()?.toDomain()
+                if (transaction != null && transaction.id.isNotBlank()) {
+                    AppResult.Success(transaction)
+                } else {
+                    AppResult.Error(com.example.moneytrackerai.core.common.result.AppError.NotFound())
+                }
+            }
+            is AppResult.Error -> result
+        }
+    }
+
+    override suspend fun deleteTransaction(id: String): AppResult<Unit> {
+        return when (val result = remoteDataSource.deleteTransaction(id)) {
+            is AppResult.Success -> AppResult.Success(Unit)
             is AppResult.Error -> result
         }
     }

@@ -7,8 +7,10 @@ import retrofit2.http.DELETE
 import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Path
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Query
+import com.example.moneytrackerai.feature.transaction.data.remote.dto.UpdateTransactionRequestDto
 
 interface TransactionApi {
     @POST("transactions")
@@ -33,6 +35,12 @@ interface TransactionApi {
     @GET("transactions/{id}")
     suspend fun getTransaction(
         @Path("id") id: String,
+    ): Response<JsonElement>
+
+    @PATCH("transactions/{id}")
+    suspend fun updateTransaction(
+        @Path("id") id: String,
+        @Body request: UpdateTransactionRequestDto,
     ): Response<JsonElement>
 
     @DELETE("transactions/{id}")

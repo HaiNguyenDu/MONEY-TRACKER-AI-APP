@@ -9,6 +9,9 @@ import java.math.BigDecimal
 
 data class AddTransactionUiState(
     val isLoading: Boolean = true,
+    val mode: TransactionFormMode = TransactionFormMode.Create,
+    val transactionId: String? = null,
+    val isInitialLoading: Boolean = false,
     val isSaving: Boolean = false,
     val type: TransactionType = TransactionType.Expense,
     val amountText: String = "",
@@ -24,11 +27,14 @@ data class AddTransactionUiState(
     val selectedDateLabel: String = "Today",
     val selectedTimeLabel: String = currentTimeLabel(),
     val title: String = "",
+    val description: String = "",
     val note: String = "",
     val items: List<TransactionItemUiModel> = emptyList(),
     val attachments: List<TransactionAttachmentUiModel> = emptyList(),
     val selectedLocation: TransactionLocationUiModel? = null,
     val isExcludedFromReport: Boolean = false,
+    val uploadIds: List<String> = emptyList(),
+    val isAiDetection: Boolean = false,
     val aiSuggestionVisible: Boolean = true,
     val aiSuggestionCategory: TransactionCategoryOptionUiModel? = null,
     val fieldErrors: Map<AddTransactionField, Int> = emptyMap(),
@@ -36,6 +42,8 @@ data class AddTransactionUiState(
     val itemEditor: TransactionItemEditorUiState? = null,
     val showWalletPicker: Boolean = false,
     val showCategoryPicker: Boolean = false,
+    val showDiscardDialog: Boolean = false,
+    val hasUnsavedChanges: Boolean = false,
 ) {
     val amount: BigDecimal?
         get() = amountText.toBigDecimalOrNull()
@@ -65,6 +73,7 @@ data class AddTransactionUiState(
 
     val isSaveEnabled: Boolean
         get() = !isSaving &&
+            !isInitialLoading &&
             amount != null &&
             amount!! > BigDecimal.ZERO &&
             selectedWallet != null &&
@@ -74,6 +83,7 @@ data class AddTransactionUiState(
 enum class AddTransactionField {
     Amount,
     Wallet,
+    Category,
     Date,
 }
 
@@ -137,6 +147,7 @@ fun AddTransactionField.errorStringRes(): Int {
     return when (this) {
         AddTransactionField.Amount -> R.string.add_transaction_error_amount_invalid
         AddTransactionField.Wallet -> R.string.add_transaction_error_wallet_required
+        AddTransactionField.Category -> R.string.add_transaction_error_category_required
         AddTransactionField.Date -> R.string.add_transaction_error_date_required
     }
 }

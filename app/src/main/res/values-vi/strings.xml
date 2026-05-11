@@ -65,6 +65,7 @@
     <string name="notification_info_title">Thông báo</string>
     <string name="notification_wallet_created">Đã tạo ví</string>
     <string name="notification_transaction_created">Đã lưu giao dịch</string>
+    <string name="notification_transaction_updated">Đã cập nhật giao dịch</string>
     <string name="notification_transaction_deleted">Đã xóa giao dịch</string>
 
     <string name="wallet_add_title">Thêm ví</string>
@@ -294,7 +295,20 @@
     <string name="add_transaction_save">Lưu giao dịch</string>
     <string name="add_transaction_error_amount_invalid">Nhập số tiền lớn hơn 0.</string>
     <string name="add_transaction_error_wallet_required">Vui lòng chọn ví.</string>
+    <string name="add_transaction_error_category_required">Vui lòng chọn danh mục.</string>
     <string name="add_transaction_error_date_required">Vui lòng chọn ngày giao dịch.</string>
+    <string name="edit_transaction_title">Sửa giao dịch</string>
+    <string name="edit_transaction_subtitle">Cập nhật chi tiết giao dịch</string>
+    <string name="edit_transaction_save_changes">Lưu thay đổi</string>
+    <string name="edit_transaction_loading">Đang tải giao dịch</string>
+    <string name="edit_transaction_loading_description">Đang chuẩn bị dữ liệu hiện có để chỉnh sửa.</string>
+    <string name="edit_transaction_load_error">Không thể tải giao dịch</string>
+    <string name="edit_transaction_description_optional">Mô tả (tùy chọn)</string>
+    <string name="edit_transaction_description_placeholder">Thông tin bổ sung cho giao dịch này</string>
+    <string name="edit_transaction_discard_title">Bỏ thay đổi?</string>
+    <string name="edit_transaction_discard_message">Các thay đổi của bạn sẽ không được lưu.</string>
+    <string name="edit_transaction_keep_editing">Tiếp tục sửa</string>
+    <string name="edit_transaction_discard_confirm">Bỏ thay đổi</string>
     <string name="profile_title">Hồ sơ</string>
     <string name="profile_skeleton">Cài đặt hồ sơ sẽ được bổ sung sớm.</string>
     <string name="ai_chat_skeleton">Trò chuyện tài chính AI sẽ được bổ sung sớm.</string>

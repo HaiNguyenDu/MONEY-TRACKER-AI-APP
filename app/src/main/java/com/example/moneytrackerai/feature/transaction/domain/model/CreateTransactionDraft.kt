@@ -23,6 +23,26 @@ data class CreateTransactionDraft(
     val items: List<CreateTransactionItemDraft>,
 )
 
+data class UpdateTransactionDraft(
+    val transactionId: String,
+    val title: String?,
+    val description: String?,
+    val type: TransactionType,
+    val amount: BigDecimal,
+    val currencyCode: String,
+    val date: String,
+    val note: String?,
+    val imageUrls: List<String>,
+    val uploadIds: List<String>,
+    val isAiDetection: Boolean,
+    val isExcludedFromReport: Boolean,
+    val walletId: String,
+    val categoryId: String?,
+    val locationId: String?,
+    val placeId: String?,
+    val items: List<CreateTransactionItemDraft>,
+)
+
 data class CreateTransactionItemDraft(
     val name: String,
     val quantity: Int,

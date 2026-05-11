@@ -3,6 +3,7 @@ package com.example.moneytrackerai.feature.transaction.data.remote
 import com.example.moneytrackerai.core.common.result.AppResult
 import com.example.moneytrackerai.core.network.safeApiCall
 import com.example.moneytrackerai.feature.transaction.data.remote.dto.CreateTransactionRequestDto
+import com.example.moneytrackerai.feature.transaction.data.remote.dto.UpdateTransactionRequestDto
 import com.google.gson.JsonElement
 import javax.inject.Inject
 
@@ -48,6 +49,15 @@ class TransactionRemoteDataSource @Inject constructor(
     suspend fun getTransaction(id: String): AppResult<JsonElement> {
         return safeApiCall {
             api.getTransaction(id)
+        }
+    }
+
+    suspend fun updateTransaction(
+        id: String,
+        request: UpdateTransactionRequestDto,
+    ): AppResult<JsonElement> {
+        return safeApiCall {
+            api.updateTransaction(id, request)
         }
     }
 

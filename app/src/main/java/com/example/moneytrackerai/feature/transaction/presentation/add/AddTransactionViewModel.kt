@@ -4,14 +4,19 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.navigation.AppRoute
 import com.example.moneytrackerai.core.model.Category
 import com.example.moneytrackerai.core.model.CategoryType
 import com.example.moneytrackerai.feature.category.domain.usecase.GetCategoriesUseCase
 import com.example.moneytrackerai.feature.transaction.domain.model.CreateTransactionDraft
 import com.example.moneytrackerai.feature.transaction.domain.model.CreateTransactionItemDraft
+import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionType
+import com.example.moneytrackerai.feature.transaction.domain.model.UpdateTransactionDraft
 import com.example.moneytrackerai.feature.transaction.presentation.add.component.TransactionItemFormResult
 import com.example.moneytrackerai.feature.transaction.domain.usecase.CreateTransactionUseCase
+import com.example.moneytrackerai.feature.transaction.domain.usecase.GetTransactionDetailUseCase
+import com.example.moneytrackerai.feature.transaction.domain.usecase.UpdateTransactionUseCase
 import com.example.moneytrackerai.feature.wallet.domain.model.Wallet
 import com.example.moneytrackerai.feature.wallet.domain.model.WalletType
 import com.example.moneytrackerai.feature.wallet.domain.usecase.GetWalletsUseCase
@@ -30,16 +35,29 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class AddTransactionViewModel @Inject constructor(
     private val createTransactionUseCase: CreateTransactionUseCase,
+    private val updateTransactionUseCase: UpdateTransactionUseCase,
+    private val getTransactionDetailUseCase: GetTransactionDetailUseCase,
     private val getWalletsUseCase: GetWalletsUseCase,
     private val getCategoriesUseCase: GetCategoriesUseCase,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
+    private val editTransactionId: String = savedStateHandle
+        .get<String>(AppRoute.EditTransaction.TransactionIdArg)
+        .orEmpty()
+    private val mode: TransactionFormMode = editTransactionId
+        .takeIf { it.isNotBlank() }
+        ?.let(TransactionFormMode::Edit)
+        ?: TransactionFormMode.Create
     private val initialType = TransactionType.fromKey(savedStateHandle[AddTransactionTypeArg])
 
     private val _uiState = MutableStateFlow(
         AddTransactionUiState(
+            mode = mode,
+            transactionId = editTransactionId.takeIf { it.isNotBlank() },
+            isInitialLoading = mode is TransactionFormMode.Edit,
             type = initialType,
+            aiSuggestionVisible = mode == TransactionFormMode.Create,
         )
     )
     val uiState = _uiState.asStateFlow()
@@ -50,18 +68,22 @@ class AddTransactionViewModel @Inject constructor(
     init {
         loadWallets()
         loadCategories()
+        if (mode is TransactionFormMode.Edit) {
+            loadTransaction()
+        }
     }
 
     fun onEvent(event: AddTransactionUiEvent) {
         when (event) {
             AddTransactionUiEvent.OnBackClick,
             AddTransactionUiEvent.OnCancelClick,
-            -> sendEffect(AddTransactionUiEffect.NavigateBack)
+            -> handleExitRequest()
             is AddTransactionUiEvent.OnTypeSelected -> selectType(event.type)
             is AddTransactionUiEvent.OnAmountChanged -> updateAmount(event.amount)
             AddTransactionUiEvent.OnCurrencyClick -> sendEffect(AddTransactionUiEffect.OpenCurrencyPicker)
-            is AddTransactionUiEvent.OnCurrencyChanged -> _uiState.update { it.copy(currencyCode = event.currencyCode) }
-            is AddTransactionUiEvent.OnTitleChanged -> _uiState.update { it.copy(title = event.title) }
+            is AddTransactionUiEvent.OnCurrencyChanged -> _uiState.update { it.copy(currencyCode = event.currencyCode, hasUnsavedChanges = true) }
+            is AddTransactionUiEvent.OnTitleChanged -> _uiState.update { it.copy(title = event.title, hasUnsavedChanges = true) }
+            is AddTransactionUiEvent.OnDescriptionChanged -> _uiState.update { it.copy(description = event.description, hasUnsavedChanges = true) }
             AddTransactionUiEvent.OnWalletClick -> _uiState.update { it.copy(showWalletPicker = true) }
             is AddTransactionUiEvent.OnWalletSelected -> {
                 _uiState.update {
@@ -70,6 +92,7 @@ class AddTransactionViewModel @Inject constructor(
                         currencyCode = event.wallet.currencyCode,
                         showWalletPicker = false,
                         fieldErrors = it.fieldErrors - AddTransactionField.Wallet,
+                        hasUnsavedChanges = true,
                     )
                 }
             }
@@ -80,24 +103,37 @@ class AddTransactionViewModel @Inject constructor(
             }
             AddTransactionUiEvent.OnRetryCategoriesClick -> loadCategories(force = true)
             is AddTransactionUiEvent.OnCategorySelected -> {
-                _uiState.update { it.copy(selectedCategory = event.category, showCategoryPicker = false) }
+                _uiState.update {
+                    it.copy(
+                        selectedCategory = event.category,
+                        showCategoryPicker = false,
+                        fieldErrors = it.fieldErrors - AddTransactionField.Category,
+                        hasUnsavedChanges = true,
+                    )
+                }
             }
             AddTransactionUiEvent.OnDismissCategoryPicker -> _uiState.update { it.copy(showCategoryPicker = false) }
             AddTransactionUiEvent.OnDateTimeClick -> sendEffect(AddTransactionUiEffect.OpenDateTimePicker)
-            is AddTransactionUiEvent.OnNoteChanged -> _uiState.update { it.copy(note = event.note) }
+            is AddTransactionUiEvent.OnNoteChanged -> _uiState.update { it.copy(note = event.note, hasUnsavedChanges = true) }
             AddTransactionUiEvent.OnConfirmAiSuggestion -> {
                 _uiState.update {
                     val suggestion = it.aiSuggestionCategory ?: return@update it
                     it.copy(
                         selectedCategory = suggestion,
                         aiSuggestionVisible = false,
+                        hasUnsavedChanges = true,
                     )
                 }
             }
             AddTransactionUiEvent.OnAddItemClick -> _uiState.update { it.copy(itemEditor = TransactionItemEditorUiState()) }
             is AddTransactionUiEvent.OnEditItemClick -> editItem(event.itemId)
             is AddTransactionUiEvent.OnDeleteItemClick -> {
-                _uiState.update { state -> state.copy(items = state.items.filterNot { it.id == event.itemId }) }
+                _uiState.update { state ->
+                    state.copy(
+                        items = state.items.filterNot { it.id == event.itemId },
+                        hasUnsavedChanges = true,
+                    )
+                }
             }
             is AddTransactionUiEvent.OnItemFormSaved -> saveItem(event.result)
             AddTransactionUiEvent.OnDismissItemEditor -> _uiState.update { it.copy(itemEditor = null) }
@@ -105,12 +141,42 @@ class AddTransactionViewModel @Inject constructor(
             AddTransactionUiEvent.OnRetakePhotoClick,
             AddTransactionUiEvent.OnUploadNewAttachmentClick,
             -> sendEffect(AddTransactionUiEffect.OpenAttachmentOptions)
+            is AddTransactionUiEvent.OnRemoveImageClick -> {
+                _uiState.update { state ->
+                    state.copy(
+                        attachments = state.attachments.filterNot { it.url == event.url },
+                        hasUnsavedChanges = true,
+                    )
+                }
+            }
             AddTransactionUiEvent.OnLocationClick -> sendEffect(AddTransactionUiEffect.OpenLocationPicker)
             is AddTransactionUiEvent.OnExcludeFromReportChanged -> {
-                _uiState.update { it.copy(isExcludedFromReport = event.excluded) }
+                _uiState.update { it.copy(isExcludedFromReport = event.excluded, hasUnsavedChanges = true) }
             }
             AddTransactionUiEvent.OnSaveClick -> saveTransaction()
+            AddTransactionUiEvent.OnRetryClick -> {
+                if (mode is TransactionFormMode.Edit) {
+                    loadTransaction()
+                } else {
+                    loadWallets()
+                    loadCategories(force = true)
+                }
+            }
+            AddTransactionUiEvent.OnDismissDiscardDialog -> _uiState.update { it.copy(showDiscardDialog = false) }
+            AddTransactionUiEvent.OnConfirmDiscard -> {
+                _uiState.update { it.copy(showDiscardDialog = false) }
+                sendEffect(AddTransactionUiEffect.NavigateBack)
+            }
             AddTransactionUiEvent.OnDismissError -> _uiState.update { it.copy(generalError = null) }
+        }
+    }
+
+    private fun handleExitRequest() {
+        val state = uiState.value
+        if (state.mode is TransactionFormMode.Edit && state.hasUnsavedChanges) {
+            _uiState.update { it.copy(showDiscardDialog = true) }
+        } else {
+            sendEffect(AddTransactionUiEffect.NavigateBack)
         }
     }
 
@@ -128,8 +194,10 @@ class AddTransactionViewModel @Inject constructor(
                         it.copy(
                             categoryTree = tree,
                             categories = typedCategories,
-                            selectedCategory = it.selectedCategory
-                                ?.takeIf { selected -> selected.type == currentType && typedCategories.any { category -> category.id == selected.id } },
+                            selectedCategory = it.selectedCategory?.let { selected ->
+                                typedCategories.firstOrNull { category -> category.id == selected.id }
+                                    ?: selected.takeIf { selected.type == currentType }
+                            },
                             aiSuggestionCategory = typedCategories.firstOrNull() ?: it.aiSuggestionCategory,
                             isCategoryLoading = false,
                             categoryError = null,
@@ -154,8 +222,12 @@ class AddTransactionViewModel @Inject constructor(
             when (val result = getWalletsUseCase(page = 1, limit = 50)) {
                 is AppResult.Success -> {
                     val walletOptions = result.data.map { it.toOptionUiModel() }
-                    val selected = walletOptions.firstOrNull { it.isDefault } ?: walletOptions.firstOrNull()
                     _uiState.update {
+                        val selected = when {
+                            it.selectedWallet != null -> walletOptions.firstOrNull { wallet -> wallet.id == it.selectedWallet.id } ?: it.selectedWallet
+                            it.mode is TransactionFormMode.Edit -> null
+                            else -> walletOptions.firstOrNull { wallet -> wallet.isDefault } ?: walletOptions.firstOrNull()
+                        }
                         it.copy(
                             isLoading = false,
                             wallets = walletOptions,
@@ -174,6 +246,40 @@ class AddTransactionViewModel @Inject constructor(
         }
     }
 
+    private fun loadTransaction() {
+        if (editTransactionId.isBlank()) {
+            _uiState.update {
+                it.copy(
+                    isInitialLoading = false,
+                    isLoading = false,
+                    generalError = com.example.moneytrackerai.core.common.result.AppError.NotFound(),
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isInitialLoading = true, generalError = null) }
+            when (val result = getTransactionDetailUseCase(editTransactionId)) {
+                is AppResult.Success -> {
+                    _uiState.update { current ->
+                        current.prefillFromTransaction(result.data)
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isInitialLoading = false,
+                            isLoading = false,
+                            generalError = result.error,
+                        )
+                    }
+                    sendEffect(AddTransactionUiEffect.ShowError(result.error))
+                }
+            }
+        }
+    }
+
     private fun selectType(type: TransactionType) {
         val categories = uiState.value.categoryTree.selectableChildrenFor(type)
         _uiState.update {
@@ -182,6 +288,7 @@ class AddTransactionViewModel @Inject constructor(
                 categories = categories,
                 selectedCategory = null,
                 aiSuggestionCategory = categories.firstOrNull(),
+                hasUnsavedChanges = true,
             )
         }
     }
@@ -192,6 +299,7 @@ class AddTransactionViewModel @Inject constructor(
             it.copy(
                 amountText = sanitized,
                 fieldErrors = it.fieldErrors - AddTransactionField.Amount,
+                hasUnsavedChanges = true,
             )
         }
     }
@@ -247,7 +355,11 @@ class AddTransactionViewModel @Inject constructor(
             } else {
                 it.items.map { current -> if (current.id == editor.editingItemId) item else current }
             }
-            it.copy(items = nextItems, itemEditor = null)
+            it.copy(
+                items = nextItems,
+                itemEditor = null,
+                hasUnsavedChanges = true,
+            )
         }
     }
 
@@ -259,6 +371,9 @@ class AddTransactionViewModel @Inject constructor(
             }
             if (state.selectedWallet == null) {
                 put(AddTransactionField.Wallet, AddTransactionField.Wallet.errorStringRes())
+            }
+            if (state.selectedCategory == null) {
+                put(AddTransactionField.Category, AddTransactionField.Category.errorStringRes())
             }
             if (state.selectedDateIso.isBlank()) {
                 put(AddTransactionField.Date, AddTransactionField.Date.errorStringRes())
@@ -273,46 +388,18 @@ class AddTransactionViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, generalError = null) }
-            val draft = CreateTransactionDraft(
-                title = state.title.trim().takeIf { it.isNotEmpty() },
-                description = state.note.trim().takeIf { it.isNotEmpty() },
-                type = state.type,
-                amount = amount,
-                currencyCode = state.currencyCode,
-                date = state.selectedDateIso,
-                note = state.note.trim().takeIf { it.isNotEmpty() },
-                imageUrls = state.attachments.map { it.url },
-                isAiDetection = state.aiSuggestionVisible,
-                isExcludedFromReport = state.isExcludedFromReport,
-                exchangeRate = null,
-                rawAmount = null,
-                rawCurrencyCode = null,
-                walletId = wallet.id,
-                categoryId = state.selectedCategory?.id,
-                locationId = state.selectedLocation?.id,
-                placeId = state.selectedLocation?.placeId,
-                items = state.items.map { item ->
-                    CreateTransactionItemDraft(
-                        name = item.name,
-                        quantity = item.quantity,
-                        unitPrice = item.unitPriceText.toMoneyOrNull() ?: BigDecimal.ZERO,
-                        amount = item.amount,
-                        currencyCode = item.currencyCode,
-                        type = state.type,
-                        note = item.note,
-                        isAutoGenerated = item.isAutoGenerated,
-                        isAiDetection = item.isAiDetection,
-                        isExcludedFromReport = item.isExcludedFromReport || state.isExcludedFromReport,
-                        categoryId = item.categoryId ?: state.selectedCategory?.id,
-                        walletId = wallet.id,
-                    )
-                },
-            )
-            when (val result = createTransactionUseCase(draft)) {
+            val result = when (val currentMode = state.mode) {
+                TransactionFormMode.Create -> createTransactionUseCase(state.toCreateDraft(wallet, amount))
+                is TransactionFormMode.Edit -> updateTransactionUseCase(state.toUpdateDraft(currentMode.transactionId, wallet, amount))
+            }
+            when (result) {
                 is AppResult.Success -> {
-                    _uiState.update { it.copy(isSaving = false) }
+                    _uiState.update { it.copy(isSaving = false, hasUnsavedChanges = false) }
                     sendEffect(AddTransactionUiEffect.ShowSuccess)
-                    sendEffect(AddTransactionUiEffect.NavigateAfterSave)
+                    when (state.mode) {
+                        TransactionFormMode.Create -> sendEffect(AddTransactionUiEffect.NavigateAfterSave)
+                        is TransactionFormMode.Edit -> sendEffect(AddTransactionUiEffect.NavigateToTransactionDetail(result.data.id.ifBlank { state.transactionId.orEmpty() }))
+                    }
                 }
                 is AppResult.Error -> {
                     _uiState.update { it.copy(isSaving = false, generalError = result.error) }
@@ -320,6 +407,156 @@ class AddTransactionViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun AddTransactionUiState.toCreateDraft(
+        wallet: TransactionWalletOptionUiModel,
+        amount: BigDecimal,
+    ): CreateTransactionDraft {
+        return CreateTransactionDraft(
+            title = title.cleanOrNull(),
+            description = description.cleanOrNull(),
+            type = type,
+            amount = amount,
+            currencyCode = currencyCode,
+            date = selectedDateIso,
+            note = note.cleanOrNull(),
+            imageUrls = attachments.map { it.url },
+            isAiDetection = aiSuggestionVisible,
+            isExcludedFromReport = isExcludedFromReport,
+            exchangeRate = null,
+            rawAmount = null,
+            rawCurrencyCode = null,
+            walletId = wallet.id,
+            categoryId = selectedCategory?.id,
+            locationId = selectedLocation?.id,
+            placeId = selectedLocation?.placeId,
+            items = toItemDrafts(wallet.id),
+        )
+    }
+
+    private fun AddTransactionUiState.toUpdateDraft(
+        transactionId: String,
+        wallet: TransactionWalletOptionUiModel,
+        amount: BigDecimal,
+    ): UpdateTransactionDraft {
+        return UpdateTransactionDraft(
+            transactionId = transactionId,
+            title = title.cleanOrNull(),
+            description = description.cleanOrNull(),
+            type = type,
+            amount = amount,
+            currencyCode = currencyCode,
+            date = selectedDateIso,
+            note = note.cleanOrNull(),
+            imageUrls = attachments.map { it.url },
+            uploadIds = uploadIds,
+            isAiDetection = isAiDetection,
+            isExcludedFromReport = isExcludedFromReport,
+            walletId = wallet.id,
+            categoryId = selectedCategory?.id,
+            locationId = selectedLocation?.id,
+            placeId = selectedLocation?.placeId,
+            items = toItemDrafts(wallet.id),
+        )
+    }
+
+    private fun AddTransactionUiState.toItemDrafts(walletId: String): List<CreateTransactionItemDraft> {
+        return items.map { item ->
+            CreateTransactionItemDraft(
+                name = item.name,
+                quantity = item.quantity,
+                unitPrice = item.unitPriceText.toMoneyOrNull() ?: BigDecimal.ZERO,
+                amount = item.amount,
+                currencyCode = item.currencyCode,
+                type = type,
+                note = item.note,
+                isAutoGenerated = item.isAutoGenerated,
+                isAiDetection = item.isAiDetection,
+                isExcludedFromReport = item.isExcludedFromReport || isExcludedFromReport,
+                categoryId = item.categoryId ?: selectedCategory?.id,
+                walletId = walletId,
+            )
+        }
+    }
+
+    private fun AddTransactionUiState.prefillFromTransaction(transaction: Transaction): AddTransactionUiState {
+        val dateLabels = transaction.occurredAt.toDateLabels()
+        val matchingWallet = transaction.walletId?.let { walletId ->
+            wallets.firstOrNull { it.id == walletId }
+        }
+        val fallbackWallet = transaction.walletId?.let { walletId ->
+            TransactionWalletOptionUiModel(
+                id = walletId,
+                name = transaction.walletName ?: "Selected wallet",
+                currencyCode = transaction.currencyCode.ifBlank { "VND" },
+                typeLabel = transaction.walletType ?: "Wallet",
+                iconKey = null,
+                isDefault = false,
+            )
+        }
+        val transactionType = transaction.type
+        val matchingCategory = transaction.categoryId?.let { categoryId ->
+            categoryTree.selectableChildrenFor(transactionType).firstOrNull { it.id == categoryId }
+        }
+        val fallbackCategory = transaction.categoryId?.let { categoryId ->
+            TransactionCategoryOptionUiModel(
+                id = categoryId,
+                name = transaction.categoryName ?: "Selected category",
+                iconKey = transaction.categoryIcon.orEmpty(),
+                type = transactionType,
+            )
+        }
+        return copy(
+            isInitialLoading = false,
+            isLoading = false,
+            generalError = null,
+            type = transactionType,
+            amountText = transaction.amount.abs().stripTrailingZeros().toPlainString(),
+            currencyCode = transaction.currencyCode.ifBlank { "VND" },
+            selectedWallet = matchingWallet ?: fallbackWallet,
+            categories = categoryTree.selectableChildrenFor(transactionType),
+            selectedCategory = matchingCategory ?: fallbackCategory,
+            selectedDateIso = transaction.occurredAt.cleanOrNull() ?: selectedDateIso,
+            selectedDateLabel = dateLabels.first,
+            selectedTimeLabel = dateLabels.second,
+            title = transaction.title,
+            description = transaction.description.orEmpty(),
+            note = transaction.note.orEmpty(),
+            items = transaction.items.map { item ->
+                val quantity = item.quantity.toIntOrSafe()
+                TransactionItemUiModel(
+                    id = item.id.ifBlank { "item-${item.name}-${item.amount}" },
+                    name = item.name.ifBlank { "Item" },
+                    quantity = quantity,
+                    unitPriceText = item.unitPrice.stripTrailingZeros().toPlainString(),
+                    amount = item.amount.abs(),
+                    currencyCode = item.currencyCode.ifBlank { transaction.currencyCode.ifBlank { "VND" } },
+                    categoryId = item.categoryId,
+                    categoryName = item.categoryName,
+                    categoryIconKey = item.categoryIcon,
+                    note = item.note,
+                    isExcludedFromReport = item.isExcludedFromReport,
+                    isAutoGenerated = item.isAutoGenerated,
+                    isAiDetection = item.isAiDetection,
+                )
+            },
+            attachments = transaction.imageUrls.mapIndexed { index, url ->
+                TransactionAttachmentUiModel(
+                    url = url,
+                    label = "Image ${index + 1}",
+                )
+            },
+            isExcludedFromReport = transaction.isExcludedFromReport,
+            aiSuggestionVisible = false,
+            isAiDetection = transaction.isAiDetection,
+            fieldErrors = emptyMap(),
+            itemEditor = null,
+            showWalletPicker = false,
+            showCategoryPicker = false,
+            showDiscardDialog = false,
+            hasUnsavedChanges = false,
+        )
     }
 
     private fun Wallet.toOptionUiModel(): TransactionWalletOptionUiModel {
@@ -428,6 +665,41 @@ class AddTransactionViewModel @Inject constructor(
             .trim()
             .takeIf { it.isNotBlank() }
             ?.let { runCatching { BigDecimal(it) }.getOrNull() }
+    }
+
+    private fun String?.cleanOrNull(): String? {
+        return this?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+    private fun String?.toDateLabels(): Pair<String, String> {
+        val cleaned = cleanOrNull()
+        val parsed = cleaned?.let { value ->
+            listOf(
+                "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+                "yyyy-MM-dd'T'HH:mm:ss'Z'",
+                "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+                "yyyy-MM-dd'T'HH:mm:ssXXX",
+                "yyyy-MM-dd",
+            ).firstNotNullOfOrNull { pattern ->
+                runCatching {
+                    java.text.SimpleDateFormat(pattern, java.util.Locale.US).apply {
+                        timeZone = java.util.TimeZone.getTimeZone("UTC")
+                    }.parse(value)
+                }.getOrNull()
+            }
+        }
+        if (parsed == null) {
+            val timeText = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.US)
+                .format(java.util.Calendar.getInstance().time)
+            return "Today" to timeText
+        }
+        val dateText = java.text.SimpleDateFormat("MMM dd, yyyy", java.util.Locale.US).format(parsed)
+        val timeText = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.US).format(parsed)
+        return dateText to timeText
+    }
+
+    private fun BigDecimal.toIntOrSafe(): Int {
+        return runCatching { toInt() }.getOrDefault(1).coerceAtLeast(1)
     }
 
     private fun sendEffect(effect: AddTransactionUiEffect) {

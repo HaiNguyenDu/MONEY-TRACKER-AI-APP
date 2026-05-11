@@ -44,4 +44,16 @@ class TransactionRemoteDataSource @Inject constructor(
             )
         }
     }
+
+    suspend fun getTransaction(id: String): AppResult<JsonElement> {
+        return safeApiCall {
+            api.getTransaction(id)
+        }
+    }
+
+    suspend fun deleteTransaction(id: String): AppResult<JsonElement> {
+        return safeApiCall {
+            api.deleteTransaction(id)
+        }
+    }
 }

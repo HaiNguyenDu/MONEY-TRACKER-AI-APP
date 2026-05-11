@@ -38,6 +38,7 @@ import com.example.moneytrackerai.feature.report.presentation.full.FullReportRou
 import com.example.moneytrackerai.feature.splash.presentation.SplashRoute
 import com.example.moneytrackerai.feature.transaction.presentation.TransactionsRoute
 import com.example.moneytrackerai.feature.transaction.presentation.add.AddTransactionRoute
+import com.example.moneytrackerai.feature.transaction.presentation.detail.TransactionDetailRoute
 import com.example.moneytrackerai.feature.wallet.presentation.WalletDetailRoute
 import com.example.moneytrackerai.feature.wallet.presentation.WalletListRoute
 import com.example.moneytrackerai.feature.wallet.presentation.add_edit.AddEditWalletRoute
@@ -281,7 +282,7 @@ fun AppNavHost(
                     }
                 },
                 onNavigateToTransactionDetail = {
-                    // Transaction detail route is not implemented yet.
+                    navController.navigate(AppRoute.TransactionDetail.createRoute(it))
                 },
                 onNavigateToMap = {
                     // Map route is not implemented yet.
@@ -368,7 +369,7 @@ fun AppNavHost(
                     // Wallet Report route will be wired when reports are implemented.
                 },
                 onNavigateToTransactionDetail = {
-                    // Transaction Detail route will be wired when that screen is implemented.
+                    navController.navigate(AppRoute.TransactionDetail.createRoute(it))
                 },
                 onNavigateToAllWalletTransactions = {
                     // Wallet filtered transactions route will be wired when transaction list filters are implemented.
@@ -432,7 +433,7 @@ fun AppNavHost(
                     navController.navigate(AppRoute.AddTransaction.createRoute())
                 },
                 onNavigateToTransactionDetail = {
-                    // Transaction Detail route will be wired when that screen is implemented.
+                    navController.navigate(AppRoute.TransactionDetail.createRoute(it))
                 },
                 onOpenFilterSheet = {
                     // Transaction filter sheet will be wired when wallet/category pickers are ready.
@@ -526,6 +527,52 @@ fun AppNavHost(
                         )
                     )
                 },
+            )
+        }
+        composable(
+            route = AppRoute.TransactionDetail.route,
+            arguments = listOf(
+                navArgument(AppRoute.TransactionDetail.TransactionIdArg) {
+                    type = NavType.StringType
+                }
+            ),
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) {
+            TransactionDetailRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onEditClick = {
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Info,
+                            title = infoTitle,
+                            message = context.getString(R.string.transaction_detail_edit_coming_soon),
+                        )
+                    )
+                },
+                onAskAiClick = {
+                    navController.navigate(AppRoute.AiChat.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onDeleted = {
+                    navController.popBackStack()
+                },
+                onShowNotification = onShowNotification,
             )
         }
         composable(AppRoute.Budget.route) {

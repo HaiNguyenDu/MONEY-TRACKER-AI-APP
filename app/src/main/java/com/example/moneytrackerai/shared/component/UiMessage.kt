@@ -26,6 +26,9 @@ enum class UiMessage(@StringRes val stringResId: Int) {
     BudgetCategoryRequired(R.string.budget_error_category_required),
     BudgetCreated(R.string.notification_budget_created),
     BudgetAiSuggestionReady(R.string.notification_budget_ai_suggestion_ready),
+    TransactionNoBillImage(R.string.transaction_detail_no_bill_image),
+    TransactionDeleteFailed(R.string.transaction_detail_delete_failed),
+    TransactionEditComingSoon(R.string.transaction_detail_edit_coming_soon),
 }
 
 @Composable

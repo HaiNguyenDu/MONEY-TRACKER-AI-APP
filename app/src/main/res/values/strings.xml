@@ -68,6 +68,7 @@
     <string name="notification_wallet_updated">Wallet updated</string>
     <string name="notification_wallet_deleted">Wallet deleted</string>
     <string name="notification_transaction_created">Transaction saved</string>
+    <string name="notification_transaction_updated">Transaction updated</string>
     <string name="notification_transaction_deleted">Transaction deleted</string>
 
     <string name="wallet_add_title">Add Wallet</string>
@@ -350,7 +351,20 @@
     <string name="add_transaction_save">Save Transaction</string>
     <string name="add_transaction_error_amount_invalid">Enter an amount greater than zero.</string>
     <string name="add_transaction_error_wallet_required">Select a wallet.</string>
+    <string name="add_transaction_error_category_required">Select a category.</string>
     <string name="add_transaction_error_date_required">Select a transaction date.</string>
+    <string name="edit_transaction_title">Edit Transaction</string>
+    <string name="edit_transaction_subtitle">Update transaction details</string>
+    <string name="edit_transaction_save_changes">Save Changes</string>
+    <string name="edit_transaction_loading">Loading transaction</string>
+    <string name="edit_transaction_loading_description">Preparing the existing details for editing.</string>
+    <string name="edit_transaction_load_error">Unable to load transaction</string>
+    <string name="edit_transaction_description_optional">Description (Optional)</string>
+    <string name="edit_transaction_description_placeholder">Extra details for this transaction</string>
+    <string name="edit_transaction_discard_title">Discard changes?</string>
+    <string name="edit_transaction_discard_message">Your changes will not be saved.</string>
+    <string name="edit_transaction_keep_editing">Keep Editing</string>
+    <string name="edit_transaction_discard_confirm">Discard</string>
     <string name="profile_title">Profile</string>
     <string name="profile_skeleton">Profile settings are coming soon.</string>
     <string name="ai_chat_skeleton">AI financial chat is coming soon.</string>

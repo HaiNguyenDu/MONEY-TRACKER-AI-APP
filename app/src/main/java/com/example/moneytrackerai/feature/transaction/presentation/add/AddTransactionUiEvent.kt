@@ -10,6 +10,7 @@ sealed interface AddTransactionUiEvent {
     data object OnCurrencyClick : AddTransactionUiEvent
     data class OnCurrencyChanged(val currencyCode: String) : AddTransactionUiEvent
     data class OnTitleChanged(val title: String) : AddTransactionUiEvent
+    data class OnDescriptionChanged(val description: String) : AddTransactionUiEvent
     data object OnWalletClick : AddTransactionUiEvent
     data class OnWalletSelected(val wallet: TransactionWalletOptionUiModel) : AddTransactionUiEvent
     data object OnDismissWalletPicker : AddTransactionUiEvent
@@ -28,9 +29,13 @@ sealed interface AddTransactionUiEvent {
     data object OnAddAttachmentClick : AddTransactionUiEvent
     data object OnRetakePhotoClick : AddTransactionUiEvent
     data object OnUploadNewAttachmentClick : AddTransactionUiEvent
+    data class OnRemoveImageClick(val url: String) : AddTransactionUiEvent
     data object OnLocationClick : AddTransactionUiEvent
     data class OnExcludeFromReportChanged(val excluded: Boolean) : AddTransactionUiEvent
     data object OnCancelClick : AddTransactionUiEvent
     data object OnSaveClick : AddTransactionUiEvent
+    data object OnRetryClick : AddTransactionUiEvent
+    data object OnDismissDiscardDialog : AddTransactionUiEvent
+    data object OnConfirmDiscard : AddTransactionUiEvent
     data object OnDismissError : AddTransactionUiEvent
 }

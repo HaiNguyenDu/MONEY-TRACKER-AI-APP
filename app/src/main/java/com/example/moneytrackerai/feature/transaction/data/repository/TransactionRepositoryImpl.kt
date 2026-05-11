@@ -10,6 +10,7 @@ import com.example.moneytrackerai.feature.transaction.data.remote.TransactionRem
 import com.example.moneytrackerai.feature.transaction.domain.model.CreateTransactionDraft
 import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionPage
+import com.example.moneytrackerai.feature.transaction.domain.model.UpdateTransactionDraft
 import com.example.moneytrackerai.feature.transaction.domain.repository.TransactionRepository
 import javax.inject.Inject
 
@@ -22,6 +23,45 @@ class TransactionRepositoryImpl @Inject constructor(
                 val transaction = result.data.toTransactionDtoOrNull()?.toDomain()
                     ?: Transaction(
                         id = "",
+                        title = draft.title.orEmpty(),
+                        description = draft.description,
+                        note = draft.note,
+                        amount = draft.amount,
+                        currencyCode = draft.currencyCode,
+                        type = draft.type,
+                        categoryId = draft.categoryId,
+                        categoryName = null,
+                        categoryIcon = null,
+                        walletId = draft.walletId,
+                        walletName = null,
+                        walletType = null,
+                        occurredAt = draft.date,
+                        createdAt = null,
+                        updatedAt = null,
+                        imageUrls = draft.imageUrls,
+                        items = emptyList(),
+                        hasLocation = draft.locationId != null || draft.placeId != null,
+                        hasAttachment = draft.imageUrls.isNotEmpty(),
+                        isExcludedFromReport = draft.isExcludedFromReport,
+                        isAiDetection = draft.isAiDetection,
+                    )
+                AppResult.Success(transaction)
+            }
+            is AppResult.Error -> result
+        }
+    }
+
+    override suspend fun updateTransaction(draft: UpdateTransactionDraft): AppResult<Transaction> {
+        return when (
+            val result = remoteDataSource.updateTransaction(
+                id = draft.transactionId,
+                request = draft.toRequestDto(),
+            )
+        ) {
+            is AppResult.Success -> {
+                val transaction = result.data.toTransactionDtoOrNull()?.toDomain()
+                    ?: Transaction(
+                        id = draft.transactionId,
                         title = draft.title.orEmpty(),
                         description = draft.description,
                         note = draft.note,

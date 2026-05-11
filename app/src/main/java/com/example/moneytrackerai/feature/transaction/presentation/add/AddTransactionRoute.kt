@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun AddTransactionRoute(
     onBackClick: () -> Unit,
     onTransactionSaved: () -> Unit,
+    onNavigateToTransactionDetail: (String) -> Unit = {},
     onOpenCurrencyPicker: () -> Unit,
     onOpenDateTimePicker: () -> Unit,
     onOpenAttachmentOptions: () -> Unit,
@@ -29,6 +30,7 @@ fun AddTransactionRoute(
                 AddTransactionUiEffect.OpenAttachmentOptions -> onOpenAttachmentOptions()
                 AddTransactionUiEffect.OpenLocationPicker -> onOpenLocationPicker()
                 AddTransactionUiEffect.NavigateAfterSave -> onTransactionSaved()
+                is AddTransactionUiEffect.NavigateToTransactionDetail -> onNavigateToTransactionDetail(effect.transactionId)
                 AddTransactionUiEffect.ShowSuccess -> onShowSuccess()
                 is AddTransactionUiEffect.ShowError -> onShowError(effect.error)
             }

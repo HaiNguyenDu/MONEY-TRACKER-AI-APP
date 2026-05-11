@@ -67,3 +67,36 @@ data class CreateTransactionItemRequestDto(
     @SerializedName("walletId")
     val walletId: String?,
 )
+
+data class UpdateTransactionRequestDto(
+    @SerializedName("title")
+    val title: String?,
+    @SerializedName("description")
+    val description: String?,
+    @SerializedName("type")
+    val type: String,
+    @SerializedName("amount")
+    val amount: String,
+    @SerializedName("currencyCode")
+    val currencyCode: String,
+    @SerializedName("date")
+    val date: String,
+    @SerializedName("note")
+    val note: String?,
+    @SerializedName("imageUrls")
+    val imageUrls: List<String>,
+    @SerializedName("isAiDetection")
+    val isAiDetection: Boolean,
+    @SerializedName("isExcludedFromReport")
+    val isExcludedFromReport: Boolean,
+    @SerializedName("walletId")
+    val walletId: String,
+    @SerializedName("categoryId")
+    val categoryId: String?,
+    @SerializedName("locationId")
+    val locationId: String?,
+    @SerializedName("placeId")
+    val placeId: String?,
+    @SerializedName("items")
+    val items: List<CreateTransactionItemRequestDto>,
+)

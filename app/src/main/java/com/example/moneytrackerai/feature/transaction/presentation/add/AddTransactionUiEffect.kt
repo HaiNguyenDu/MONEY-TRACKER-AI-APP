@@ -9,6 +9,7 @@ sealed interface AddTransactionUiEffect {
     data object OpenAttachmentOptions : AddTransactionUiEffect
     data object OpenLocationPicker : AddTransactionUiEffect
     data object NavigateAfterSave : AddTransactionUiEffect
+    data class NavigateToTransactionDetail(val transactionId: String) : AddTransactionUiEffect
     data object ShowSuccess : AddTransactionUiEffect
     data class ShowError(val error: AppError) : AddTransactionUiEffect
 }

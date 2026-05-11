@@ -556,13 +556,7 @@ fun AppNavHost(
                     navController.popBackStack()
                 },
                 onEditClick = {
-                    onShowNotification(
-                        AppNotification(
-                            type = AppNotificationType.Info,
-                            title = infoTitle,
-                            message = context.getString(R.string.transaction_detail_edit_coming_soon),
-                        )
-                    )
+                    navController.navigate(AppRoute.EditTransaction.createRoute(it))
                 },
                 onAskAiClick = {
                     navController.navigate(AppRoute.AiChat.route) {
@@ -573,6 +567,76 @@ fun AppNavHost(
                     navController.popBackStack()
                 },
                 onShowNotification = onShowNotification,
+            )
+        }
+        composable(
+            route = AppRoute.EditTransaction.route,
+            arguments = listOf(
+                navArgument(AppRoute.EditTransaction.TransactionIdArg) {
+                    type = NavType.StringType
+                }
+            ),
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) {
+            val transactionUpdatedMessage = stringResource(id = R.string.notification_transaction_updated)
+            AddTransactionRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onTransactionSaved = {
+                    navController.popBackStack()
+                },
+                onNavigateToTransactionDetail = { transactionId ->
+                    navController.navigate(AppRoute.TransactionDetail.createRoute(transactionId)) {
+                        popUpTo(AppRoute.TransactionDetail.route) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                },
+                onOpenCurrencyPicker = {
+                    // Currency picker can be upgraded when multi-currency selection is implemented.
+                },
+                onOpenDateTimePicker = {
+                    // Date/time picker will be wired when the shared date-time selector exists.
+                },
+                onOpenAttachmentOptions = {
+                    // Upload/image picker is still a placeholder until uploads are wired.
+                },
+                onOpenLocationPicker = {
+                    // Location picker will be wired when location/place feature is implemented.
+                },
+                onShowSuccess = {
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Success,
+                            title = successTitle,
+                            message = transactionUpdatedMessage,
+                        )
+                    )
+                },
+                onShowError = { error ->
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Error,
+                            title = errorTitle,
+                            message = error.toDisplayMessage(context),
+                        )
+                    )
+                },
             )
         }
         composable(AppRoute.Budget.route) {

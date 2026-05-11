@@ -4,9 +4,12 @@ import com.example.moneytrackerai.core.common.result.AppResult
 import com.example.moneytrackerai.feature.transaction.domain.model.CreateTransactionDraft
 import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionPage
+import com.example.moneytrackerai.feature.transaction.domain.model.UpdateTransactionDraft
 
 interface TransactionRepository {
     suspend fun createTransaction(draft: CreateTransactionDraft): AppResult<Transaction>
+
+    suspend fun updateTransaction(draft: UpdateTransactionDraft): AppResult<Transaction>
 
     suspend fun getTransaction(id: String): AppResult<Transaction>
 

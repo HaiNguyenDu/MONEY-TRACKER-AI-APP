@@ -1,5 +1,6 @@
 package com.example.moneytrackerai.feature.budget_report.presentation.add
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
@@ -7,6 +8,9 @@ import com.example.moneytrackerai.core.model.Category
 import com.example.moneytrackerai.core.model.CategoryType
 import com.example.moneytrackerai.feature.budget_report.domain.model.BudgetPeriod
 import com.example.moneytrackerai.feature.budget_report.domain.usecase.CreateBudgetUseCase
+import com.example.moneytrackerai.feature.budget_report.domain.usecase.GetBudgetUseCase
+import com.example.moneytrackerai.feature.budget_report.domain.usecase.UpdateBudgetUseCase
+import com.example.moneytrackerai.core.navigation.AppRoute
 import com.example.moneytrackerai.feature.category.domain.usecase.GetCategoriesUseCase
 import com.example.moneytrackerai.shared.component.UiMessage
 import com.example.moneytrackerai.shared.component.category.CategoryPickerType
@@ -28,11 +32,22 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class AddBudgetViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     private val createBudgetUseCase: CreateBudgetUseCase,
+    private val updateBudgetUseCase: UpdateBudgetUseCase,
+    private val getBudgetUseCase: GetBudgetUseCase,
     private val getCategoriesUseCase: GetCategoriesUseCase,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(defaultState())
+    private val budgetId: String = savedStateHandle.get<String>(AppRoute.EditBudget.BudgetIdArg).orEmpty()
+
+    private val _uiState = MutableStateFlow(
+        defaultState().copy(
+            mode = if (budgetId.isBlank()) BudgetFormMode.Create else BudgetFormMode.Edit,
+            budgetId = budgetId.takeIf { it.isNotBlank() },
+            isInitialLoading = budgetId.isNotBlank(),
+        )
+    )
     val uiState = _uiState.asStateFlow()
 
     private val _effect = Channel<AddBudgetUiEffect>(Channel.BUFFERED)
@@ -40,6 +55,9 @@ class AddBudgetViewModel @Inject constructor(
 
     init {
         loadExpenseCategories()
+        if (budgetId.isNotBlank()) {
+            loadBudgetForEdit()
+        }
     }
 
     fun onEvent(event: AddBudgetUiEvent) {
@@ -142,6 +160,11 @@ class AddBudgetViewModel @Inject constructor(
             AddBudgetUiEvent.OnRetryLoadCategories -> {
                 loadExpenseCategories(force = true)
             }
+            AddBudgetUiEvent.OnRetryLoadBudget -> {
+                if (budgetId.isNotBlank()) {
+                    loadBudgetForEdit()
+                }
+            }
 
             AddBudgetUiEvent.OnDismissTimePeriodPicker -> {
                 _uiState.update { it.copy(isTimePeriodPickerVisible = false) }
@@ -151,6 +174,38 @@ class AddBudgetViewModel @Inject constructor(
             AddBudgetUiEvent.OnCreateBudgetClick -> submit()
             AddBudgetUiEvent.OnDismissError -> {
                 _uiState.update { it.copy(generalError = null) }
+            }
+        }
+    }
+
+    private fun loadBudgetForEdit() {
+        viewModelScope.launch {
+            when (val result = getBudgetUseCase(budgetId)) {
+                is AppResult.Success -> {
+                    _uiState.update { current ->
+                        current.copy(
+                            isInitialLoading = false,
+                            budgetName = result.data.name,
+                            amount = result.data.amount.stripTrailingZeros().toPlainString(),
+                            currencyCode = result.data.currencyCode,
+                            budgetScope = if (result.data.categoryId.isNullOrBlank()) AddBudgetScope.Total else AddBudgetScope.Category,
+                            periodType = result.data.period.toPeriodType(),
+                            selectedMonth = result.data.startDate.toBudgetPeriodOrCurrent(),
+                            selectedRangeStart = result.data.startDate.toTimePeriodDateOrToday(),
+                            selectedRangeEnd = result.data.endDate.toTimePeriodDateOrToday(),
+                            selectedCategoryId = result.data.categoryId,
+                            generalError = null,
+                        )
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isInitialLoading = false,
+                            generalError = result.error,
+                        )
+                    }
+                }
             }
         }
     }
@@ -241,23 +296,40 @@ class AddBudgetViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, generalError = null) }
             when (
-                val result = createBudgetUseCase(
-                    name = state.budgetName,
-                    amount = parsedAmount,
-                    currencyCode = state.currencyCode,
-                    period = state.periodType.apiValue,
-                    startDate = dateRange.startIso,
-                    endDate = dateRange.endIso,
-                    categoryId = if (state.budgetScope == AddBudgetScope.Category) {
-                        state.selectedCategoryId
-                    } else {
-                        null
-                    },
-                )
+                val result = if (state.mode == BudgetFormMode.Edit && state.budgetId != null) {
+                    updateBudgetUseCase(
+                        id = state.budgetId,
+                        name = state.budgetName,
+                        amount = parsedAmount,
+                        currencyCode = state.currencyCode,
+                        period = state.periodType.apiValue,
+                        startDate = dateRange.startIso,
+                        endDate = dateRange.endIso,
+                        categoryId = if (state.budgetScope == AddBudgetScope.Category) state.selectedCategoryId else null,
+                    )
+                } else {
+                    createBudgetUseCase(
+                        name = state.budgetName,
+                        amount = parsedAmount,
+                        currencyCode = state.currencyCode,
+                        period = state.periodType.apiValue,
+                        startDate = dateRange.startIso,
+                        endDate = dateRange.endIso,
+                        categoryId = if (state.budgetScope == AddBudgetScope.Category) {
+                            state.selectedCategoryId
+                        } else {
+                            null
+                        },
+                    )
+                }
             ) {
                 is AppResult.Success -> {
-                    _effect.send(AddBudgetUiEffect.ShowMessage(UiMessage.BudgetCreated))
-                    _effect.send(AddBudgetUiEffect.BudgetCreated)
+                    _effect.send(
+                        AddBudgetUiEffect.ShowMessage(
+                            if (state.mode == BudgetFormMode.Edit) UiMessage.BudgetUpdated else UiMessage.BudgetCreated
+                        )
+                    )
+                    _effect.send(AddBudgetUiEffect.BudgetSaved(result.data.id.ifBlank { state.budgetId.orEmpty() }))
                 }
 
                 is AppResult.Error -> {
@@ -415,6 +487,30 @@ class AddBudgetViewModel @Inject constructor(
                 month = get(Calendar.MONTH) + 1,
                 day = get(Calendar.DAY_OF_MONTH),
             )
+        }
+
+        fun String?.toBudgetPeriodOrCurrent(): BudgetPeriod {
+            val date = toTimePeriodDateOrToday()
+            return BudgetPeriod(year = date.year, month = date.month)
+        }
+
+        fun String?.toTimePeriodDateOrToday(): TimePeriodDate {
+            val value = this?.trim().orEmpty()
+            if (value.isBlank()) return TimePeriodDate.today()
+            val match = Regex("(\\d{4})-(\\d{2})-(\\d{2})").find(value) ?: return TimePeriodDate.today()
+            return TimePeriodDate(
+                year = match.groupValues[1].toIntOrNull() ?: TimePeriodDate.today().year,
+                month = match.groupValues[2].toIntOrNull() ?: TimePeriodDate.today().month,
+                day = match.groupValues[3].toIntOrNull() ?: TimePeriodDate.today().day,
+            )
+        }
+    }
+
+    private fun String.toPeriodType(): AddBudgetPeriodType {
+        return when (trim().lowercase(Locale.US)) {
+            "weekly" -> AddBudgetPeriodType.Weekly
+            "yearly" -> AddBudgetPeriodType.Yearly
+            else -> AddBudgetPeriodType.Monthly
         }
     }
 }

@@ -84,6 +84,41 @@ fun AddBudgetScreen(
     onEvent: (AddBudgetUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (uiState.isInitialLoading) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(AddBudgetBackgroundBrush),
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding(),
+                contentPadding = PaddingValues(MtSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+            ) {
+                item {
+                    AddBudgetHeader(
+                        mode = uiState.mode,
+                        onBackClick = { onEvent(AddBudgetUiEvent.OnBackClick) },
+                        onAiClick = { onEvent(AddBudgetUiEvent.OnAiSuggestionIconClick) },
+                    )
+                }
+                items(4) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(if (it == 0) 190.dp else 120.dp)
+                            .clip(MtShapes.xLarge)
+                            .background(MtColors.SurfaceCard.copy(alpha = 0.4f)),
+                    )
+                }
+            }
+        }
+        return
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -117,6 +152,7 @@ fun AddBudgetScreen(
         ) {
             item {
                 AddBudgetHeader(
+                    mode = uiState.mode,
                     onBackClick = { onEvent(AddBudgetUiEvent.OnBackClick) },
                     onAiClick = { onEvent(AddBudgetUiEvent.OnAiSuggestionIconClick) },
                 )
@@ -198,6 +234,7 @@ fun AddBudgetScreen(
                             message = uiState.generalError?.localizedMessage(),
                         )
                         AddBudgetBottomActions(
+                            mode = uiState.mode,
                             isLoading = uiState.isLoading,
                             createEnabled = uiState.isCreateEnabled,
                             onCancelClick = { onEvent(AddBudgetUiEvent.OnCancelClick) },
@@ -256,6 +293,7 @@ private fun EnterSection(
 
 @Composable
 private fun AddBudgetHeader(
+    mode: BudgetFormMode,
     onBackClick: () -> Unit,
     onAiClick: () -> Unit,
 ) {
@@ -271,12 +309,20 @@ private fun AddBudgetHeader(
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResourceCompat(R.string.add_budget_title),
+                text = if (mode == BudgetFormMode.Edit) {
+                    stringResourceCompat(R.string.edit_budget_title)
+                } else {
+                    stringResourceCompat(R.string.add_budget_title)
+                },
                 color = MtColors.TextPrimary,
                 style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
             )
             Text(
-                text = stringResourceCompat(R.string.add_budget_subtitle),
+                text = if (mode == BudgetFormMode.Edit) {
+                    stringResourceCompat(R.string.edit_budget_subtitle)
+                } else {
+                    stringResourceCompat(R.string.add_budget_subtitle)
+                },
                 color = MtColors.TextSecondary.copy(alpha = 0.72f),
                 style = MoneyTrackerTypography.bodySmall,
             )
@@ -788,6 +834,7 @@ private fun BudgetAiSuggestionCard(
 
 @Composable
 private fun AddBudgetBottomActions(
+    mode: BudgetFormMode,
     isLoading: Boolean,
     createEnabled: Boolean,
     onCancelClick: () -> Unit,
@@ -804,7 +851,11 @@ private fun AddBudgetBottomActions(
             enabled = !isLoading,
         )
         MtPrimaryButton(
-            text = stringResourceCompat(R.string.add_budget_create_budget),
+            text = if (mode == BudgetFormMode.Edit) {
+                stringResourceCompat(R.string.edit_budget_save_changes)
+            } else {
+                stringResourceCompat(R.string.add_budget_create_budget)
+            },
             onClick = onCreateClick,
             modifier = Modifier.weight(1.55f),
             enabled = createEnabled,

@@ -18,6 +18,7 @@ sealed interface AddBudgetUiEvent {
     data class OnTimePeriodSelected(val result: TimePeriodPickerResult) : AddBudgetUiEvent
     data object OnDismissCategoryPicker : AddBudgetUiEvent
     data object OnDismissTimePeriodPicker : AddBudgetUiEvent
+    data object OnRetryLoadBudget : AddBudgetUiEvent
     data object OnUseSuggestionClick : AddBudgetUiEvent
     data object OnCreateBudgetClick : AddBudgetUiEvent
     data object OnDismissError : AddBudgetUiEvent

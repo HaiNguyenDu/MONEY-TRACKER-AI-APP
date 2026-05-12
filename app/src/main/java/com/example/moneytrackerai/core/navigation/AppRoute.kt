@@ -101,6 +101,26 @@ sealed interface AppRoute : NavigationDestination {
         override val route: String = "add_budget"
     }
 
+    data object BudgetDetail : AppRoute {
+        const val BudgetIdArg = "budgetId"
+        const val BaseRoute = "budget_detail"
+        override val route: String = "$BaseRoute/{$BudgetIdArg}"
+
+        fun createRoute(budgetId: String): String {
+            return "$BaseRoute/${Uri.encode(budgetId)}"
+        }
+    }
+
+    data object EditBudget : AppRoute {
+        const val BudgetIdArg = "budgetId"
+        const val BaseRoute = "edit_budget"
+        override val route: String = "$BaseRoute/{$BudgetIdArg}"
+
+        fun createRoute(budgetId: String): String {
+            return "$BaseRoute/${Uri.encode(budgetId)}"
+        }
+    }
+
     data object Profile : AppRoute {
         override val route: String = "profile"
     }

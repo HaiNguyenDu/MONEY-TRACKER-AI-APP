@@ -510,7 +510,7 @@ private fun SimpleBarChart(points: List<DateReportPointUiModel>) {
                 Spacer(modifier = Modifier.height(4.dp))
                 ChartBar(value = point.rawIncome, maxValue = maxValue, color = MtColors.Success)
                 Text(
-                    text = point.label.take(3),
+                    text = point.label.takeLast(2),
                     color = MtColors.TextMuted,
                     style = MtTypography.smallCaption,
                     maxLines = 1,

@@ -8,7 +8,10 @@ import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodDate
 import java.math.BigDecimal
 
 data class AddBudgetUiState(
+    val mode: BudgetFormMode = BudgetFormMode.Create,
+    val budgetId: String? = null,
     val isLoading: Boolean = false,
+    val isInitialLoading: Boolean = false,
     val budgetName: String = "",
     val amount: String = "",
     val currencyCode: String = "VND",
@@ -42,6 +45,7 @@ data class AddBudgetUiState(
         get() {
             val amountValue = parsedAmount
             return !isLoading &&
+                !isInitialLoading &&
                 budgetName.isNotBlank() &&
                 amountValue != null &&
                 amountValue > BigDecimal.ZERO &&

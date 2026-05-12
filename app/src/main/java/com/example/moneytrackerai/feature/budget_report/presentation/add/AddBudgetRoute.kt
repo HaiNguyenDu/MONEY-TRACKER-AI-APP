@@ -14,7 +14,7 @@ import com.example.moneytrackerai.core.common.notification.AppNotificationType
 @Composable
 fun AddBudgetRoute(
     onBackClick: () -> Unit,
-    onBudgetCreated: () -> Unit,
+    onBudgetSaved: (String) -> Unit,
     onShowNotification: (AppNotification) -> Unit,
     viewModel: AddBudgetViewModel = hiltViewModel(),
 ) {
@@ -26,7 +26,7 @@ fun AddBudgetRoute(
         viewModel.effect.collect { effect ->
             when (effect) {
                 AddBudgetUiEffect.NavigateBack -> onBackClick()
-                AddBudgetUiEffect.BudgetCreated -> onBudgetCreated()
+                is AddBudgetUiEffect.BudgetSaved -> onBudgetSaved(effect.budgetId)
                 is AddBudgetUiEffect.ShowMessage -> {
                     onShowNotification(
                         AppNotification(

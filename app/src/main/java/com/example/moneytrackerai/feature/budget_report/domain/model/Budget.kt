@@ -17,4 +17,6 @@ data class Budget(
     val exceededAmount: BigDecimal,
     val progressPercent: Double,
     val isExceeded: Boolean,
+    val createdAt: String?,
+    val updatedAt: String?,
 )

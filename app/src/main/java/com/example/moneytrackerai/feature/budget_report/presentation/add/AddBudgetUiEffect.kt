@@ -4,6 +4,6 @@ import com.example.moneytrackerai.shared.component.UiMessage
 
 sealed interface AddBudgetUiEffect {
     data object NavigateBack : AddBudgetUiEffect
-    data object BudgetCreated : AddBudgetUiEffect
+    data class BudgetSaved(val budgetId: String) : AddBudgetUiEffect
     data class ShowMessage(val message: UiMessage) : AddBudgetUiEffect
 }

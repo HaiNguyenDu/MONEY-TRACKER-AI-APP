@@ -97,6 +97,8 @@ fun BudgetResponseDto.toDomain(): Budget {
         exceededAmount = exceededAmount.toMoneyOrZero(),
         progressPercent = progressPercent ?: 0.0,
         isExceeded = isExceeded == true,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
     )
 }
 

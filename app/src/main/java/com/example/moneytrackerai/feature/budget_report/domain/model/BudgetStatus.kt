@@ -12,7 +12,7 @@ fun budgetStatus(
 ): BudgetStatus {
     return when {
         isExceeded || progressPercent > 100.0 -> BudgetStatus.OverBudget
-        progressPercent >= 70.0 -> BudgetStatus.NearLimit
+        progressPercent >= 80.0 -> BudgetStatus.NearLimit
         else -> BudgetStatus.OnTrack
     }
 }

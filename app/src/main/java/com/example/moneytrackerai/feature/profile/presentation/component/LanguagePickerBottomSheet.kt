@@ -3,12 +3,16 @@ package com.example.moneytrackerai.feature.profile.presentation.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -28,7 +32,7 @@ import com.example.moneytrackerai.core.designsystem.MtSpacing
 import com.example.moneytrackerai.core.designsystem.MtTypography
 import com.example.moneytrackerai.core.designsystem.component.MtOutlinedButton
 import com.example.moneytrackerai.core.designsystem.component.MtPrimaryButton
-import com.example.moneytrackerai.feature.profile.domain.model.AppLanguage
+import com.example.moneytrackerai.core.model.AppLanguage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,6 +47,7 @@ fun LanguagePickerBottomSheet(
     englishSubtitle: String,
     vietnameseLabel: String,
     vietnameseSubtitle: String,
+    isApplying: Boolean = false,
     onDismissRequest: () -> Unit,
     onApply: (AppLanguage) -> Unit,
 ) {
@@ -102,6 +107,7 @@ fun LanguagePickerBottomSheet(
                     text = applyText,
                     onClick = { onApply(pendingLanguage) },
                     enabled = pendingLanguage != selectedLanguage,
+                    isLoading = isApplying,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -129,7 +135,7 @@ private fun LanguageOptionRow(
         horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        androidx.compose.foundation.layout.Box(
+        Box(
             modifier = Modifier
                 .size(40.dp)
                 .clip(MtShapes.large)
@@ -154,10 +160,13 @@ private fun LanguageOptionRow(
                 style = MtTypography.smallCaption,
             )
         }
-        Text(
-            text = if (selected) "✓" else "",
-            color = MtColors.Primary,
-            style = MtTypography.titleMedium,
-        )
+        if (selected) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = MtColors.Primary,
+                modifier = Modifier.size(22.dp),
+            )
+        }
     }
 }

@@ -51,6 +51,7 @@ enum class UiMessage(@StringRes val stringResId: Int) {
     ProfileCacheCleared(R.string.profile_cache_cleared),
     ProfileBiometricInformational(R.string.profile_biometric_informational),
     ProfileAppLockInformational(R.string.profile_app_lock_informational),
+    LanguageSelectionSaveFailed(R.string.language_selection_save_failed),
     TransactionNoBillImage(R.string.transaction_detail_no_bill_image),
     TransactionDeleteFailed(R.string.transaction_detail_delete_failed),
     TransactionEditComingSoon(R.string.transaction_detail_edit_coming_soon),

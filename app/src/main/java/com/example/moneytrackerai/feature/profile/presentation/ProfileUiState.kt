@@ -1,6 +1,6 @@
 package com.example.moneytrackerai.feature.profile.presentation
 
-import com.example.moneytrackerai.feature.profile.domain.model.AppLanguage
+import com.example.moneytrackerai.core.model.AppLanguage
 
 data class ProfileUiState(
     val isLoading: Boolean = true,
@@ -12,6 +12,7 @@ data class ProfileUiState(
     val defaultWalletName: String = "Not set",
     val currencyLabel: String = "VND (₫)",
     val language: AppLanguage = AppLanguage.English,
+    val languageLabel: String = AppLanguage.English.nativeName,
     val themeLabel: String = "Dark",
     val dateFormatLabel: String = "DD/MM/YYYY",
     val numberFormatLabel: String = "1,000.00",
@@ -24,6 +25,7 @@ data class ProfileUiState(
     val cacheSizeText: String = "0 B",
     val appVersion: String = "1.0",
     val isLanguageSheetVisible: Boolean = false,
+    val isApplyingLanguage: Boolean = false,
     val showLogoutDialog: Boolean = false,
     val showDeleteAccountDialog: Boolean = false,
 )

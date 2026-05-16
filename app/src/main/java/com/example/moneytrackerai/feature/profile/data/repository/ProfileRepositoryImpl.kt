@@ -3,7 +3,7 @@ package com.example.moneytrackerai.feature.profile.data.repository
 import android.content.Context
 import com.example.moneytrackerai.BuildConfig
 import com.example.moneytrackerai.core.datastore.AppPreferencesDataStore
-import com.example.moneytrackerai.feature.profile.domain.model.AppLanguage
+import com.example.moneytrackerai.core.model.AppLanguage
 import com.example.moneytrackerai.feature.profile.domain.model.ProfilePreferences
 import com.example.moneytrackerai.feature.profile.domain.repository.ProfileRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -21,7 +21,7 @@ class ProfileRepositoryImpl @Inject constructor(
     override fun observePreferences(): Flow<ProfilePreferences> {
         return appPreferencesDataStore.observePreferences().map { preferences ->
             ProfilePreferences(
-                language = AppLanguage.fromTag(preferences.languageTag),
+                language = AppLanguage.fromCode(preferences.selectedLanguageCode),
                 aiBillScanEnabled = preferences.aiBillScanEnabled,
                 aiCategorySuggestionsEnabled = preferences.aiCategorySuggestionsEnabled,
                 smartSpendingInsightsEnabled = preferences.smartSpendingInsightsEnabled,
@@ -32,7 +32,10 @@ class ProfileRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateLanguage(language: AppLanguage) {
-        appPreferencesDataStore.setLanguageTag(language.languageTag)
+        appPreferencesDataStore.setLanguage(
+            languageCode = language.code,
+            hasSelectedLanguage = true,
+        )
     }
 
     override suspend fun updateAiBillScanEnabled(enabled: Boolean) {

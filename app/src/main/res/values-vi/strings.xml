@@ -13,6 +13,12 @@
     <string name="common_done">Xong</string>
     <string name="common_continue">Tiếp tục</string>
     <string name="common_back">Quay lại</string>
+    <string name="app_logo_content_description">Logo Money Tracker Ai</string>
+    <string name="choose_language_title">Chọn ngôn ngữ</string>
+    <string name="choose_language_subtitle">Bạn có thể thay đổi sau trong phần Hồ sơ.</string>
+    <string name="language_english">English</string>
+    <string name="language_vietnamese">Tiếng Việt</string>
+    <string name="language_selection_save_failed">Không thể lưu tùy chọn ngôn ngữ. Vui lòng thử lại.</string>
     <string name="common_success">Thành công</string>
     <string name="common_error">Lỗi</string>
 
@@ -381,7 +387,7 @@
     <string name="profile_feedback_coming_soon">Gửi phản hồi sẽ sớm được bổ sung.</string>
     <string name="profile_rate_app_coming_soon">Đánh giá ứng dụng sẽ sớm được bổ sung.</string>
     <string name="profile_delete_account_coming_soon">Chưa thể xóa tài khoản vì backend chưa có endpoint tương ứng.</string>
-    <string name="profile_language_applied">Đã lưu tùy chọn ngôn ngữ. Việc đổi ngôn ngữ toàn ứng dụng vẫn cần được nối app-wide.</string>
+    <string name="profile_language_applied">Đã cập nhật ngôn ngữ.</string>
     <string name="profile_cache_cleared">Đã xóa bộ nhớ đệm ứng dụng.</string>
     <string name="profile_biometric_informational">Đã lưu tùy chọn sinh trắc học. Tính năng áp dụng thực tế chưa được triển khai.</string>
     <string name="profile_app_lock_informational">Đã lưu tùy chọn khóa ứng dụng. Tính năng áp dụng thực tế chưa được triển khai.</string>

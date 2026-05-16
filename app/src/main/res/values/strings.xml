@@ -13,6 +13,12 @@
     <string name="common_done">Done</string>
     <string name="common_continue">Continue</string>
     <string name="common_back">Back</string>
+    <string name="app_logo_content_description">Money Tracker Ai logo</string>
+    <string name="choose_language_title">Choose your language</string>
+    <string name="choose_language_subtitle">You can change this later in Profile settings.</string>
+    <string name="language_english">English</string>
+    <string name="language_vietnamese">Tiếng Việt</string>
+    <string name="language_selection_save_failed">Unable to save language preference. Please try again.</string>
     <string name="common_retry">Retry</string>
     <string name="common_success">Success</string>
     <string name="common_error">Error</string>
@@ -437,7 +443,7 @@
     <string name="profile_feedback_coming_soon">Send feedback is coming soon.</string>
     <string name="profile_rate_app_coming_soon">Rate App is coming soon.</string>
     <string name="profile_delete_account_coming_soon">Delete account is not available because the backend endpoint is not implemented yet.</string>
-    <string name="profile_language_applied">Language preference saved. Runtime language refresh still needs app-wide wiring.</string>
+    <string name="profile_language_applied">Language updated.</string>
     <string name="profile_cache_cleared">App cache cleared.</string>
     <string name="profile_biometric_informational">Biometric preference saved. Biometric enforcement is not implemented yet.</string>
     <string name="profile_app_lock_informational">App lock preference saved. App lock enforcement is not implemented yet.</string>

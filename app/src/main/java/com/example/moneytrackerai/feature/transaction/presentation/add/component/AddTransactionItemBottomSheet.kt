@@ -586,7 +586,7 @@ private fun SheetInput(
             cursorBrush = SolidColor(MtColors.Primary),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (singleLine) if (prominent) 54.dp else 48.dp else 66.dp)
+                .height(if (singleLine) if (prominent) 48.dp else 44.dp else 60.dp)
                 .clip(MtShapes.large)
                 .background(MtColors.SurfaceCard.copy(alpha = 0.66f))
                 .border(1.2.dp, borderColor, MtShapes.large)
@@ -650,7 +650,7 @@ private fun QuantityInput(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(50.dp),
+            .height(46.dp),
         shape = MtShapes.large,
         color = MtColors.SurfaceCard.copy(alpha = 0.66f),
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.44f)),

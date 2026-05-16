@@ -46,7 +46,6 @@ import com.example.moneytrackerai.core.designsystem.MtColors
 import com.example.moneytrackerai.core.designsystem.MtSpacing
 import com.example.moneytrackerai.core.designsystem.component.MtOutlinedButton
 import com.example.moneytrackerai.core.designsystem.component.MtPrimaryButton
-import com.example.moneytrackerai.feature.profile.domain.model.AppLanguage
 import com.example.moneytrackerai.feature.profile.presentation.component.DeleteAccountConfirmDialog
 import com.example.moneytrackerai.feature.profile.presentation.component.LanguagePickerBottomSheet
 import com.example.moneytrackerai.feature.profile.presentation.component.LogoutConfirmDialog
@@ -135,7 +134,7 @@ fun ProfileScreen(
                     ProfileSettingRow(
                         icon = Icons.Rounded.Language,
                         title = stringResource(id = R.string.profile_language),
-                        value = uiState.language.displayLabel(),
+                        value = uiState.languageLabel,
                         onClick = { onEvent(ProfileUiEvent.OnLanguageClick) },
                     )
                     ProfileSettingRow(
@@ -304,6 +303,7 @@ fun ProfileScreen(
             englishSubtitle = stringResource(id = R.string.profile_language_english_subtitle),
             vietnameseLabel = stringResource(id = R.string.profile_language_vietnamese),
             vietnameseSubtitle = stringResource(id = R.string.profile_language_vietnamese_subtitle),
+            isApplying = uiState.isApplyingLanguage,
             onDismissRequest = { onEvent(ProfileUiEvent.OnLanguagePickerDismiss) },
             onApply = { onEvent(ProfileUiEvent.OnLanguageApplied(it)) },
         )
@@ -327,13 +327,6 @@ fun ProfileScreen(
             onDismissRequest = { onEvent(ProfileUiEvent.OnDismissDeleteAccountDialog) },
             onConfirmClick = { onEvent(ProfileUiEvent.OnConfirmDeleteAccount) },
         )
-    }
-}
-
-private fun AppLanguage.displayLabel(): String {
-    return when (this) {
-        AppLanguage.English -> "English"
-        AppLanguage.Vietnamese -> "Tiếng Việt"
     }
 }
 

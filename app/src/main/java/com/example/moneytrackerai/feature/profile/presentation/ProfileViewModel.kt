@@ -3,11 +3,11 @@ package com.example.moneytrackerai.feature.profile.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.model.AppLanguage
 import com.example.moneytrackerai.feature.auth.domain.model.User
 import com.example.moneytrackerai.feature.auth.domain.usecase.GetCurrentUserUseCase
 import com.example.moneytrackerai.feature.auth.domain.usecase.LogoutUseCase
 import com.example.moneytrackerai.feature.auth.domain.usecase.ObserveAuthSessionUseCase
-import com.example.moneytrackerai.feature.profile.domain.model.AppLanguage
 import com.example.moneytrackerai.feature.profile.domain.usecase.ClearProfileCacheUseCase
 import com.example.moneytrackerai.feature.profile.domain.usecase.GetProfileMetaUseCase
 import com.example.moneytrackerai.feature.profile.domain.usecase.ObserveProfilePreferencesUseCase
@@ -63,6 +63,7 @@ class ProfileViewModel @Inject constructor(
                         avatarUrl = user?.avatar,
                         initials = user.displayInitials(),
                         language = preferences.language,
+                        languageLabel = preferences.language.nativeName,
                         aiBillScanEnabled = preferences.aiBillScanEnabled,
                         aiCategorySuggestionsEnabled = preferences.aiCategorySuggestionsEnabled,
                         smartSpendingInsightsEnabled = preferences.smartSpendingInsightsEnabled,
@@ -160,15 +161,24 @@ class ProfileViewModel @Inject constructor(
 
     private fun applyLanguage(language: AppLanguage) {
         viewModelScope.launch {
-            updateProfilePreferencesUseCase.updateLanguage(language)
-            _uiState.update {
-                it.copy(
-                    isLanguageSheetVisible = false,
-                    language = language,
-                    numberFormatLabel = language.numberFormatLabel(),
-                )
+            _uiState.update { it.copy(isApplyingLanguage = true) }
+            runCatching {
+                updateProfilePreferencesUseCase.updateLanguage(language)
+            }.onSuccess {
+                _uiState.update {
+                    it.copy(
+                        isLanguageSheetVisible = false,
+                        isApplyingLanguage = false,
+                        language = language,
+                        languageLabel = language.nativeName,
+                        numberFormatLabel = language.numberFormatLabel(),
+                    )
+                }
+                sendEffect(ProfileUiEffect.ShowMessage(UiMessage.ProfileLanguageApplied))
+            }.onFailure {
+                _uiState.update { it.copy(isApplyingLanguage = false) }
+                sendEffect(ProfileUiEffect.ShowMessage(UiMessage.LanguageSelectionSaveFailed))
             }
-            sendEffect(ProfileUiEffect.ShowMessage(UiMessage.ProfileLanguageApplied))
         }
     }
 

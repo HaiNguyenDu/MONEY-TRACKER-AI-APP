@@ -12,6 +12,8 @@ import com.example.moneytrackerai.feature.transaction.data.repository.Transactio
 import com.example.moneytrackerai.feature.transaction.domain.repository.TransactionRepository
 import com.example.moneytrackerai.feature.profile.data.repository.ProfileRepositoryImpl
 import com.example.moneytrackerai.feature.profile.domain.repository.ProfileRepository
+import com.example.moneytrackerai.feature.settings.data.repository.AppSettingsRepositoryImpl
+import com.example.moneytrackerai.feature.settings.domain.repository.AppSettingsRepository
 import com.example.moneytrackerai.feature.wallet.data.repository.WalletRepositoryImpl
 import com.example.moneytrackerai.feature.wallet.domain.repository.WalletRepository
 import dagger.Binds
@@ -65,4 +67,10 @@ abstract class RepositoryModule {
     abstract fun bindProfileRepository(
         profileRepositoryImpl: ProfileRepositoryImpl,
     ): ProfileRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAppSettingsRepository(
+        appSettingsRepositoryImpl: AppSettingsRepositoryImpl,
+    ): AppSettingsRepository
 }

@@ -40,7 +40,7 @@ fun HomeHeader(
     ) {
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(46.dp)
                 .clip(MtShapes.pill)
                 .background(MtColors.SurfaceCard)
                 .border(1.dp, MtColors.White.copy(alpha = 0.16f), MtShapes.pill),
@@ -50,7 +50,7 @@ fun HomeHeader(
                 painter = painterResource(id = R.drawable.img_mascot_sitdown),
                 contentDescription = stringResource(id = R.string.home_cd_avatar),
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(46.dp),
+                modifier = Modifier.size(40.dp),
             )
         }
         Spacer(modifier = Modifier.width(MtSpacing.md))
@@ -68,7 +68,7 @@ fun HomeHeader(
         }
         Box(
             modifier = Modifier
-                .size(50.dp)
+                .size(44.dp)
                 .clip(MtShapes.large)
                 .background(MtColors.SurfaceCardAlt)
                 .border(1.dp, MtColors.Stroke.copy(alpha = 0.8f), MtShapes.large)
@@ -79,7 +79,7 @@ fun HomeHeader(
                 painter = painterResource(id = R.drawable.ic_home_bell),
                 contentDescription = stringResource(id = R.string.home_cd_notifications),
                 tint = MtColors.TextPrimary,
-                modifier = Modifier.size(23.dp),
+                modifier = Modifier.size(20.dp),
             )
             Box(
                 modifier = Modifier

@@ -49,7 +49,7 @@ fun ProfileHeader(
         Spacer(modifier = Modifier.width(MtSpacing.md))
         Box(
             modifier = Modifier
-                .size(50.dp)
+                .size(44.dp)
                 .clip(MtShapes.large)
                 .background(MtColors.SurfaceCardAlt)
                 .border(1.dp, MtColors.Stroke.copy(alpha = 0.8f), MtShapes.large)
@@ -60,7 +60,7 @@ fun ProfileHeader(
                 painter = painterResource(id = R.drawable.ic_home_bell),
                 contentDescription = stringResource(id = R.string.profile_notifications),
                 tint = MtColors.TextPrimary,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(20.dp),
             )
             Box(
                 modifier = Modifier

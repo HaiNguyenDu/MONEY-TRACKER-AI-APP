@@ -320,7 +320,7 @@ private fun HeaderIconButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(52.dp),
+        modifier = Modifier.size(44.dp),
         shape = MtShapes.pill,
         color = if (transparent) Color.Transparent else MtColors.SurfaceCardAlt.copy(alpha = 0.9f),
         border = if (transparent) null else BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.4f)),
@@ -330,7 +330,7 @@ private fun HeaderIconButton(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = MtColors.TextPrimary,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(22.dp),
             )
             if (hasDot) {
                 Box(
@@ -405,12 +405,12 @@ private fun TransactionAiInsightCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(36.dp)
                     .clip(MtShapes.pill)
                     .background(MtColors.Primary.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MtColors.SecondaryAccent, modifier = Modifier.size(22.dp))
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MtColors.SecondaryAccent, modifier = Modifier.size(18.dp))
             }
             Text(
                 text = buildString {
@@ -456,14 +456,14 @@ private fun TransactionSummaryCards(uiState: TransactionsUiState) {
 private fun SummaryCard(labelRes: Int, value: String, accent: Color, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier
-            .heightIn(min = 96.dp),
+            .heightIn(min = 80.dp),
         shape = MtShapes.xLarge,
         color = MtColors.SurfaceCard.copy(alpha = 0.58f),
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.22f)),
     ) {
         Column(
-            modifier = Modifier.padding(MtSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+            modifier = Modifier.padding(MtSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
         ) {
             Box(
                 modifier = Modifier
@@ -506,7 +506,7 @@ private fun TransactionSearchBar(
         cursorBrush = SolidColor(MtColors.Primary),
         modifier = Modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .height(48.dp)
             .clip(MtShapes.xLarge)
             .background(MtColors.SurfaceCardAlt.copy(alpha = 0.92f))
             .border(1.dp, MtColors.Stroke.copy(alpha = 0.32f), MtShapes.xLarge)
@@ -551,7 +551,7 @@ private fun TransactionTypeSegmentedControl(
                     onClick = { onFilterSelected(filter) },
                     modifier = Modifier
                         .weight(1f)
-                        .height(46.dp),
+                        .height(40.dp),
                     shape = MtShapes.large,
                     color = container,
                 ) {

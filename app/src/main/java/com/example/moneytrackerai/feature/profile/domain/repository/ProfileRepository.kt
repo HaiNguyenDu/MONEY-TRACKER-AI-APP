@@ -1,6 +1,6 @@
 package com.example.moneytrackerai.feature.profile.domain.repository
 
-import com.example.moneytrackerai.feature.profile.domain.model.AppLanguage
+import com.example.moneytrackerai.core.model.AppLanguage
 import com.example.moneytrackerai.feature.profile.domain.model.ProfilePreferences
 import kotlinx.coroutines.flow.Flow
 

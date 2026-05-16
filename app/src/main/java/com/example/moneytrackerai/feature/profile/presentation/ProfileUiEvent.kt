@@ -1,6 +1,6 @@
 package com.example.moneytrackerai.feature.profile.presentation
 
-import com.example.moneytrackerai.feature.profile.domain.model.AppLanguage
+import com.example.moneytrackerai.core.model.AppLanguage
 
 sealed interface ProfileUiEvent {
     data object OnHeaderActionClick : ProfileUiEvent

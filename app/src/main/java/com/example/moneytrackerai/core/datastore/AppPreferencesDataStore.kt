@@ -4,18 +4,31 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
 class AppPreferencesDataStore @Inject constructor(
     private val dataStore: DataStore<Preferences>,
 ) {
 
-    val preferences: Flow<AppPreferencesData> = dataStore.data.map { preferences ->
+    val preferences: Flow<AppPreferencesData> = dataStore.data.catch { throwable ->
+        if (throwable is IOException) {
+            emit(emptyPreferences())
+        } else {
+            throw throwable
+        }
+    }.map { preferences ->
+        val selectedLanguageCode = preferences[SELECTED_LANGUAGE_CODE_KEY]
+            ?: preferences[LEGACY_LANGUAGE_TAG_KEY]
+            ?: DefaultLanguageCode
         AppPreferencesData(
-            languageTag = preferences[LANGUAGE_TAG_KEY] ?: DefaultLanguageTag,
+            selectedLanguageCode = selectedLanguageCode,
+            hasSelectedLanguage = preferences[HAS_SELECTED_LANGUAGE_KEY] ?: false,
             aiBillScanEnabled = preferences[AI_BILL_SCAN_ENABLED_KEY] ?: true,
             aiCategorySuggestionsEnabled = preferences[AI_CATEGORY_SUGGESTIONS_ENABLED_KEY] ?: true,
             smartSpendingInsightsEnabled = preferences[SMART_SPENDING_INSIGHTS_ENABLED_KEY] ?: true,
@@ -26,9 +39,13 @@ class AppPreferencesDataStore @Inject constructor(
 
     fun observePreferences(): Flow<AppPreferencesData> = preferences
 
-    suspend fun setLanguageTag(languageTag: String) {
+    suspend fun setLanguage(
+        languageCode: String,
+        hasSelectedLanguage: Boolean = true,
+    ) {
         dataStore.edit { preferences ->
-            preferences[LANGUAGE_TAG_KEY] = languageTag
+            preferences[SELECTED_LANGUAGE_CODE_KEY] = languageCode
+            preferences[HAS_SELECTED_LANGUAGE_KEY] = hasSelectedLanguage
         }
     }
 
@@ -63,8 +80,10 @@ class AppPreferencesDataStore @Inject constructor(
     }
 
     private companion object {
-        const val DefaultLanguageTag = "en"
-        val LANGUAGE_TAG_KEY = stringPreferencesKey("profile_language_tag")
+        const val DefaultLanguageCode = "en"
+        val SELECTED_LANGUAGE_CODE_KEY = stringPreferencesKey("selected_language_code")
+        val HAS_SELECTED_LANGUAGE_KEY = booleanPreferencesKey("has_selected_language")
+        val LEGACY_LANGUAGE_TAG_KEY = stringPreferencesKey("profile_language_tag")
         val AI_BILL_SCAN_ENABLED_KEY = booleanPreferencesKey("profile_ai_bill_scan_enabled")
         val AI_CATEGORY_SUGGESTIONS_ENABLED_KEY = booleanPreferencesKey("profile_ai_category_suggestions_enabled")
         val SMART_SPENDING_INSIGHTS_ENABLED_KEY = booleanPreferencesKey("profile_smart_spending_insights_enabled")
@@ -74,7 +93,8 @@ class AppPreferencesDataStore @Inject constructor(
 }
 
 data class AppPreferencesData(
-    val languageTag: String,
+    val selectedLanguageCode: String,
+    val hasSelectedLanguage: Boolean,
     val aiBillScanEnabled: Boolean,
     val aiCategorySuggestionsEnabled: Boolean,
     val smartSpendingInsightsEnabled: Boolean,

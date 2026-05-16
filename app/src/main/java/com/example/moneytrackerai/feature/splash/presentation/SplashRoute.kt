@@ -14,6 +14,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun SplashRoute(
+    onLanguageSelectionRequired: () -> Unit,
     onAuthenticated: () -> Unit,
     onFirstWalletRequired: () -> Unit,
     onUnauthenticated: () -> Unit,
@@ -33,6 +34,10 @@ fun SplashRoute(
             return@LaunchedEffect
         }
         when (uiState) {
+            AppStartUiState.LanguageSelectionRequired -> {
+                hasNavigated = true
+                onLanguageSelectionRequired()
+            }
             AppStartUiState.Authenticated -> {
                 hasNavigated = true
                 onAuthenticated()

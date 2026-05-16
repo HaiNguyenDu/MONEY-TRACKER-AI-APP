@@ -35,7 +35,9 @@ import com.example.moneytrackerai.feature.auth.presentation.signin.SignInRoute
 import com.example.moneytrackerai.feature.auth.presentation.signup.SignUpRoute
 import com.example.moneytrackerai.feature.budget_report.presentation.BudgetRoute
 import com.example.moneytrackerai.feature.home.presentation.HomeRoute
+import com.example.moneytrackerai.feature.profile.presentation.ProfileRoute
 import com.example.moneytrackerai.feature.report.presentation.full.FullReportRoute
+import com.example.moneytrackerai.feature.settings.presentation.language.LanguageSelectionRoute
 import com.example.moneytrackerai.feature.splash.presentation.SplashRoute
 import com.example.moneytrackerai.feature.transaction.presentation.TransactionsRoute
 import com.example.moneytrackerai.feature.transaction.presentation.add.AddTransactionRoute
@@ -84,6 +86,14 @@ fun AppNavHost(
     ) {
         composable(AppRoute.Splash.route) {
             SplashRoute(
+                onLanguageSelectionRequired = {
+                    navController.navigate(AppRoute.LanguageSelection.route) {
+                        popUpTo(AppRoute.Splash.route) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                },
                 onAuthenticated = {
                     navController.navigate(AppRoute.Home.route) {
                         popUpTo(AppRoute.Splash.route) {
@@ -103,6 +113,18 @@ fun AppNavHost(
                         popUpTo(AppRoute.Splash.route) {
                             inclusive = true
                         }
+                    }
+                },
+            )
+        }
+        composable(AppRoute.LanguageSelection.route) {
+            LanguageSelectionRoute(
+                onContinueToApp = {
+                    navController.navigate(AppRoute.Splash.route) {
+                        popUpTo(AppRoute.LanguageSelection.route) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
                     }
                 },
             )
@@ -808,9 +830,21 @@ fun AppNavHost(
             )
         }
         composable(AppRoute.Profile.route) {
-            MainPlaceholder(
-                title = stringResource(R.string.profile_title),
-                description = stringResource(R.string.profile_skeleton),
+            ProfileRoute(
+                onNavigateToWallets = {
+                    navController.navigate(AppRoute.WalletList.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToAuth = {
+                    navController.navigate(AppRoute.SignIn.route) {
+                        popUpTo(navController.graph.id) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                },
+                onShowNotification = onShowNotification,
             )
         }
         composable(AppRoute.AiChat.route) {

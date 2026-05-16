@@ -606,7 +606,7 @@ private fun CategoryParentCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(36.dp)
                     .clip(MtShapes.large)
                     .background(MtColors.TextPrimary.copy(alpha = 0.08f))
                     .border(1.dp, MtColors.TextSecondary.copy(alpha = 0.22f), MtShapes.large),
@@ -614,7 +614,7 @@ private fun CategoryParentCard(
             ) {
                 CategoryPickerIcon(
                     iconKey = group.parent.iconKey,
-                    size = 26.dp,
+                    size = 22.dp,
                     backgroundColor = Color.Transparent,
                     accentColor = MtColors.TextPrimary,
                 )
@@ -823,9 +823,9 @@ private fun CategoryPickerFooter(
                         onDismissRequest()
                     }
                 },
-                modifier = Modifier.weight(0.86f),
+                modifier = Modifier.weight(1f),
             )
-            PressScaleBox(modifier = Modifier.weight(1.35f)) {
+            PressScaleBox(modifier = Modifier.weight(1f)) {
                 MtPrimaryButton(
                     text = stringResource(id = R.string.common_apply),
                     onClick = { selectedCategory?.takeIf { it.isSelectable }?.let(onApply) },

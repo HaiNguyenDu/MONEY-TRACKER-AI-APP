@@ -453,7 +453,7 @@ private fun ReportAiInsightCard(
         Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.md), verticalAlignment = Alignment.Top) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
                     .background(MtColors.SecondaryAccent.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center,
@@ -462,7 +462,7 @@ private fun ReportAiInsightCard(
                     painter = painterResource(id = R.drawable.ic_star),
                     contentDescription = null,
                     tint = MtColors.SecondaryAccent,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.xs), modifier = Modifier.weight(1f)) {
@@ -663,7 +663,7 @@ private fun CategoryReportRow(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MtSpacing.md)) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(36.dp)
                     .clip(MtShapes.medium)
                     .background(MtColors.Primary.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center,
@@ -672,7 +672,7 @@ private fun CategoryReportRow(
                     painter = painterResource(id = icon.drawableRes),
                     contentDescription = null,
                     tint = MtColors.TextPrimary,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -735,7 +735,7 @@ private fun WalletReportCard(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MtSpacing.md)) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
+                    .size(38.dp)
                     .clip(MtShapes.medium)
                     .background(MtColors.Primary.copy(alpha = 0.20f)),
                 contentAlignment = Alignment.Center,
@@ -744,7 +744,7 @@ private fun WalletReportCard(
                     painter = painterResource(id = wallet.iconRes),
                     contentDescription = null,
                     tint = MtColors.TextPrimary,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Column(modifier = Modifier.weight(1f)) {

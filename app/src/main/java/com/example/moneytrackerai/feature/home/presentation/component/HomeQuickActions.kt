@@ -72,7 +72,7 @@ private fun QuickActionItem(
     ) {
         androidx.compose.foundation.layout.Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(50.dp)
                 .clip(MtShapes.large)
                 .background(MtColors.SurfaceCardAlt)
                 .border(1.dp, MtColors.Stroke.copy(alpha = 0.75f), MtShapes.large)
@@ -83,7 +83,7 @@ private fun QuickActionItem(
                 painter = painterResource(id = action.iconRes),
                 contentDescription = labelFor(action.type),
                 tint = tint,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(22.dp),
             )
         }
         Text(

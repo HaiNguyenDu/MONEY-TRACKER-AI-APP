@@ -483,13 +483,13 @@ private fun IconCircleButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(56.dp),
+        modifier = Modifier.size(44.dp),
         shape = MtShapes.large,
         color = if (outlined) MtColors.SecondaryAccent.copy(alpha = 0.08f) else MtColors.SurfaceCardAlt.copy(alpha = 0.9f),
         border = BorderStroke(1.dp, if (outlined) MtColors.SecondaryAccent.copy(alpha = 0.5f) else MtColors.Stroke.copy(alpha = 0.38f)),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = contentDescription, tint = accent, modifier = Modifier.size(24.dp))
+            Icon(icon, contentDescription = contentDescription, tint = accent, modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -540,7 +540,7 @@ private fun TypeSegment(
     )
     Surface(
         onClick = { onClick(type) },
-        modifier = modifier.height(58.dp),
+        modifier = modifier.height(46.dp),
         shape = MtShapes.large,
         color = container,
     ) {

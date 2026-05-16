@@ -7,6 +7,10 @@ sealed interface AppRoute : NavigationDestination {
         override val route: String = "splash"
     }
 
+    data object LanguageSelection : AppRoute {
+        override val route: String = "language_selection"
+    }
+
     data object Login : AppRoute {
         override val route: String = "login"
     }

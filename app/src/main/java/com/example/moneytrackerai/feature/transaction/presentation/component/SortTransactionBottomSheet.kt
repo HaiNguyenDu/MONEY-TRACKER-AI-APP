@@ -226,7 +226,7 @@ private fun SortOptionRow(
 private fun SortIcon(option: TransactionSortOption, selected: Boolean) {
     Box(
         modifier = Modifier
-            .size(42.dp)
+            .size(36.dp)
             .clip(MtShapes.pill)
             .background(if (selected) MtColors.Primary.copy(alpha = 0.9f) else MtColors.TextPrimary.copy(alpha = 0.10f)),
         contentAlignment = Alignment.Center,
@@ -235,7 +235,7 @@ private fun SortIcon(option: TransactionSortOption, selected: Boolean) {
             imageVector = option.icon(),
             contentDescription = null,
             tint = if (selected) MtColors.White else MtColors.TextSecondary,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(18.dp),
         )
     }
 }
@@ -281,12 +281,12 @@ private fun SortFooter(
             MtOutlinedButton(
                 text = stringResource(id = R.string.common_cancel),
                 onClick = onDismissRequest,
-                modifier = Modifier.weight(0.9f),
+                modifier = Modifier.weight(1f),
             )
             MtPrimaryButton(
                 text = stringResource(id = R.string.common_apply),
                 onClick = onApply,
-                modifier = Modifier.weight(1.4f),
+                modifier = Modifier.weight(1f),
             )
         }
     }

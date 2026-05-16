@@ -12,18 +12,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.common.notification.AppNotificationViewModel
 import com.example.moneytrackerai.core.designsystem.MtTheme
+import com.example.moneytrackerai.core.locale.AppLocaleManager
 import com.example.moneytrackerai.core.navigation.AppNavHost
 import com.example.moneytrackerai.core.navigation.AppRoute
 import com.example.moneytrackerai.shared.component.AppNotificationHost
@@ -32,10 +36,17 @@ import com.example.moneytrackerai.shared.component.CoinyBottomNavigationBar
 @Composable
 fun MoneyTrackerAiApp(
     notificationViewModel: AppNotificationViewModel = hiltViewModel(),
+    appSettingsViewModel: AppSettingsViewModel = hiltViewModel(),
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val appSettings by appSettingsViewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    LaunchedEffect(context, appSettings.language) {
+        AppLocaleManager.applyLanguage(context, appSettings.language)
+    }
 
     MtTheme {
         Surface(

@@ -332,7 +332,7 @@ private fun WalletLivePreviewCard(uiState: AddEditWalletUiState) {
             tint = MtColors.TextPrimary.copy(alpha = 0.08f),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .size(100.dp),
+                .size(80.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.lg)) {
             Row(
@@ -367,7 +367,7 @@ private fun WalletLivePreviewCard(uiState: AddEditWalletUiState) {
                 }
                 Box(
                     modifier = Modifier
-                        .size(58.dp)
+                        .size(50.dp)
                         .clip(MtShapes.large)
                         .background(MtColors.TextPrimary.copy(alpha = 0.12f))
                         .border(1.dp, MtColors.TextPrimary.copy(alpha = 0.28f), MtShapes.large),
@@ -377,7 +377,7 @@ private fun WalletLivePreviewCard(uiState: AddEditWalletUiState) {
                         painter = painterResource(id = uiState.selectedIcon.drawableRes()),
                         contentDescription = null,
                         tint = MtColors.TextPrimary,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(26.dp),
                     )
                 }
             }
@@ -479,7 +479,7 @@ private fun WalletFormCard(
                 trailingLabel = stringResource(id = R.string.wallet_optional_label).uppercase(),
                 placeholder = stringResource(id = R.string.wallet_description_placeholder),
                 singleLine = false,
-                minHeight = 68.dp,
+                minHeight = 58.dp,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Done,
@@ -499,7 +499,7 @@ private fun WalletTextInput(
     trailingLabel: String? = null,
     errorText: String? = null,
     singleLine: Boolean = true,
-    minHeight: Dp = 62.dp,
+    minHeight: Dp = 52.dp,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
     Column(
@@ -589,7 +589,7 @@ private fun CurrencyDropdown(
                 onClick = { expanded = true },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 62.dp),
+                    .heightIn(min = 52.dp),
                 shape = MtShapes.large,
                 color = MtColors.SurfaceCardAlt.copy(alpha = 0.94f),
                 border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.5f)),
@@ -671,7 +671,7 @@ private fun WalletTypeCard(
     )
     PressableSurface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 72.dp),
+        modifier = modifier.heightIn(min = 60.dp),
         shapeColor = containerColor,
         borderColor = borderColor,
     ) {
@@ -720,7 +720,7 @@ private fun WalletThemeColorSelector(
                     Surface(
                         onClick = { onColorSelected(color.key) },
                         modifier = Modifier
-                            .size(50.dp)
+                            .size(44.dp)
                             .scale(scale),
                         shape = MtShapes.pill,
                         color = color.toAccentColor(),
@@ -768,7 +768,7 @@ private fun WalletIconPicker(
                 )
                 PressableSurface(
                     onClick = { onIconSelected(icon) },
-                    modifier = Modifier.size(50.dp),
+                    modifier = Modifier.size(44.dp),
                     shapeColor = containerColor,
                     borderColor = if (selected) accentColor else MtColors.Stroke.copy(alpha = 0.3f),
                 ) {
@@ -886,7 +886,7 @@ private fun WalletTipCard() {
         ) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(46.dp)
                     .clip(MtShapes.pill)
                     .background(MtColors.SecondaryAccent.copy(alpha = 0.18f))
                     .border(1.dp, MtColors.SecondaryAccent.copy(alpha = 0.5f), MtShapes.pill),
@@ -895,7 +895,7 @@ private fun WalletTipCard() {
                 Text(
                     text = "!",
                     color = MtColors.SecondaryAccent,
-                    style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 )
             }
             Column(

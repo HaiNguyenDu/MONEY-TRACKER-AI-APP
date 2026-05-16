@@ -243,7 +243,7 @@ private fun WalletSearchField(query: String, onQueryChange: (String) -> Unit) {
         cursorBrush = SolidColor(MtColors.Primary),
         modifier = Modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .height(46.dp)
             .clip(MtShapes.xLarge)
             .background(MtColors.SurfaceCardAlt.copy(alpha = 0.92f))
             .border(1.dp, MtColors.Stroke.copy(alpha = 0.22f), MtShapes.xLarge)
@@ -354,7 +354,7 @@ private fun WalletIconContainer(
 ) {
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(40.dp)
             .clip(MtShapes.pill)
             .background(if (selected) MtColors.Primary.copy(alpha = 0.22f) else MtColors.TextPrimary.copy(alpha = 0.08f)),
         contentAlignment = Alignment.Center,
@@ -381,7 +381,7 @@ private fun WalletIconContainer(
 private fun SelectionIndicator(selected: Boolean) {
     Box(
         modifier = Modifier
-            .size(28.dp)
+            .size(24.dp)
             .clip(MtShapes.pill)
             .background(if (selected) MtColors.Primary.copy(alpha = 0.22f) else Color.Transparent)
             .border(
@@ -392,7 +392,7 @@ private fun SelectionIndicator(selected: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         AnimatedVisibility(visible = selected, enter = fadeIn(tween(120)), exit = fadeOut(tween(90))) {
-            Icon(Icons.Rounded.Check, contentDescription = null, tint = MtColors.Primary, modifier = Modifier.size(16.dp))
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = MtColors.Primary, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -415,12 +415,12 @@ private fun WalletFilterFooter(onClear: () -> Unit, onApply: () -> Unit) {
             MtOutlinedButton(
                 text = stringResource(id = R.string.transaction_filter_clear),
                 onClick = onClear,
-                modifier = Modifier.weight(0.9f),
+                modifier = Modifier.weight(1f),
             )
             MtPrimaryButton(
                 text = stringResource(id = R.string.common_apply),
                 onClick = onApply,
-                modifier = Modifier.weight(1.4f),
+                modifier = Modifier.weight(1f),
             )
         }
     }

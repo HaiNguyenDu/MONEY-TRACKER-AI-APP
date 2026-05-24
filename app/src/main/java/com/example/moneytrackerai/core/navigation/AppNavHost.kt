@@ -29,6 +29,7 @@ import com.example.moneytrackerai.core.common.auth.AuthSessionExpiredViewModel
 import com.example.moneytrackerai.core.common.notification.AppNotification
 import com.example.moneytrackerai.core.common.notification.AppNotificationType
 import com.example.moneytrackerai.core.common.result.AppError
+import com.example.moneytrackerai.feature.ai_chat.presentation.AiChatRoute
 import com.example.moneytrackerai.feature.budget_report.presentation.add.AddBudgetRoute
 import com.example.moneytrackerai.feature.budget_report.presentation.detail.BudgetDetailRoute
 import com.example.moneytrackerai.feature.auth.presentation.signin.SignInRoute
@@ -847,10 +848,61 @@ fun AppNavHost(
                 onShowNotification = onShowNotification,
             )
         }
-        composable(AppRoute.AiChat.route) {
-            MainPlaceholder(
-                title = stringResource(R.string.nav_ai_chat),
-                description = stringResource(R.string.ai_chat_skeleton),
+        composable(
+            route = AppRoute.AiChat.route,
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Up,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Down,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) {
+            val billScanComingSoon = stringResource(id = R.string.ai_bill_scan_coming_soon)
+            AiChatRoute(
+                onBackClick = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(AppRoute.Home.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                onOpenImagePicker = {
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Info,
+                            title = infoTitle,
+                            message = billScanComingSoon,
+                        )
+                    )
+                },
+                onNavigateToTransactionDetail = { transactionId ->
+                    navController.navigate(AppRoute.TransactionDetail.createRoute(transactionId)) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToBudgetDetail = { budgetId ->
+                    navController.navigate(AppRoute.BudgetDetail.createRoute(budgetId)) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToAddTransactionWithDraft = {
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Info,
+                            title = infoTitle,
+                            message = context.getString(R.string.ai_edit_draft_coming_soon),
+                        )
+                    )
+                },
+                onShowNotification = onShowNotification,
             )
         }
     }

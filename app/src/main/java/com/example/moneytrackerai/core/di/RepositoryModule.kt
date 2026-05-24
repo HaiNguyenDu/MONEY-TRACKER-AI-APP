@@ -2,6 +2,8 @@ package com.example.moneytrackerai.core.di
 
 import com.example.moneytrackerai.feature.auth.data.repository.AuthRepositoryImpl
 import com.example.moneytrackerai.feature.auth.domain.repository.AuthRepository
+import com.example.moneytrackerai.feature.ai_chat.data.repository.AiChatRepositoryImpl
+import com.example.moneytrackerai.feature.ai_chat.domain.repository.AiChatRepository
 import com.example.moneytrackerai.feature.budget_report.data.repository.BudgetRepositoryImpl
 import com.example.moneytrackerai.feature.budget_report.domain.repository.BudgetRepository
 import com.example.moneytrackerai.feature.category.data.repository.CategoryRepositoryImpl
@@ -31,6 +33,12 @@ abstract class RepositoryModule {
     abstract fun bindAuthRepository(
         authRepositoryImpl: AuthRepositoryImpl,
     ): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAiChatRepository(
+        aiChatRepositoryImpl: AiChatRepositoryImpl,
+    ): AiChatRepository
 
     @Binds
     @Singleton

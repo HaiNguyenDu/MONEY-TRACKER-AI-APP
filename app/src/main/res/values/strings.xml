@@ -512,6 +512,11 @@
     <string name="ai_draft_status_unavailable_helper">Draft status unavailable.</string>
     <string name="ai_review_save">Review &amp; Save</string>
     <string name="ai_items_extracted">%1$d items extracted</string>
+    <plurals name="ai_transaction_items_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="ai_transaction_items_more">+%1$d more</string>
     <string name="ai_location_detected">Location detected</string>
     <string name="ai_draft_confirmed">AI draft confirmed and transaction created.</string>
     <string name="ai_draft_rejected">AI draft rejected.</string>

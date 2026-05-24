@@ -15,6 +15,7 @@ import com.example.moneytrackerai.feature.ai_chat.domain.model.AiIntent
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiReportCard
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiSuggestedOption
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiTransactionDraft
+import com.example.moneytrackerai.feature.ai_chat.domain.model.AiTransactionDraftItem
 import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiBudgetDraftOverride
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.ConfirmAiBudgetDraftUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.ConfirmAiTransactionDraftUseCase
@@ -26,10 +27,14 @@ import com.example.moneytrackerai.feature.ai_chat.domain.usecase.RejectAiTransac
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.SaveLocalAiDraftStateUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.SendAiChatMessageUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.ScanBillWithAiUseCase
+import com.example.moneytrackerai.feature.report.domain.usecase.GetReportByCategoryUseCase
+import com.example.moneytrackerai.feature.report.domain.usecase.GetReportOverviewUseCase
 import com.example.moneytrackerai.shared.component.UiMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.DecimalFormat
+import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.text.NumberFormat
 import java.util.Date
@@ -56,6 +61,8 @@ class AiChatViewModel @Inject constructor(
     private val rejectAiTransactionDraftUseCase: RejectAiTransactionDraftUseCase,
     private val confirmAiBudgetDraftUseCase: ConfirmAiBudgetDraftUseCase,
     private val rejectAiBudgetDraftUseCase: RejectAiBudgetDraftUseCase,
+    private val getReportOverviewUseCase: GetReportOverviewUseCase,
+    private val getReportByCategoryUseCase: GetReportByCategoryUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AiChatUiState())
@@ -205,6 +212,7 @@ class AiChatViewModel @Inject constructor(
                     val restoredMessages = result.data.messages
                         .map { it.toUiModel() }
                         .applyLocalDraftStates(localDraftStates)
+                        .let { enrichBudgetDraftSpending(it) }
                     val confirmedDraftIds = restoredMessages.draftIdsWithStatus(AiDraftStatusUiModel.Confirmed)
                     val rejectedDraftIds = restoredMessages.draftIdsWithStatus(AiDraftStatusUiModel.Rejected)
                     val confirmedBudgetDraftIds = restoredMessages.budgetDraftIdsWithStatus(AiDraftStatusUiModel.Confirmed)
@@ -295,7 +303,7 @@ class AiChatViewModel @Inject constructor(
                 )
             ) {
                 is AppResult.Success -> {
-                    val reply = result.data.toUiModel()
+                    val reply = enrichBudgetDraftSpending(result.data.toUiModel())
                     _uiState.update { current ->
                         current.copy(
                             conversationId = result.data.conversationId ?: current.conversationId,
@@ -360,6 +368,7 @@ class AiChatViewModel @Inject constructor(
                     val olderMessages = result.data.messages
                         .map { it.toUiModel() }
                         .applyLocalDraftStates(localDraftStates)
+                        .let { enrichBudgetDraftSpending(it) }
                     _uiState.update { current ->
                         val existingIds = current.messages.map { it.id }.toSet()
                         val newOlderMessages = olderMessages.filterNot { it.id in existingIds }
@@ -447,7 +456,7 @@ class AiChatViewModel @Inject constructor(
                         canConfirm = false,
                         canReject = false,
                     )
-                    saveLocalAiDraftStateUseCase(confirmedState.toDomain().asBudgetLocalState())
+                    saveLocalAiDraftStateUseCase(confirmedState.toDomain())
                     _uiState.update { current ->
                         current.copy(
                             pendingConfirmDraftId = null,
@@ -531,7 +540,7 @@ class AiChatViewModel @Inject constructor(
                         canConfirm = false,
                         canReject = false,
                     )
-                    saveLocalAiDraftStateUseCase(rejectedState.toDomain().asBudgetLocalState())
+                    saveLocalAiDraftStateUseCase(rejectedState.toDomain())
                     _uiState.update { current ->
                         current.copy(
                             rejectingDraftIds = current.rejectingDraftIds - draftId,
@@ -612,7 +621,7 @@ class AiChatViewModel @Inject constructor(
                         canConfirm = false,
                         canReject = false,
                     )
-                    saveLocalAiDraftStateUseCase(confirmedState.toDomain())
+                    saveLocalAiDraftStateUseCase(confirmedState.toDomain().asBudgetLocalState())
                     _uiState.update { current ->
                         current.copy(
                             confirmingBudgetDraftIds = current.confirmingBudgetDraftIds - draftId,
@@ -687,7 +696,7 @@ class AiChatViewModel @Inject constructor(
                         canConfirm = false,
                         canReject = false,
                     )
-                    saveLocalAiDraftStateUseCase(rejectedState.toDomain())
+                    saveLocalAiDraftStateUseCase(rejectedState.toDomain().asBudgetLocalState())
                     _uiState.update { current ->
                         current.copy(
                             rejectingBudgetDraftIds = current.rejectingBudgetDraftIds - draftId,
@@ -770,6 +779,80 @@ class AiChatViewModel @Inject constructor(
     private fun sendEffect(effect: AiChatUiEffect) {
         viewModelScope.launch {
             _effect.send(effect)
+        }
+    }
+
+    private suspend fun enrichBudgetDraftSpending(
+        messages: List<AiChatMessageUiModel>,
+    ): List<AiChatMessageUiModel> {
+        if (messages.none { it.draftBudget != null }) return messages
+        val cache = mutableMapOf<String, BudgetDraftSpendingPreview?>()
+        return messages.map { message ->
+            val draft = message.draftBudget ?: return@map message
+            val key = draft.spendingLookupKey() ?: return@map message
+            val preview = cache.getOrPut(key) { loadBudgetDraftSpending(draft) } ?: return@map message
+            message.copy(draftBudget = draft.withSpending(preview))
+        }
+    }
+
+    private suspend fun enrichBudgetDraftSpending(
+        message: AiChatMessageUiModel,
+    ): AiChatMessageUiModel {
+        val draft = message.draftBudget ?: return message
+        val preview = loadBudgetDraftSpending(draft) ?: return message
+        return message.copy(draftBudget = draft.withSpending(preview))
+    }
+
+    private suspend fun loadBudgetDraftSpending(
+        draft: AiBudgetDraftUiModel,
+    ): BudgetDraftSpendingPreview? {
+        val startDate = draft.startDate?.takeIf { it.isNotBlank() } ?: return null
+        val endDate = draft.endDate?.takeIf { it.isNotBlank() } ?: return null
+        val period = draft.periodType?.takeIf { it.isNotBlank() }
+        val currencyCode = draft.currencyCode.takeIf { it.isNotBlank() }
+
+        val categoryId = draft.categoryId?.takeIf { it.isNotBlank() }
+        if (categoryId != null || draft.categoryName.isNullOrBlank()) {
+            return when (
+                val result = getReportOverviewUseCase(
+                    startDate = startDate,
+                    endDate = endDate,
+                    period = period,
+                    categoryId = categoryId,
+                    currencyCode = currencyCode,
+                    includeExcludedFromReport = false,
+                )
+            ) {
+                is AppResult.Success -> BudgetDraftSpendingPreview(
+                    spentAmount = result.data.totalExpense,
+                    currencyCode = result.data.currencyCode.ifBlank { draft.currencyCode },
+                )
+                is AppResult.Error -> null
+            }
+        }
+
+        return when (
+            val result = getReportByCategoryUseCase(
+                startDate = startDate,
+                endDate = endDate,
+                type = "expense",
+                limit = BudgetDraftCategoryLookupLimit,
+                period = period,
+                currencyCode = currencyCode,
+                includeExcludedFromReport = false,
+            )
+        ) {
+            is AppResult.Success -> {
+                val targetName = draft.categoryName.normalizedCategoryName()
+                val category = result.data.firstOrNull { category ->
+                    category.id == draft.categoryId || category.name.normalizedCategoryName() == targetName
+                } ?: return null
+                BudgetDraftSpendingPreview(
+                    spentAmount = category.amount,
+                    currencyCode = category.currencyCode.ifBlank { draft.currencyCode },
+                )
+            }
+            is AppResult.Error -> null
         }
     }
 
@@ -905,10 +988,20 @@ private fun AiTransactionDraft.toUiModel(source: String?): AiTransactionDraftUiM
         imageUrls = imageUrls,
         itemCount = items.size,
         itemsTotalText = itemsTotal,
+        items = items.map { it.toUiModel(currencyCode = currencyCode) },
         needsReview = needsReview,
         placeName = placeName,
         address = address,
         source = source,
+    )
+}
+
+private fun AiTransactionDraftItem.toUiModel(currencyCode: String): AiTransactionDraftItemUiModel {
+    return AiTransactionDraftItemUiModel(
+        name = name?.takeIf { it.isNotBlank() } ?: "Item",
+        amountText = amount
+            ?.toBigDecimalOrNullSafe()
+            ?.let { formatMoney(amount = it, currencyCode = currencyCode, type = "item") },
     )
 }
 
@@ -918,6 +1011,8 @@ private fun AiBudgetDraft.toUiModel(): AiBudgetDraftUiModel {
         id = id,
         name = name,
         amount = amount,
+        spentAmount = spentAmount,
+        remainingAmount = remainingAmount,
         amountText = formatMoney(
             amount = amount.toBigDecimalOrNullSafe() ?: BigDecimal.ZERO,
             currencyCode = currencyCode,
@@ -997,6 +1092,57 @@ private fun AiDraftStatusUiModel.toDomain(): AiDraftStatus {
     }
 }
 
+private data class BudgetDraftSpendingPreview(
+    val spentAmount: BigDecimal,
+    val currencyCode: String,
+)
+
+private fun AiBudgetDraftUiModel.withSpending(
+    preview: BudgetDraftSpendingPreview,
+): AiBudgetDraftUiModel {
+    val budgetAmount = amount.toBigDecimalOrNullSafe() ?: BigDecimal.ZERO
+    val safeSpent = preview.spentAmount.max(BigDecimal.ZERO)
+    val remaining = budgetAmount.subtract(safeSpent).max(BigDecimal.ZERO)
+    val progressPercent = if (budgetAmount > BigDecimal.ZERO) {
+        safeSpent
+            .multiply(BigDecimal("100"))
+            .divide(budgetAmount, 4, RoundingMode.HALF_UP)
+            .toDouble()
+    } else {
+        0.0
+    }
+    val displayCurrency = preview.currencyCode.ifBlank { currencyCode }
+    return copy(
+        spentAmount = safeSpent.toPlainString(),
+        remainingAmount = remaining.toPlainString(),
+        spentAmountText = formatMoney(
+            amount = safeSpent,
+            currencyCode = displayCurrency,
+            type = "budget",
+        ),
+        remainingAmountText = formatMoney(
+            amount = remaining,
+            currencyCode = displayCurrency,
+            type = "budget",
+        ),
+        progressPercent = progressPercent.coerceAtLeast(0.0),
+        progressText = "${DecimalFormat("#,##0.#").format(progressPercent.coerceAtLeast(0.0))}%",
+        currencyCode = displayCurrency,
+    )
+}
+
+private fun AiBudgetDraftUiModel.spendingLookupKey(): String? {
+    val start = startDate?.takeIf { it.isNotBlank() } ?: return null
+    val end = endDate?.takeIf { it.isNotBlank() } ?: return null
+    return listOf(
+        categoryId.orEmpty(),
+        categoryName.orEmpty().normalizedCategoryName(),
+        start,
+        end,
+        currencyCode,
+    ).joinToString("|")
+}
+
 private fun List<AiChatMessageUiModel>.applyLocalDraftStates(
     localDraftStates: Map<String, AiDraftState>,
 ): List<AiChatMessageUiModel> {
@@ -1053,7 +1199,7 @@ private fun List<AiChatMessageUiModel>.budgetDraftIdsWithStatus(status: AiDraftS
 }
 
 private fun List<AiChatMessageUiModel>.firstDraftState(draftId: String): AiDraftStateUiModel? {
-    return firstNotNullOfOrNull { message ->
+    return asReversed().firstNotNullOfOrNull { message ->
         if (message.type == AiChatMessageUiType.BudgetDraft) {
             null
         } else {
@@ -1063,7 +1209,7 @@ private fun List<AiChatMessageUiModel>.firstDraftState(draftId: String): AiDraft
 }
 
 private fun List<AiChatMessageUiModel>.firstBudgetDraftState(draftId: String): AiDraftStateUiModel? {
-    return firstNotNullOfOrNull { message ->
+    return asReversed().firstNotNullOfOrNull { message ->
         if (message.type != AiChatMessageUiType.BudgetDraft) {
             null
         } else {
@@ -1164,6 +1310,13 @@ private fun String?.toBigDecimalOrNullSafe(): BigDecimal? {
     }
 }
 
+private fun String?.normalizedCategoryName(): String {
+    val value = this?.trim()?.lowercase(Locale.ROOT).orEmpty()
+    return Normalizer.normalize(value, Normalizer.Form.NFD)
+        .replace("\\p{Mn}+".toRegex(), "")
+        .filter { it.isLetterOrDigit() }
+}
+
 private fun String.isBillScanRequest(): Boolean {
     val value = lowercase()
     return value.contains("quét") || value.contains("quet") || value.contains("bill") || value.contains("scan")
@@ -1237,6 +1390,7 @@ private fun AppError.toConfirmBudgetDraftFeedback(): AiChatFeedback {
 
 private const val LoadingMessageId = "ai-loading-message"
 private const val BudgetDraftLocalPrefix = "budget:"
+private const val BudgetDraftCategoryLookupLimit = 100
 private const val HistoryPageSize = 10
 private const val DefaultTimezone = "Asia/Ho_Chi_Minh"
 private const val DefaultLocale = "vi-VN"

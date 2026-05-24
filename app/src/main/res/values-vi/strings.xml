@@ -456,6 +456,11 @@
     <string name="ai_draft_status_unavailable_helper">Không xác định được trạng thái nháp.</string>
     <string name="ai_review_save">Xem &amp; lưu</string>
     <string name="ai_items_extracted">Đã trích xuất %1$d món</string>
+    <plurals name="ai_transaction_items_count">
+        <item quantity="one">%1$d món</item>
+        <item quantity="other">%1$d món</item>
+    </plurals>
+    <string name="ai_transaction_items_more">+%1$d món nữa</string>
     <string name="ai_location_detected">Đã nhận diện địa điểm</string>
     <string name="ai_draft_confirmed">Đã xác nhận nháp AI và tạo giao dịch.</string>
     <string name="ai_draft_rejected">Đã từ chối nháp AI.</string>

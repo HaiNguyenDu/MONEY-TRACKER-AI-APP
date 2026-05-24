@@ -60,6 +60,8 @@ data class AiBudgetDraftUiModel(
     val id: String,
     val name: String,
     val amount: String,
+    val spentAmount: String,
+    val remainingAmount: String?,
     val amountText: String,
     val spentAmountText: String,
     val remainingAmountText: String?,
@@ -107,10 +109,16 @@ data class AiTransactionDraftUiModel(
     val imageUrls: List<String>,
     val itemCount: Int,
     val itemsTotalText: String?,
+    val items: List<AiTransactionDraftItemUiModel>,
     val needsReview: Boolean,
     val placeName: String?,
     val address: String?,
     val source: String?,
+)
+
+data class AiTransactionDraftItemUiModel(
+    val name: String,
+    val amountText: String?,
 )
 
 val AiTransactionDraftUiModel.hasLocation: Boolean

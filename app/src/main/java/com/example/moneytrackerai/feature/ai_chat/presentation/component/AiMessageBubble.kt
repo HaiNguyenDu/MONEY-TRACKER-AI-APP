@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,10 +61,12 @@ import com.example.moneytrackerai.feature.ai_chat.presentation.AiDraftStatusUiMo
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiReportCardUiModel
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiSuggestedOptionUiModel
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiTransactionDraftUiModel
+import com.example.moneytrackerai.feature.ai_chat.presentation.AiTransactionDraftItemUiModel
 import com.example.moneytrackerai.feature.ai_chat.presentation.hasLocation
 
 private const val MessageMaxWidthFraction = 0.70f
 private const val DraftCardMaxWidthFraction = 0.84f
+private const val MaxPreviewItems = 3
 
 @Composable
 fun AiMessageBubble(
@@ -307,7 +309,7 @@ fun AiReceiptScannedCard(
                 )
             }
         }
-        ReceiptItemsRow(itemCount = draft?.itemCount ?: 0)
+        TransactionItemsPreview(draft = draft)
         CardFooter(
             draftId = message.draftId,
             draftState = message.draftState,
@@ -605,6 +607,7 @@ private fun DraftCreatedCard(
                 )
             }
             DraftMetaPill(draft = draft)
+            TransactionItemsPreview(draft = draft)
             if (showLocation && draft?.hasLocation == true) {
                 LocationCard(draft = draft)
             }
@@ -989,33 +992,92 @@ private fun ReceiptThumbnail(hasImage: Boolean) {
 }
 
 @Composable
-private fun ReceiptItemsRow(itemCount: Int) {
+private fun TransactionItemsPreview(draft: AiTransactionDraftUiModel?) {
+    val items = draft?.items.orEmpty()
+    val itemCount = draft?.itemCount ?: items.size
+    if (itemCount <= 0) return
+
     Surface(
         modifier = Modifier
             .padding(horizontal = MtSpacing.md)
             .fillMaxWidth(),
         shape = MtShapes.large,
         color = MtColors.TextSecondary.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, MtColors.TextSecondary.copy(alpha = 0.12f)),
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
         ) {
-            Text(
-                text = stringResource(id = R.string.ai_items_extracted, itemCount),
-                color = MtColors.TextSecondary,
-                style = MtTypography.smallCaption,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Icon(
-                imageVector = Icons.Rounded.ExpandMore,
-                contentDescription = null,
-                tint = MtColors.TextSecondary,
-                modifier = Modifier.size(18.dp),
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(MtSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = pluralStringResource(
+                        id = R.plurals.ai_transaction_items_count,
+                        count = itemCount,
+                        itemCount,
+                    ),
+                    color = MtColors.TextSecondary,
+                    style = MtTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                draft?.itemsTotalText?.takeIf { it.isNotBlank() }?.let { total ->
+                    Text(
+                        text = total,
+                        color = MtColors.TextPrimary,
+                        style = MtTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            items.take(MaxPreviewItems).forEach { item ->
+                TransactionItemPreviewRow(item = item)
+            }
+            val hiddenCount = itemCount - MaxPreviewItems
+            if (hiddenCount > 0) {
+                Text(
+                    text = stringResource(id = R.string.ai_transaction_items_more, hiddenCount),
+                    color = MtColors.TextMuted,
+                    style = MtTypography.smallCaption,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun TransactionItemPreviewRow(item: AiTransactionDraftItemUiModel) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(MtSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "•",
+            color = MtColors.SecondaryAccent,
+            style = MtTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
+        )
+        Text(
+            text = item.name,
+            color = MtColors.TextPrimary,
+            style = MtTypography.smallCaption,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = item.amountText ?: "—",
+            color = MtColors.TextSecondary,
+            style = MtTypography.smallCaption.copy(fontWeight = FontWeight.Medium),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

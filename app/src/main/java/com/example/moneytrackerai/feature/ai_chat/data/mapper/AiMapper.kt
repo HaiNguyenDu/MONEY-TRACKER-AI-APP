@@ -53,17 +53,34 @@ fun JsonElement.toAiChatResponse(): AiChatResponse {
         budgetDraft != null ||
         !dto.draftId.isNullOrBlank() ||
         !resolvedBudgetDraftId.isNullOrBlank()
-    val status = draftStatus(
-        requiresConfirmation = dto.requiresConfirmation,
-        explicitStatus = responseData.explicitDraftStatus()
-            ?: this.explicitDraftStatus()
-            ?: dto.message.handledStatusOrNull(),
-        hasDraft = hasDraft,
-    )
+    val intent = AiIntent.fromRaw(dto.intent)
+    val explicitStatus = responseData.explicitDraftStatus()
+        ?: this.explicitDraftStatus()
+        ?: dto.message.handledStatusOrNull()
+    val isClarificationDraft = intent == AiIntent.Clarification && hasDraft && explicitStatus == null
+    val status = if (isClarificationDraft) {
+        AiDraftStatus.Unknown
+    } else {
+        draftStatus(
+            requiresConfirmation = dto.requiresConfirmation,
+            explicitStatus = explicitStatus,
+            hasDraft = hasDraft,
+        )
+    }
+    val draftState = if (isClarificationDraft) {
+        null
+    } else {
+        synthesizedDraftState(
+            draftId = dto.draftId ?: resolvedBudgetDraftId,
+            status = status,
+            hasDraft = hasDraft,
+            budgetId = budgetDraft?.budgetId,
+        )
+    }
     return AiChatResponse(
         conversationId = dto.conversationId,
         messageId = dto.messageId,
-        intent = AiIntent.fromRaw(dto.intent),
+        intent = intent,
         message = dto.message.orEmpty(),
         data = responseData,
         draftId = dto.draftId ?: resolvedBudgetDraftId,
@@ -74,12 +91,7 @@ fun JsonElement.toAiChatResponse(): AiChatResponse {
         reportCards = responseData.reportCards(),
         requiresConfirmation = dto.requiresConfirmation == true,
         status = status,
-        draftState = synthesizedDraftState(
-            draftId = dto.draftId ?: resolvedBudgetDraftId,
-            status = status,
-            hasDraft = hasDraft,
-            budgetId = budgetDraft?.budgetId,
-        ),
+        draftState = draftState,
         confidence = dto.confidence,
         warnings = dto.warnings.orEmpty(),
         source = dto.source,

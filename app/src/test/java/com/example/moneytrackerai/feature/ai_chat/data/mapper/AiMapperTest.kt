@@ -27,7 +27,12 @@ class AiMapperTest {
                 "amount": 120000,
                 "currencyCode": "VND",
                 "category": { "id": "category-1", "name": "Food" },
-                "wallet": { "id": "wallet-1", "name": "Cash" }
+                "wallet": { "id": "wallet-1", "name": "Cash" },
+                "items": [
+                  { "name": "Mua cá", "amount": 500000 },
+                  { "name": "Mua thịt", "amount": "1000000" },
+                  { "name": "Rau" }
+                ]
               },
               "requiresConfirmation": true,
               "warnings": null
@@ -48,6 +53,11 @@ class AiMapperTest {
         assertEquals("120000", result.draftTransaction?.amount)
         assertEquals("wallet-1", result.draftTransaction?.walletId)
         assertEquals("Food", result.draftTransaction?.categoryName)
+        assertEquals(3, result.draftTransaction?.items?.size)
+        assertEquals("Mua cá", result.draftTransaction?.items?.get(0)?.name)
+        assertEquals("500000", result.draftTransaction?.items?.get(0)?.amount)
+        assertEquals("1000000", result.draftTransaction?.items?.get(1)?.amount)
+        assertNull(result.draftTransaction?.items?.get(2)?.amount)
     }
 
     @Test
@@ -231,6 +241,88 @@ class AiMapperTest {
         assertEquals(2, result.suggestedOptions.size)
         assertEquals("Shopping", result.suggestedOptions.first().name)
         assertEquals("category", result.suggestedOptions.first().kind)
+    }
+
+    @Test
+    fun `chat clarification draft does not create handled draft state`() {
+        val json = JsonParser.parseString(
+            """
+            {
+              "conversationId": "conversation-1",
+              "messageId": "message-clarification",
+              "intent": "clarification",
+              "message": "Choose a category.",
+              "draftTransaction": {
+                "draftId": "draft-1",
+                "title": "Market",
+                "type": "expense",
+                "amount": "150000",
+                "items": [
+                  { "name": "Coffee", "amount": "50000" },
+                  { "name": "Bread", "amount": "100000" }
+                ]
+              },
+              "requiresConfirmation": false,
+              "data": {
+                "kind": "pending_clarification",
+                "pendingAction": {
+                  "type": "complete_transaction_draft",
+                  "draftId": "draft-1",
+                  "missingFields": ["categoryId"]
+                },
+                "suggestedOptions": [
+                  { "id": "category-1", "name": "Shopping", "kind": "category" }
+                ]
+              }
+            }
+            """.trimIndent()
+        )
+
+        val result = json.toAiChatResponse()
+
+        assertEquals(AiIntent.Clarification, result.intent)
+        assertEquals("draft-1", result.draftId)
+        assertEquals(AiDraftStatus.Unknown, result.status)
+        assertNull(result.draftState)
+        assertEquals(2, result.draftTransaction?.items?.size)
+        assertEquals("Shopping", result.suggestedOptions.single().name)
+    }
+
+    @Test
+    fun `chat response completes pending category draft with nested draft id`() {
+        val json = JsonParser.parseString(
+            """
+            {
+              "conversationId": "conversation-1",
+              "messageId": "message-draft",
+              "intent": "create_transaction_from_text",
+              "message": "Draft is ready.",
+              "draftTransaction": {
+                "draftId": "draft-1",
+                "title": "Market",
+                "type": "expense",
+                "amount": "150000",
+                "category": { "id": "category-1", "name": "Shopping" },
+                "items": [
+                  { "name": "Coffee", "amount": "50000", "categoryId": "category-1" },
+                  { "name": "Bread", "amount": "100000", "categoryId": "category-1" }
+                ]
+              },
+              "requiresConfirmation": true
+            }
+            """.trimIndent()
+        )
+
+        val result = json.toAiChatResponse()
+
+        assertEquals(AiIntent.CreateTransactionFromText, result.intent)
+        assertEquals("draft-1", result.draftId)
+        assertEquals(AiDraftStatus.Pending, result.status)
+        assertEquals(AiDraftStatus.Pending, result.draftState?.status)
+        assertEquals(true, result.draftState?.canConfirm)
+        assertEquals(true, result.draftState?.canReject)
+        assertEquals("Shopping", result.draftTransaction?.categoryName)
+        assertEquals("category-1", result.draftTransaction?.items?.first()?.categoryId)
     }
 
     @Test

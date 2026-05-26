@@ -10,6 +10,7 @@ data class AiTransactionDraft(
     val walletName: String?,
     val categoryId: String?,
     val categoryName: String?,
+    val categoryDisplayName: String?,
     val note: String?,
     val imageUrls: List<String>,
     val uploadIds: List<String>,

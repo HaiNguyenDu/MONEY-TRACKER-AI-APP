@@ -425,7 +425,8 @@ private fun BudgetDraftBody(
             ) {
                 MetaItem(
                     icon = Icons.Rounded.Category,
-                    text = draft?.categoryName
+                    text = draft?.categoryDisplayName?.takeIf { it.isNotBlank() }
+                        ?: draft?.categoryName
                         ?: draft?.categoryId?.let { stringResource(id = R.string.ai_category_selected) }
                         ?: stringResource(id = R.string.ai_choose_category),
                     modifier = Modifier.fillMaxWidth(),
@@ -862,7 +863,8 @@ private fun DraftMetaPill(draft: AiTransactionDraftUiModel?) {
             ) {
                 MetaItem(
                     icon = Icons.Rounded.Category,
-                    text = draft?.categoryName
+                    text = draft?.categoryDisplayName?.takeIf { it.isNotBlank() }
+                        ?: draft?.categoryName
                         ?: draft?.categoryId?.let { stringResource(id = R.string.ai_category_selected) }
                         ?: stringResource(id = R.string.ai_choose_category),
                     modifier = Modifier.weight(1f),

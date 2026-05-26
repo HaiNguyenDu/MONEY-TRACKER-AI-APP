@@ -10,5 +10,12 @@ interface CategoryApi {
     suspend fun getCategories(
         @Query("type") type: String? = null,
         @Query("includeChildren") includeChildren: Boolean = true,
+        @Query("locale") locale: String,
+    ): Response<CategoriesResponseDto>
+
+    @GET("categories/tree")
+    suspend fun getCategoryTree(
+        @Query("type") type: String? = null,
+        @Query("locale") locale: String,
     ): Response<CategoriesResponseDto>
 }

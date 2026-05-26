@@ -12,6 +12,12 @@ data class CategoryDto(
     val id: String,
     @SerializedName("name")
     val name: String,
+    @SerializedName("displayName")
+    val displayName: String?,
+    @SerializedName("displayDescription")
+    val displayDescription: String?,
+    @SerializedName("locale")
+    val locale: String?,
     @SerializedName("icon")
     val icon: String?,
     @SerializedName("color")
@@ -31,5 +37,5 @@ data class CategoryDto(
     @SerializedName("deletedAt")
     val deletedAt: String?,
     @SerializedName("children")
-    val children: List<CategoryDto?>? = emptyList(),
+    val children: List<CategoryDto>? = emptyList(),
 )

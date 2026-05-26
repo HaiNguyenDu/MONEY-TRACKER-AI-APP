@@ -10,6 +10,7 @@ data class AiBudgetDraft(
     val currencyCode: String,
     val categoryId: String?,
     val categoryName: String?,
+    val categoryDisplayName: String?,
     val periodType: String?,
     val startDate: String?,
     val endDate: String?,

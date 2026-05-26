@@ -249,9 +249,11 @@ class BudgetDetailViewModel @Inject constructor(
         val remainingText = formatMoney(calculatedRemaining, currency)
         val exceededText = formatMoney(calculatedExceeded, currency)
         val progressPercentText = "${normalizedProgress.roundToInt()}%"
+        val categoryDisplayName = category?.displayName?.takeIf { it.isNotBlank() }
+            ?: category?.name
         val insight = when (status) {
             BudgetStatusUi.OnTrack -> UiCopy.onTrackInsight
-            BudgetStatusUi.NearLimit -> UiCopy.nearLimitInsight(category?.name)
+            BudgetStatusUi.NearLimit -> UiCopy.nearLimitInsight(categoryDisplayName)
             BudgetStatusUi.OverBudget -> UiCopy.overBudgetInsight
         }
         val progressMessage = when (status) {
@@ -263,11 +265,11 @@ class BudgetDetailViewModel @Inject constructor(
         return BudgetDetailUiModel(
             id = id,
             name = name.ifBlank {
-                if (scope == BudgetScopeUi.Total) "Total Budget" else category?.name?.let { "$it Budget" } ?: "Budget"
+                if (scope == BudgetScopeUi.Total) "Total Budget" else categoryDisplayName?.let { "$it Budget" } ?: "Budget"
             },
             scope = scope,
             categoryId = categoryId,
-            categoryName = category?.name,
+            categoryName = categoryDisplayName,
             categoryIconKey = category?.icon,
             amountText = if (status == BudgetStatusUi.OverBudget) exceededText else remainingText,
             spentAmountText = spentAmountText,

@@ -812,7 +812,9 @@ class AiChatViewModel @Inject constructor(
         val currencyCode = draft.currencyCode.takeIf { it.isNotBlank() }
 
         val categoryId = draft.categoryId?.takeIf { it.isNotBlank() }
-        if (categoryId != null || draft.categoryName.isNullOrBlank()) {
+        val categoryLookupName = draft.categoryDisplayName?.takeIf { it.isNotBlank() }
+            ?: draft.categoryName
+        if (categoryId != null || categoryLookupName.isNullOrBlank()) {
             return when (
                 val result = getReportOverviewUseCase(
                     startDate = startDate,
@@ -843,7 +845,7 @@ class AiChatViewModel @Inject constructor(
             )
         ) {
             is AppResult.Success -> {
-                val targetName = draft.categoryName.normalizedCategoryName()
+                val targetName = categoryLookupName.normalizedCategoryName()
                 val category = result.data.firstOrNull { category ->
                     category.id == draft.categoryId || category.name.normalizedCategoryName() == targetName
                 } ?: return null
@@ -984,6 +986,7 @@ private fun AiTransactionDraft.toUiModel(source: String?): AiTransactionDraftUiM
         walletName = walletName,
         categoryId = categoryId,
         categoryName = categoryName,
+        categoryDisplayName = categoryDisplayName,
         note = note,
         imageUrls = imageUrls,
         itemCount = items.size,
@@ -1031,6 +1034,7 @@ private fun AiBudgetDraft.toUiModel(): AiBudgetDraftUiModel {
         currencyCode = currencyCode,
         categoryId = categoryId,
         categoryName = categoryName,
+        categoryDisplayName = categoryDisplayName,
         periodType = periodType,
         startDate = startDate,
         endDate = endDate,
@@ -1136,7 +1140,7 @@ private fun AiBudgetDraftUiModel.spendingLookupKey(): String? {
     val end = endDate?.takeIf { it.isNotBlank() } ?: return null
     return listOf(
         categoryId.orEmpty(),
-        categoryName.orEmpty().normalizedCategoryName(),
+        (categoryDisplayName?.takeIf { it.isNotBlank() } ?: categoryName).orEmpty().normalizedCategoryName(),
         start,
         end,
         currencyCode,

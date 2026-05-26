@@ -22,6 +22,7 @@ data class TotalBudgetSummary(
 data class CategoryBudget(
     val id: String,
     val name: String,
+    val displayName: String,
     val category: BudgetCategory?,
     val budgetAmount: BigDecimal,
     val spentAmount: BigDecimal,

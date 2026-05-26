@@ -389,7 +389,7 @@ class AddBudgetViewModel @Inject constructor(
         val childModels = children.map { it.toBudgetPickerUiModel() }
         val model = CategoryPickerUiModel(
             id = id,
-            name = name,
+            name = displayName,
             type = CategoryPickerType.Expense,
             iconKey = iconKey,
             parentId = parentId,

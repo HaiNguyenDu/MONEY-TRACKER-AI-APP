@@ -118,6 +118,10 @@ private fun CategoryBudgetResponseDto.toDomain(defaultCurrencyCode: String?): Ca
     return CategoryBudget(
         id = id.orEmpty(),
         name = name.orEmpty().ifBlank { category?.name.orEmpty() },
+        displayName = displayName.takeIfNotBlank()
+            ?: category?.displayName?.takeIfNotBlank()
+            ?: name.takeIfNotBlank()
+            ?: category?.name.orEmpty(),
         category = category?.toDomain(),
         budgetAmount = budgetAmount.toMoneyOrZero(),
         spentAmount = spentAmount.toMoneyOrZero(),
@@ -133,6 +137,9 @@ private fun BudgetCategoryDto.toDomain(): BudgetCategory {
     return BudgetCategory(
         id = id.orEmpty(),
         name = name.orEmpty(),
+        displayName = displayName.takeIfNotBlank() ?: name.orEmpty(),
+        displayDescription = displayDescription.takeIfNotBlank(),
+        locale = locale.takeIfNotBlank(),
         icon = icon,
         color = color,
         type = type,
@@ -195,6 +202,9 @@ private fun JsonElement.toCategoryBudgetResponseDto(): CategoryBudgetResponseDto
     return CategoryBudgetResponseDto(
         id = objectValue.stringMember("id"),
         name = objectValue.stringMember("name"),
+        displayName = objectValue.stringMember("displayName")
+            ?: objectValue.stringMember("categoryDisplayName")
+            ?: objectValue.objectMember("category")?.stringMember("displayName"),
         category = objectValue.objectMember("category")?.toBudgetCategoryDto(),
         budgetAmount = objectValue.stringMember("budgetAmount"),
         spentAmount = objectValue.stringMember("spentAmount"),
@@ -210,6 +220,9 @@ private fun JsonObject.toBudgetCategoryDto(): BudgetCategoryDto {
     return BudgetCategoryDto(
         id = stringMember("id"),
         name = stringMember("name"),
+        displayName = stringMember("displayName"),
+        displayDescription = stringMember("displayDescription"),
+        locale = stringMember("locale"),
         icon = stringMember("icon"),
         color = stringMember("color"),
         type = stringMember("type"),
@@ -260,4 +273,8 @@ private fun String?.toMoneyOrZero(): BigDecimal {
         ?.takeIf { it.isNotEmpty() }
         ?.let { runCatching { BigDecimal(it) }.getOrNull() }
         ?: BigDecimal.ZERO
+}
+
+private fun String?.takeIfNotBlank(): String? {
+    return this?.trim()?.takeIf { it.isNotEmpty() }
 }

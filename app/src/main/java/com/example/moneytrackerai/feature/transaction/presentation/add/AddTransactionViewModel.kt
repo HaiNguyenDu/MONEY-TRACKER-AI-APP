@@ -584,7 +584,7 @@ class AddTransactionViewModel @Inject constructor(
         val childModels = children.map { it.toPickerUiModel() }
         val model = CategoryPickerUiModel(
             id = id,
-            name = name,
+            name = displayName,
             type = type.toPickerType(),
             iconKey = iconKey,
             parentId = parentId,

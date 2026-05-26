@@ -108,7 +108,7 @@ class BudgetViewModel @Inject constructor(
         val displayCurrencyCode = currencyCode.ifBlank { defaultCurrencyCode }
         return CategoryBudgetUiModel(
             id = id,
-            name = name.ifBlank { category?.name.orEmpty() },
+            name = displayName.ifBlank { category?.displayName.orEmpty().ifBlank { name.ifBlank { category?.name.orEmpty() } } },
             iconKey = category?.icon,
             spentAmount = spentAmount.formatMoney(displayCurrencyCode),
             budgetAmount = budgetAmount.formatMoney(displayCurrencyCode),

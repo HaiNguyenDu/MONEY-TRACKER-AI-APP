@@ -3,6 +3,9 @@ package com.example.moneytrackerai.core.model
 data class Category(
     val id: String,
     val name: String,
+    val displayName: String,
+    val displayDescription: String? = null,
+    val locale: String? = null,
     val type: CategoryType,
     val iconKey: String? = null,
     val color: String? = null,

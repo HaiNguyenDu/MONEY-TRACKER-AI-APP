@@ -464,7 +464,7 @@ class TransactionsViewModel @Inject constructor(
         }
         val model = CategoryPickerUiModel(
             id = id,
-            name = name,
+            name = displayName,
             type = pickerType,
             iconKey = iconKey,
             parentId = parentId,

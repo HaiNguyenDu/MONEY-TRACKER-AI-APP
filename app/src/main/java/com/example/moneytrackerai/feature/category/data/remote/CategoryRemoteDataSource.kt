@@ -11,12 +11,21 @@ class CategoryRemoteDataSource @Inject constructor(
     suspend fun getCategories(
         type: String?,
         includeChildren: Boolean,
+        locale: String,
     ): AppResult<CategoriesResponseDto> {
         return safeApiCall {
-            api.getCategories(
-                type = type,
-                includeChildren = includeChildren,
-            )
+            if (includeChildren) {
+                api.getCategoryTree(
+                    type = type,
+                    locale = locale,
+                )
+            } else {
+                api.getCategories(
+                    type = type,
+                    includeChildren = false,
+                    locale = locale,
+                )
+            }
         }
     }
 }

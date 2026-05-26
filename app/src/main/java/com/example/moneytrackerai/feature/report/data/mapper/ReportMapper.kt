@@ -34,6 +34,7 @@ fun JsonElement.toReportOverviewResponseDto(): ReportOverviewResponseDto {
                 ReportCategorySummaryDto(
                     id = null,
                     name = name,
+                    displayName = null,
                     icon = null,
                     amount = null,
                     currencyCode = root.stringMember("currencyCode"),
@@ -126,7 +127,7 @@ fun ReportOverviewResponseDto.toDomain(): ReportOverview {
 fun ReportCategorySummaryDto.toDomain(defaultCurrencyCode: String? = null): ReportCategorySummary {
     return ReportCategorySummary(
         id = id ?: categoryId,
-        name = name.orEmpty().ifBlank { "Spending" },
+        name = displayName.takeIfNotBlank() ?: name.orEmpty().ifBlank { "Spending" },
         iconKey = icon,
         color = color,
         type = type,
@@ -158,7 +159,8 @@ fun ReportCategoryBudgetDto.toDomain(defaultCurrencyCode: String): ReportCategor
     return ReportCategoryBudget(
         budgetId = budgetId,
         categoryId = categoryId,
-        categoryName = categoryName.orEmpty().ifBlank { "Category budget" },
+        categoryName = categoryDisplayName.takeIfNotBlank()
+            ?: categoryName.orEmpty().ifBlank { "Category budget" },
         categoryIcon = categoryIcon,
         budgetAmount = budgetAmount.toMoneyOrZero(),
         spentAmount = spentAmount.toMoneyOrZero(),
@@ -221,6 +223,9 @@ private fun JsonObject.toCategorySummaryDto(): ReportCategorySummaryDto {
         id = stringMember("id") ?: stringMember("categoryId") ?: category?.stringMember("id"),
         categoryId = stringMember("categoryId") ?: category?.stringMember("id"),
         name = stringMember("name") ?: stringMember("categoryName") ?: category?.stringMember("name"),
+        displayName = stringMember("displayName")
+            ?: stringMember("categoryDisplayName")
+            ?: category?.stringMember("displayName"),
         icon = stringMember("icon") ?: stringMember("categoryIcon") ?: category?.stringMember("icon"),
         color = stringMember("color") ?: stringMember("categoryColor") ?: category?.stringMember("color"),
         type = stringMember("type") ?: category?.stringMember("type"),
@@ -238,6 +243,9 @@ private fun JsonElement.toCategoryBudgetDtoOrNull(): ReportCategoryBudgetDto? {
         budgetId = objectValue.stringMember("budgetId") ?: objectValue.stringMember("id"),
         categoryId = objectValue.stringMember("categoryId") ?: category?.stringMember("id"),
         categoryName = objectValue.stringMember("categoryName") ?: objectValue.stringMember("name") ?: category?.stringMember("name"),
+        categoryDisplayName = objectValue.stringMember("categoryDisplayName")
+            ?: objectValue.stringMember("displayName")
+            ?: category?.stringMember("displayName"),
         categoryIcon = objectValue.stringMember("categoryIcon") ?: objectValue.stringMember("icon") ?: category?.stringMember("icon"),
         budgetAmount = objectValue.moneyMember("budgetAmount") ?: objectValue.moneyMember("amount"),
         spentAmount = objectValue.moneyMember("spentAmount"),
@@ -323,4 +331,8 @@ private fun String?.toMoneyOrZero(): BigDecimal {
         ?.takeIf { it.isNotEmpty() }
         ?.let { runCatching { BigDecimal(it) }.getOrNull() }
         ?: BigDecimal.ZERO
+}
+
+private fun String?.takeIfNotBlank(): String? {
+    return this?.trim()?.takeIf { it.isNotEmpty() }
 }

@@ -2,6 +2,7 @@ package com.example.moneytrackerai.feature.category.data.mapper
 
 import com.example.moneytrackerai.core.model.Category
 import com.example.moneytrackerai.core.model.CategoryType
+import com.example.moneytrackerai.core.locale.CategoryDisplayNameLocalizer
 import com.example.moneytrackerai.feature.category.data.remote.dto.CategoryDto
 
 fun CategoryDto.toDomain(): Category {
@@ -9,7 +10,12 @@ fun CategoryDto.toDomain(): Category {
     return Category(
         id = id,
         name = stableName,
-        displayName = displayName.takeIfNotBlank() ?: stableName,
+        displayName = CategoryDisplayNameLocalizer.localize(
+            stableName = stableName,
+            displayName = displayName,
+            iconKey = icon,
+            locale = locale,
+        ),
         displayDescription = displayDescription.takeIfNotBlank(),
         locale = locale.takeIfNotBlank(),
         type = CategoryType.fromKey(type),

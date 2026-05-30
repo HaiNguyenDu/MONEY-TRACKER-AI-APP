@@ -199,6 +199,7 @@ private fun JsonElement.asTransactionDtoOrNull(): TransactionResponseDto? {
         id = objectValue.stringMember("id"),
         title = objectValue.stringMember("title")
             ?: objectValue.stringMember("name")
+            ?: category?.stringMember("displayName")
             ?: category?.stringMember("name")
             ?: objectValue.stringMember("merchantName"),
         description = objectValue.stringMember("description"),

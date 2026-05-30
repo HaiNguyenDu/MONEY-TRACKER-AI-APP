@@ -30,11 +30,15 @@ fun JsonElement.toReportOverviewResponseDto(): ReportOverviewResponseDto {
         expenseTransactionCount = root.intMember("expenseTransactionCount"),
         averageDailyExpense = root.moneyMember("averageDailyExpense"),
         topExpenseCategory = root.objectMember("topExpenseCategory")?.toCategorySummaryDto()
-            ?: root.stringMember("topExpenseCategory")?.let { name ->
+            ?: (
+                root.stringMember("topExpenseCategoryDisplayName")
+                    ?: root.stringMember("topExpenseCategoryName")
+                    ?: root.stringMember("topExpenseCategory")
+                )?.let { name ->
                 ReportCategorySummaryDto(
                     id = null,
                     name = name,
-                    displayName = null,
+                    displayName = root.stringMember("topExpenseCategoryDisplayName"),
                     icon = null,
                     amount = null,
                     currencyCode = root.stringMember("currencyCode"),

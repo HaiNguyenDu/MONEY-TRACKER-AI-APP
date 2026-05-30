@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.notification.AppNotificationType
 import com.example.moneytrackerai.core.common.result.AppError
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.datastore.AppPreferencesDataStore
+import com.example.moneytrackerai.core.locale.BackendLocale
+import com.example.moneytrackerai.core.model.Category
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiChatResponse
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiConversationMessage
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiConversationMessageRole
@@ -27,6 +30,7 @@ import com.example.moneytrackerai.feature.ai_chat.domain.usecase.RejectAiTransac
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.SaveLocalAiDraftStateUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.SendAiChatMessageUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.ScanBillWithAiUseCase
+import com.example.moneytrackerai.feature.category.domain.usecase.GetCategoriesUseCase
 import com.example.moneytrackerai.feature.report.domain.usecase.GetReportByCategoryUseCase
 import com.example.moneytrackerai.feature.report.domain.usecase.GetReportOverviewUseCase
 import com.example.moneytrackerai.shared.component.UiMessage
@@ -45,6 +49,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -63,6 +68,8 @@ class AiChatViewModel @Inject constructor(
     private val rejectAiBudgetDraftUseCase: RejectAiBudgetDraftUseCase,
     private val getReportOverviewUseCase: GetReportOverviewUseCase,
     private val getReportByCategoryUseCase: GetReportByCategoryUseCase,
+    private val getCategoriesUseCase: GetCategoriesUseCase,
+    private val appPreferencesDataStore: AppPreferencesDataStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AiChatUiState())
@@ -70,6 +77,7 @@ class AiChatViewModel @Inject constructor(
 
     private val _effect = Channel<AiChatUiEffect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
+    private var localizedCategoryNamesById: Map<String, String>? = null
 
     init {
         restoreLatestConversation()
@@ -212,6 +220,7 @@ class AiChatViewModel @Inject constructor(
                     val restoredMessages = result.data.messages
                         .map { it.toUiModel() }
                         .applyLocalDraftStates(localDraftStates)
+                        .let { localizeCategoryLabels(it) }
                         .let { enrichBudgetDraftSpending(it) }
                     val confirmedDraftIds = restoredMessages.draftIdsWithStatus(AiDraftStatusUiModel.Confirmed)
                     val rejectedDraftIds = restoredMessages.draftIdsWithStatus(AiDraftStatusUiModel.Rejected)
@@ -299,11 +308,13 @@ class AiChatViewModel @Inject constructor(
                     message = message,
                     conversationId = conversationId,
                     timezone = TimeZone.getDefault().id.ifBlank { DefaultTimezone },
-                    locale = Locale.getDefault().toLanguageTag().ifBlank { DefaultLocale },
+                    locale = currentBackendLocale(),
                 )
             ) {
                 is AppResult.Success -> {
-                    val reply = enrichBudgetDraftSpending(result.data.toUiModel())
+                    val reply = enrichBudgetDraftSpending(
+                        localizeCategoryLabels(result.data.toUiModel()),
+                    )
                     _uiState.update { current ->
                         current.copy(
                             conversationId = result.data.conversationId ?: current.conversationId,
@@ -368,6 +379,7 @@ class AiChatViewModel @Inject constructor(
                     val olderMessages = result.data.messages
                         .map { it.toUiModel() }
                         .applyLocalDraftStates(localDraftStates)
+                        .let { localizeCategoryLabels(it) }
                         .let { enrichBudgetDraftSpending(it) }
                     _uiState.update { current ->
                         val existingIds = current.messages.map { it.id }.toSet()
@@ -750,16 +762,17 @@ class AiChatViewModel @Inject constructor(
                     walletId = walletId,
                     forceRescan = false,
                     timezone = TimeZone.getDefault().id.ifBlank { DefaultTimezone },
-                    locale = Locale.getDefault().toLanguageTag().ifBlank { DefaultLocale },
+                    locale = currentBackendLocale(),
                 )
             ) {
                 is AppResult.Success -> {
+                    val reply = localizeCategoryLabels(result.data.toUiModel())
                     _uiState.update { current ->
                         current.copy(
                             isUploadingBill = false,
                             scrollToBottomRequest = current.scrollToBottomRequest + 1,
                             messages = current.messages.filterNot { it.id == LoadingMessageId } +
-                                result.data.toUiModel(),
+                                reply,
                         )
                     }
                 }
@@ -780,6 +793,46 @@ class AiChatViewModel @Inject constructor(
         viewModelScope.launch {
             _effect.send(effect)
         }
+    }
+
+    private suspend fun localizeCategoryLabels(
+        messages: List<AiChatMessageUiModel>,
+    ): List<AiChatMessageUiModel> {
+        if (messages.none { it.draftTransaction?.categoryId != null || it.draftBudget?.categoryId != null }) {
+            return messages
+        }
+        val localizedCategoryNames = localizedCategoryNamesById()
+        if (localizedCategoryNames.isEmpty()) return messages
+        return messages.map { it.withLocalizedCategoryLabels(localizedCategoryNames) }
+    }
+
+    private suspend fun localizeCategoryLabels(
+        message: AiChatMessageUiModel,
+    ): AiChatMessageUiModel {
+        if (message.draftTransaction?.categoryId == null && message.draftBudget?.categoryId == null) {
+            return message
+        }
+        val localizedCategoryNames = localizedCategoryNamesById()
+        if (localizedCategoryNames.isEmpty()) return message
+        return message.withLocalizedCategoryLabels(localizedCategoryNames)
+    }
+
+    private suspend fun localizedCategoryNamesById(): Map<String, String> {
+        localizedCategoryNamesById?.let { return it }
+        val names = when (val result = getCategoriesUseCase(includeChildren = true)) {
+            is AppResult.Success -> result.data.flattenCategories()
+                .associate { category -> category.id to category.displayName }
+            is AppResult.Error -> emptyMap()
+        }
+        localizedCategoryNamesById = names
+        return names
+    }
+
+    private suspend fun currentBackendLocale(): String {
+        val languageCode = appPreferencesDataStore.observePreferences()
+            .first()
+            .selectedLanguageCode
+        return BackendLocale.fromLanguageCode(languageCode)
     }
 
     private suspend fun enrichBudgetDraftSpending(
@@ -881,6 +934,29 @@ class AiChatViewModel @Inject constructor(
             )
         }
     }
+}
+
+private fun AiChatMessageUiModel.withLocalizedCategoryLabels(
+    localizedCategoryNames: Map<String, String>,
+): AiChatMessageUiModel {
+    return copy(
+        draftTransaction = draftTransaction?.let { draft ->
+            draft.copy(
+                categoryDisplayName = draft.categoryId?.let(localizedCategoryNames::get)
+                    ?: draft.categoryDisplayName,
+            )
+        },
+        draftBudget = draftBudget?.let { draft ->
+            draft.copy(
+                categoryDisplayName = draft.categoryId?.let(localizedCategoryNames::get)
+                    ?: draft.categoryDisplayName,
+            )
+        },
+    )
+}
+
+private fun List<Category>.flattenCategories(): List<Category> {
+    return flatMap { category -> listOf(category) + category.children.flattenCategories() }
 }
 
 private fun AiChatResponse.toUiModel(): AiChatMessageUiModel {
@@ -1397,4 +1473,3 @@ private const val BudgetDraftLocalPrefix = "budget:"
 private const val BudgetDraftCategoryLookupLimit = 100
 private const val HistoryPageSize = 10
 private const val DefaultTimezone = "Asia/Ho_Chi_Minh"
-private const val DefaultLocale = "vi-VN"

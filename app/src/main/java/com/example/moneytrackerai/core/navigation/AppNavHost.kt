@@ -845,6 +845,14 @@ fun AppNavHost(
                         launchSingleTop = true
                     }
                 },
+                onLanguageApplied = {
+                    navController.navigate(AppRoute.Splash.route) {
+                        popUpTo(navController.graph.id) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                },
                 onShowNotification = onShowNotification,
             )
         }

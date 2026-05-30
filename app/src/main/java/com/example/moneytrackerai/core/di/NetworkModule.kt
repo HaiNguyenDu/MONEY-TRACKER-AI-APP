@@ -1,7 +1,9 @@
 package com.example.moneytrackerai.core.di
 
 import com.example.moneytrackerai.BuildConfig
+import com.example.moneytrackerai.core.datastore.AppPreferencesDataStore
 import com.example.moneytrackerai.core.datastore.SessionDataStore
+import com.example.moneytrackerai.core.network.AcceptLanguageInterceptor
 import com.example.moneytrackerai.core.network.AuthInterceptor
 import com.example.moneytrackerai.core.network.RetrofitFactory
 import com.example.moneytrackerai.core.network.SafeHttpLogger
@@ -48,12 +50,22 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    fun provideAcceptLanguageInterceptor(
+        appPreferencesDataStore: AppPreferencesDataStore,
+    ): AcceptLanguageInterceptor {
+        return AcceptLanguageInterceptor(appPreferencesDataStore)
+    }
+
+    @Provides
+    @Singleton
     fun provideOkHttpClient(
+        acceptLanguageInterceptor: AcceptLanguageInterceptor,
         authInterceptor: AuthInterceptor,
         tokenAuthenticator: TokenAuthenticator,
         httpLoggingInterceptor: HttpLoggingInterceptor,
     ): OkHttpClient {
         return OkHttpClient.Builder()
+            .addInterceptor(acceptLanguageInterceptor)
             .addInterceptor(authInterceptor)
             .addInterceptor(httpLoggingInterceptor)
             .authenticator(tokenAuthenticator)
@@ -64,9 +76,11 @@ object NetworkModule {
     @Singleton
     @Named(PUBLIC_OKHTTP_CLIENT)
     fun providePublicOkHttpClient(
+        acceptLanguageInterceptor: AcceptLanguageInterceptor,
         httpLoggingInterceptor: HttpLoggingInterceptor,
     ): OkHttpClient {
         return OkHttpClient.Builder()
+            .addInterceptor(acceptLanguageInterceptor)
             .addInterceptor(httpLoggingInterceptor)
             .build()
     }

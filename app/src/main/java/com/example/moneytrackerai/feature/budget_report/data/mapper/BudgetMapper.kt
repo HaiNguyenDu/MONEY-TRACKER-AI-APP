@@ -1,5 +1,6 @@
 package com.example.moneytrackerai.feature.budget_report.data.mapper
 
+import com.example.moneytrackerai.core.locale.CategoryDisplayNameLocalizer
 import com.example.moneytrackerai.feature.budget_report.data.remote.dto.BudgetCategoryDto
 import com.example.moneytrackerai.feature.budget_report.data.remote.dto.BudgetResponseDto
 import com.example.moneytrackerai.feature.budget_report.data.remote.dto.BudgetSummaryResponseDto
@@ -134,10 +135,16 @@ private fun CategoryBudgetResponseDto.toDomain(defaultCurrencyCode: String?): Ca
 }
 
 private fun BudgetCategoryDto.toDomain(): BudgetCategory {
+    val stableName = name.orEmpty()
     return BudgetCategory(
         id = id.orEmpty(),
-        name = name.orEmpty(),
-        displayName = displayName.takeIfNotBlank() ?: name.orEmpty(),
+        name = stableName,
+        displayName = CategoryDisplayNameLocalizer.localize(
+            stableName = stableName,
+            displayName = displayName,
+            iconKey = icon,
+            locale = locale,
+        ),
         displayDescription = displayDescription.takeIfNotBlank(),
         locale = locale.takeIfNotBlank(),
         icon = icon,

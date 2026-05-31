@@ -1,6 +1,8 @@
 package com.example.moneytrackerai.feature.transaction.data.repository
 
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.model.Category
+import com.example.moneytrackerai.feature.category.domain.repository.CategoryRepository
 import com.example.moneytrackerai.feature.transaction.data.mapper.toDomain
 import com.example.moneytrackerai.feature.transaction.data.mapper.toRequestDto
 import com.example.moneytrackerai.feature.transaction.data.mapper.toTransactionDtoOrNull
@@ -16,6 +18,7 @@ import javax.inject.Inject
 
 class TransactionRepositoryImpl @Inject constructor(
     private val remoteDataSource: TransactionRemoteDataSource,
+    private val categoryRepository: CategoryRepository,
 ) : TransactionRepository {
     override suspend fun createTransaction(draft: CreateTransactionDraft): AppResult<Transaction> {
         return when (val result = remoteDataSource.createTransaction(draft.toRequestDto())) {
@@ -45,7 +48,7 @@ class TransactionRepositoryImpl @Inject constructor(
                         isExcludedFromReport = draft.isExcludedFromReport,
                         isAiDetection = draft.isAiDetection,
                     )
-                AppResult.Success(transaction)
+                AppResult.Success(transaction.withLocalizedCategoryNames(localizedCategoryNamesById()))
             }
             is AppResult.Error -> result
         }
@@ -84,7 +87,7 @@ class TransactionRepositoryImpl @Inject constructor(
                         isExcludedFromReport = draft.isExcludedFromReport,
                         isAiDetection = draft.isAiDetection,
                     )
-                AppResult.Success(transaction)
+                AppResult.Success(transaction.withLocalizedCategoryNames(localizedCategoryNamesById()))
             }
             is AppResult.Error -> result
         }
@@ -95,7 +98,7 @@ class TransactionRepositoryImpl @Inject constructor(
             is AppResult.Success -> {
                 val transaction = result.data.toTransactionDtoOrNull()?.toDomain()
                 if (transaction != null && transaction.id.isNotBlank()) {
-                    AppResult.Success(transaction)
+                    AppResult.Success(transaction.withLocalizedCategoryNames(localizedCategoryNamesById()))
                 } else {
                     AppResult.Error(com.example.moneytrackerai.core.common.result.AppError.NotFound())
                 }
@@ -137,7 +140,13 @@ class TransactionRepositoryImpl @Inject constructor(
                 limit = limit,
             )
         ) {
-            is AppResult.Success -> AppResult.Success(result.data.toTransactionList().map { it.toDomain() })
+            is AppResult.Success -> {
+                val localizedCategoryNames = localizedCategoryNamesById()
+                AppResult.Success(
+                    result.data.toTransactionList()
+                        .map { it.toDomain().withLocalizedCategoryNames(localizedCategoryNames) },
+                )
+            }
             is AppResult.Error -> result
         }
     }
@@ -168,8 +177,42 @@ class TransactionRepositoryImpl @Inject constructor(
                 limit = limit,
             )
         ) {
-            is AppResult.Success -> AppResult.Success(result.data.toTransactionPage())
+            is AppResult.Success -> {
+                val localizedCategoryNames = localizedCategoryNamesById()
+                val page = result.data.toTransactionPage()
+                AppResult.Success(
+                    page.copy(
+                        items = page.items.map { it.withLocalizedCategoryNames(localizedCategoryNames) },
+                    ),
+                )
+            }
             is AppResult.Error -> result
         }
+    }
+
+    private suspend fun localizedCategoryNamesById(): Map<String, String> {
+        return when (val result = categoryRepository.getCategories(includeChildren = true)) {
+            is AppResult.Success -> result.data.flattenCategories()
+                .associate { category -> category.id to category.displayName }
+            is AppResult.Error -> emptyMap()
+        }
+    }
+
+    private fun Transaction.withLocalizedCategoryNames(
+        localizedCategoryNames: Map<String, String>,
+    ): Transaction {
+        if (localizedCategoryNames.isEmpty()) return this
+        return copy(
+            categoryName = categoryId?.let(localizedCategoryNames::get) ?: categoryName,
+            items = items.map { item ->
+                item.copy(
+                    categoryName = item.categoryId?.let(localizedCategoryNames::get) ?: item.categoryName,
+                )
+            },
+        )
+    }
+
+    private fun List<Category>.flattenCategories(): List<Category> {
+        return flatMap { category -> listOf(category) + category.children.flattenCategories() }
     }
 }

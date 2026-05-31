@@ -9,6 +9,7 @@ data class ServerErrorDto(
     val message: String? = null,
     val error: String? = null,
     val details: List<String> = emptyList(),
+    val code: String? = null,
 ) {
     val displayMessage: String?
         get() = message.cleanOrNull() ?: error.cleanOrNull()
@@ -31,8 +32,14 @@ fun String?.toServerErrorDto(): ServerErrorDto? {
             message = jsonObject.messageStringOrNull("message"),
             error = jsonObject.stringOrNull("error"),
             details = details,
+            code = jsonObject.objectOrNull("details")?.stringOrNull("code")
+                ?: jsonObject.stringOrNull("code"),
         )
     }.getOrNull()
+}
+
+private fun JsonObject.objectOrNull(name: String): JsonObject? {
+    return get(name)?.takeIf { it.isJsonObject }?.asJsonObject
 }
 
 private fun JsonObject.intOrNull(name: String): Int? {

@@ -12,6 +12,7 @@ import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiMessageCurso
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiPageInfoDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiTransactionDraftDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiTransactionDraftItemDto
+import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiTransactionDraftLocationDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.ConfirmAiBudgetDraftResponseDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.ConfirmAiDraftResponseDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.RejectAiDraftResponseDto
@@ -30,6 +31,7 @@ import com.example.moneytrackerai.feature.ai_chat.domain.model.AiReportCard
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiSuggestedOption
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiTransactionDraft
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiTransactionDraftItem
+import com.example.moneytrackerai.feature.ai_chat.domain.model.AiTransactionDraftLocation
 import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiBudgetDraftResult
 import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiDraftResult
 import com.example.moneytrackerai.feature.ai_chat.domain.model.RejectAiDraftResult
@@ -67,10 +69,11 @@ fun JsonElement.toAiChatResponse(): AiChatResponse {
             hasDraft = hasDraft,
         )
     }
+    val backendDraftState = dto.draftState?.toDomain(fallbackDraftId = dto.draftId ?: resolvedBudgetDraftId)
     val draftState = if (isClarificationDraft) {
         null
     } else {
-        synthesizedDraftState(
+        backendDraftState ?: synthesizedDraftState(
             draftId = dto.draftId ?: resolvedBudgetDraftId,
             status = status,
             hasDraft = hasDraft,
@@ -186,7 +189,10 @@ fun JsonElement.toAiConversationPage(): AiConversationPage {
 
 private fun AiTransactionDraftDto.toDomain(): AiTransactionDraft {
     return AiTransactionDraft(
+        id = id,
+        source = source,
         title = title,
+        merchantName = merchantName,
         type = type ?: "expense",
         amount = amount ?: "0",
         currencyCode = currencyCode ?: "VND",
@@ -197,11 +203,25 @@ private fun AiTransactionDraftDto.toDomain(): AiTransactionDraft {
         categoryName = categoryName,
         categoryDisplayName = categoryDisplayName.takeIfNotBlank(),
         note = note,
+        uploadId = uploadId,
+        imageUrl = imageUrl,
         imageUrls = imageUrls.orEmpty(),
         uploadIds = uploadIds.orEmpty(),
         items = items.orEmpty().map { it.toDomain() },
         isAiDetection = isAiDetection != false,
         needsReview = needsReview == true,
+        confidence = confidence,
+        warnings = warnings.orEmpty(),
+        placeName = placeName,
+        address = address,
+        latitude = latitude,
+        longitude = longitude,
+        location = location?.toDomain(),
+    )
+}
+
+private fun AiTransactionDraftLocationDto.toDomain(): AiTransactionDraftLocation {
+    return AiTransactionDraftLocation(
         placeName = placeName,
         address = address,
         latitude = latitude,
@@ -224,11 +244,12 @@ private fun AiConversationDto.toDomain(): AiConversation? {
 private fun AiConversationMessageDto.toDomain(): AiConversationMessage {
     val metadataObject = metadata?.takeIf { it.isJsonObject }?.asJsonObject ?: JsonObject()
     val dataElement = metadataObject.get("data")
+    val dataObject = dataElement?.takeIf { it.isJsonObject }?.asJsonObject
     val draftObject = metadataObject.draftObject()
     val draft = draftObject?.toAiTransactionDraftDto()?.toDomain()
     val intent = AiIntent.fromRaw(metadataObject.stringMember("intent"))
     val budgetDraftObject = metadataObject.budgetDraftObject()
-        ?: dataElement?.takeIf { it.isJsonObject }?.asJsonObject?.budgetDraftObject()
+        ?: dataObject?.budgetDraftObject()
     val restoredBudgetDraftId = metadataObject.stringMember("draftBudgetId")
         ?: metadataObject.stringMember("budgetDraftId")
         ?: budgetDraftObject?.stringMember("id")
@@ -254,6 +275,14 @@ private fun AiConversationMessageDto.toDomain(): AiConversationMessage {
         }
     val resolvedStatus = restoredDraftState?.status
         ?: if (hasRestoredDraft) AiDraftStatus.Unknown else AiDraftStatus.Pending
+    val restoredImageUrls = imageUrls.orEmpty()
+        .ifEmpty { metadataObject.imageUrlList() }
+        .ifEmpty { dataObject.imageUrlList() }
+        .ifEmpty { draft?.imageUrls.orEmpty() }
+    val restoredUploadId = metadataObject.stringMember("uploadId")
+        ?: dataObject?.stringMember("uploadId")
+        ?: draft?.uploadId
+        ?: draft?.uploadIds?.firstOrNull()
     return AiConversationMessage(
         id = id?.takeIf { it.isNotBlank() } ?: java.util.UUID.randomUUID().toString(),
         role = when (role?.lowercase()) {
@@ -261,7 +290,8 @@ private fun AiConversationMessageDto.toDomain(): AiConversationMessage {
             else -> AiConversationMessageRole.Assistant
         },
         content = content.orEmpty(),
-        imageUrls = imageUrls.orEmpty(),
+        imageUrls = restoredImageUrls,
+        uploadId = restoredUploadId,
         intent = intent,
         draftId = restoredDraftState?.draftId ?: restoredDraftId,
         draftTransaction = draft,
@@ -407,6 +437,10 @@ private fun JsonElement.toAiChatResponseDto(): AiChatResponseDto {
         durationMs = payload.longMember("durationMs")
             ?: metadata?.longMember("durationMs")
             ?: root.longMember("durationMs"),
+        draftState = payload.objectMember("draftState")?.toAiDraftStateDto()
+            ?: metadata?.objectMember("draftState")?.toAiDraftStateDto()
+            ?: dataObject?.objectMember("draftState")?.toAiDraftStateDto()
+            ?: root.objectMember("draftState")?.toAiDraftStateDto(),
     )
 }
 
@@ -551,7 +585,7 @@ private fun JsonObject.toAiConversationMessageDto(): AiConversationMessageDto {
         id = stringMember("id"),
         role = stringMember("role"),
         content = stringMember("content"),
-        imageUrls = stringArrayMember("imageUrls"),
+        imageUrls = imageUrlList(),
         metadata = get("metadata"),
         draftState = objectMember("draftState")?.toAiDraftStateDto(),
         createdAt = stringMember("createdAt"),
@@ -680,8 +714,15 @@ private fun JsonObject.toAiTransactionDraftDto(): AiTransactionDraftDto {
     val transaction = objectMember("transaction")
     val draft = objectMember("draft")
     val source = transaction ?: draft ?: this
+    val locationObject = source.objectMember("location")
+        ?: source.objectMember("place")
+        ?: objectMember("location")
+        ?: objectMember("place")
     return AiTransactionDraftDto(
+        id = source.stringMember("id") ?: source.stringMember("draftId") ?: stringMember("draftId"),
+        source = source.stringMember("source") ?: stringMember("source"),
         title = source.stringMember("title") ?: source.stringMember("merchantName") ?: source.stringMember("name"),
+        merchantName = source.stringMember("merchantName"),
         type = source.stringMember("type") ?: source.stringMember("transactionType"),
         amount = source.stringMember("amount") ?: source.stringMember("totalAmount"),
         currencyCode = source.stringMember("currencyCode"),
@@ -694,34 +735,39 @@ private fun JsonObject.toAiTransactionDraftDto(): AiTransactionDraftDto {
             ?: source.stringMember("displayName")
             ?: source.objectMember("category")?.stringMember("displayName"),
         note = source.stringMember("note") ?: source.stringMember("description"),
-        imageUrls = source.stringArrayMember("imageUrls"),
-        uploadIds = source.stringArrayMember("uploadIds"),
+        uploadId = source.stringMember("uploadId"),
+        imageUrl = source.stringMember("imageUrl") ?: source.stringMember("billImageUrl"),
+        imageUrls = source.stringArrayMember("imageUrls")
+            .ifEmpty { listOfNotNull(source.stringMember("imageUrl") ?: source.stringMember("billImageUrl")) },
+        uploadIds = source.stringArrayMember("uploadIds")
+            .ifEmpty { listOfNotNull(source.stringMember("uploadId")) },
         items = source.arrayMemberRaw("items")?.mapNotNull { element ->
             element.takeIf { it.isJsonObject }?.asJsonObject?.toAiTransactionDraftItemDto()
         },
         isAiDetection = source.booleanMember("isAiDetection") ?: source.booleanMember("isAiDetected"),
         needsReview = source.booleanMember("needsReview"),
+        confidence = source.doubleMember("confidence") ?: doubleMember("confidence"),
+        warnings = source.stringArrayMember("warnings").ifEmpty { stringArrayMember("warnings") },
         placeName = source.stringMember("placeName")
             ?: source.stringMember("merchantName")
-            ?: source.objectMember("place")?.stringMember("name")
-            ?: source.objectMember("location")?.stringMember("name")
-            ?: objectMember("place")?.stringMember("name")
-            ?: objectMember("location")?.stringMember("name"),
+            ?: locationObject?.stringMember("placeName")
+            ?: locationObject?.stringMember("name"),
         address = source.stringMember("address")
-            ?: source.objectMember("place")?.stringMember("address")
-            ?: source.objectMember("location")?.stringMember("address")
-            ?: objectMember("place")?.stringMember("address")
-            ?: objectMember("location")?.stringMember("address"),
+            ?: locationObject?.stringMember("address"),
         latitude = source.doubleMember("latitude")
-            ?: source.objectMember("place")?.doubleMember("latitude")
-            ?: source.objectMember("location")?.doubleMember("latitude")
-            ?: objectMember("place")?.doubleMember("latitude")
-            ?: objectMember("location")?.doubleMember("latitude"),
+            ?: locationObject?.doubleMember("latitude"),
         longitude = source.doubleMember("longitude")
-            ?: source.objectMember("place")?.doubleMember("longitude")
-            ?: source.objectMember("location")?.doubleMember("longitude")
-            ?: objectMember("place")?.doubleMember("longitude")
-            ?: objectMember("location")?.doubleMember("longitude"),
+            ?: locationObject?.doubleMember("longitude"),
+        location = locationObject?.toAiTransactionDraftLocationDto(),
+    )
+}
+
+private fun JsonObject.toAiTransactionDraftLocationDto(): AiTransactionDraftLocationDto {
+    return AiTransactionDraftLocationDto(
+        placeName = stringMember("placeName") ?: stringMember("name"),
+        address = stringMember("address"),
+        latitude = doubleMember("latitude"),
+        longitude = doubleMember("longitude"),
     )
 }
 
@@ -988,6 +1034,46 @@ private fun JsonObject.budgetDraftObject(): JsonObject? {
 }
 
 private fun JsonObject.arrayMemberRaw(name: String) = get(name)?.takeIf { it.isJsonArray }?.asJsonArray
+
+private fun JsonObject?.imageUrlList(): List<String> {
+    val source = this ?: return emptyList()
+    return source.stringArrayMember("imageUrls")
+        .ifEmpty { source.stringArrayMember("images") }
+        .ifEmpty { source.attachmentUrlList("uploads") }
+        .ifEmpty { source.attachmentUrlList("attachments") }
+        .ifEmpty { source.attachmentUrlList("files") }
+        .ifEmpty {
+            listOfNotNull(
+                source.stringMember("imageUrl")
+                    ?: source.stringMember("billImageUrl")
+                    ?: source.stringMember("url")
+                    ?: source.stringMember("publicUrl")
+                    ?: source.objectMember("upload")?.stringMember("url")
+                    ?: source.objectMember("upload")?.stringMember("publicUrl")
+                    ?: source.objectMember("file")?.stringMember("url")
+                    ?: source.objectMember("file")?.stringMember("publicUrl")
+            )
+        }
+        .distinct()
+}
+
+private fun JsonObject.attachmentUrlList(name: String): List<String> {
+    return arrayMemberRaw(name)
+        ?.mapNotNull { element ->
+            when {
+                element.isJsonPrimitive -> runCatching { element.asString }.getOrNull()
+                element.isJsonObject -> {
+                    val item = element.asJsonObject
+                    item.stringMember("url")
+                        ?: item.stringMember("publicUrl")
+                        ?: item.stringMember("imageUrl")
+                        ?: item.stringMember("billImageUrl")
+                }
+                else -> null
+            }?.trim()?.takeIf { it.isNotEmpty() }
+        }
+        .orEmpty()
+}
 
 private fun JsonObject.stringMember(name: String): String? {
     val member = get(name) ?: return null

@@ -176,6 +176,7 @@ fun AiChatScreen(
                             onEditBudgetClick = {},
                             onViewBudgetClick = {},
                             onSuggestedOptionClick = {},
+                            onRetryMessageClick = {},
                             isLastestMessage = true
                         )
                     }
@@ -240,6 +241,9 @@ fun AiChatScreen(
                             onSuggestedOptionClick = {
                                 onEvent(AiChatUiEvent.OnSuggestedOptionClick(it))
                             },
+                            onRetryMessageClick = {
+                                onEvent(AiChatUiEvent.OnRetryMessage(it))
+                            },
                             isLastestMessage = index == visibleState.messages.size - 1
                         )
                     }
@@ -261,6 +265,41 @@ fun AiChatScreen(
                     .padding(horizontal = MtSpacing.lg)
                     .padding(bottom = MtSpacing.md),
             )
+        }
+        val reviewTransactionDraftMessage = visibleState.reviewingTransactionDraftId?.let { draftId ->
+            visibleState.messages.firstOrNull { it.draftId == draftId || it.draftState?.draftId == draftId }
+        }
+        val reviewTransactionDraft = reviewTransactionDraftMessage?.draftTransaction
+        val reviewTransactionDraftId = visibleState.reviewingTransactionDraftId
+        if (reviewTransactionDraft != null && !reviewTransactionDraftId.isNullOrBlank()) {
+            ModalBottomSheet(
+                onDismissRequest = { onEvent(AiChatUiEvent.OnDismissTransactionDraftReview) },
+                containerColor = MtColors.SurfaceCardAlt,
+                contentColor = MtColors.TextPrimary,
+                shape = MtShapes.xLarge,
+            ) {
+                AiTransactionDraftReviewBottomSheet(
+                    draft = reviewTransactionDraft,
+                    draftId = reviewTransactionDraftId,
+                    isSaving = visibleState.savingTransactionDraftIds.contains(reviewTransactionDraftId),
+                    errorMessage = visibleState.transactionDraftReviewError,
+                    onDismiss = { onEvent(AiChatUiEvent.OnDismissTransactionDraftReview) },
+                    onSave = { title, amount, walletId, categoryId, date, note, currencyCode ->
+                        onEvent(
+                            AiChatUiEvent.OnTransactionDraftReviewSave(
+                                draftId = reviewTransactionDraftId,
+                                title = title,
+                                amount = amount,
+                                walletId = walletId,
+                                categoryId = categoryId,
+                                transactionDate = date,
+                                note = note,
+                                currencyCode = currencyCode,
+                            )
+                        )
+                    },
+                )
+            }
         }
         val reviewDraft = visibleState.reviewingBudgetDraftId?.let { draftId ->
             visibleState.messages.firstOrNull { it.draftId == draftId }?.draftBudget
@@ -290,6 +329,141 @@ fun AiChatScreen(
                         )
                     },
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiTransactionDraftReviewBottomSheet(
+    draft: AiTransactionDraftUiModel,
+    draftId: String,
+    isSaving: Boolean,
+    errorMessage: String?,
+    onDismiss: () -> Unit,
+    onSave: (
+        title: String,
+        amount: String,
+        walletId: String?,
+        categoryId: String?,
+        date: String?,
+        note: String?,
+        currencyCode: String?,
+    ) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var title by remember(draftId) { mutableStateOf(draft.title) }
+    var amount by remember(draftId) { mutableStateOf(draft.amount) }
+    var walletId by remember(draftId) { mutableStateOf(draft.walletId.orEmpty()) }
+    var categoryId by remember(draftId) { mutableStateOf(draft.categoryId.orEmpty()) }
+    var date by remember(draftId) { mutableStateOf(draft.dateText.orEmpty()) }
+    var note by remember(draftId) { mutableStateOf(draft.note.orEmpty()) }
+    var currencyCode by remember(draftId) { mutableStateOf(draft.currencyCode) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = MtSpacing.lg, vertical = MtSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
+    ) {
+        Text(
+            text = stringResource(id = R.string.ai_transaction_review_title),
+            color = MtColors.TextPrimary,
+            style = MtTypography.heading2,
+        )
+        Text(
+            text = stringResource(id = R.string.ai_transaction_review_subtitle),
+            color = MtColors.TextSecondary,
+            style = MtTypography.caption,
+        )
+        BudgetReviewTextField(value = title, onValueChange = { title = it }, label = stringResource(id = R.string.add_transaction_title_merchant))
+        BudgetReviewTextField(value = amount, onValueChange = { amount = it }, label = stringResource(id = R.string.add_budget_amount))
+        BudgetReviewTextField(value = walletId, onValueChange = { walletId = it }, label = stringResource(id = R.string.ai_draft_wallet))
+        BudgetReviewTextField(value = categoryId, onValueChange = { categoryId = it }, label = stringResource(id = R.string.ai_draft_category))
+        BudgetReviewTextField(value = date, onValueChange = { date = it }, label = stringResource(id = R.string.ai_draft_date))
+        BudgetReviewTextField(value = note, onValueChange = { note = it }, label = stringResource(id = R.string.ai_draft_note))
+        BudgetReviewTextField(value = currencyCode, onValueChange = { currencyCode = it }, label = stringResource(id = R.string.add_budget_currency))
+        if (draft.items.isNotEmpty()) {
+            Surface(
+                shape = MtShapes.large,
+                color = MtColors.Muted.copy(alpha = 0.34f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.22f)),
+            ) {
+                Column(
+                    modifier = Modifier.padding(MtSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.ai_draft_items),
+                        color = MtColors.TextPrimary,
+                        style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                    draft.items.take(3).forEach { item ->
+                        Text(
+                            text = "${item.name}  ${item.amountText.orEmpty()}",
+                            color = MtColors.TextSecondary,
+                            style = MtTypography.smallCaption,
+                        )
+                    }
+                }
+            }
+        }
+        Text(
+            text = stringResource(id = R.string.ai_location_later),
+            color = MtColors.TextMuted,
+            style = MtTypography.smallCaption,
+        )
+        errorMessage?.takeIf { it.isNotBlank() }?.let {
+            Text(text = it, color = MtColors.Danger, style = MtTypography.smallCaption)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+        ) {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isSaving,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = stringResource(id = R.string.add_budget_cancel), color = MtColors.TextSecondary)
+            }
+            Surface(
+                onClick = {
+                    onSave(
+                        title,
+                        amount,
+                        walletId.takeIf { it.isNotBlank() },
+                        categoryId.takeIf { it.isNotBlank() },
+                        date.takeIf { it.isNotBlank() },
+                        note.takeIf { it.isNotBlank() },
+                        currencyCode.takeIf { it.isNotBlank() },
+                    )
+                },
+                enabled = !isSaving,
+                shape = MtShapes.pill,
+                color = MtColors.Primary,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (isSaving) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            color = MtColors.TextPrimary,
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(id = R.string.ai_save),
+                            color = MtColors.TextPrimary,
+                            style = MtTypography.button,
+                        )
+                    }
+                }
             }
         }
     }

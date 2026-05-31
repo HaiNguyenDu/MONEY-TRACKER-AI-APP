@@ -27,6 +27,7 @@ data class AiChatResponseDto(
     val warnings: List<String>?,
     val source: String?,
     val durationMs: Long?,
+    val draftState: AiDraftStateDto?,
 )
 
 data class AiBillScanRequestDto(
@@ -91,7 +92,10 @@ data class AiBudgetDraftDto(
 )
 
 data class AiTransactionDraftDto(
+    val id: String?,
+    val source: String?,
     val title: String?,
+    val merchantName: String?,
     val type: String?,
     val amount: String?,
     val currencyCode: String?,
@@ -102,11 +106,23 @@ data class AiTransactionDraftDto(
     val categoryName: String?,
     val categoryDisplayName: String?,
     val note: String?,
+    val uploadId: String?,
+    val imageUrl: String?,
     val imageUrls: List<String>?,
     val uploadIds: List<String>?,
     val items: List<AiTransactionDraftItemDto>?,
     val isAiDetection: Boolean?,
     val needsReview: Boolean?,
+    val confidence: Double?,
+    val warnings: List<String>?,
+    val placeName: String?,
+    val address: String?,
+    val latitude: Double?,
+    val longitude: Double?,
+    val location: AiTransactionDraftLocationDto?,
+)
+
+data class AiTransactionDraftLocationDto(
     val placeName: String?,
     val address: String?,
     val latitude: Double?,
@@ -130,6 +146,18 @@ data class ConfirmAiDraftRequestDto(
     val categoryId: String? = null,
     val date: String? = null,
     val note: String? = null,
+)
+
+data class UpdateAiTransactionDraftRequestDto(
+    val walletId: String? = null,
+    val categoryId: String? = null,
+    val title: String? = null,
+    val merchantName: String? = null,
+    val amount: String? = null,
+    val currencyCode: String? = null,
+    val transactionDate: String? = null,
+    val note: String? = null,
+    val location: AiTransactionDraftLocationDto? = null,
 )
 
 data class ConfirmAiBudgetDraftRequestDto(

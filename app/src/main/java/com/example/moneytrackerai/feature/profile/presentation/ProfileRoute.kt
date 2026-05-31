@@ -17,6 +17,7 @@ import com.example.moneytrackerai.core.common.notification.AppNotificationType
 fun ProfileRoute(
     onNavigateToWallets: () -> Unit,
     onNavigateToAuth: () -> Unit,
+    onLanguageApplied: () -> Unit,
     onShowNotification: (AppNotification) -> Unit,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -41,10 +42,12 @@ fun ProfileRoute(
                     }
                 }
                 is ProfileUiEffect.ShowMessage -> {
+                    val isLanguageApplied =
+                        effect.message == com.example.moneytrackerai.shared.component.UiMessage.ProfileLanguageApplied
                     onShowNotification(
                         AppNotification(
                             type = if (effect.message == com.example.moneytrackerai.shared.component.UiMessage.ProfileCacheCleared ||
-                                effect.message == com.example.moneytrackerai.shared.component.UiMessage.ProfileLanguageApplied
+                                isLanguageApplied
                             ) {
                                 AppNotificationType.Success
                             } else {
@@ -60,6 +63,9 @@ fun ProfileRoute(
                             message = context.getString(effect.message.stringResId),
                         )
                     )
+                    if (isLanguageApplied) {
+                        onLanguageApplied()
+                    }
                 }
             }
         }

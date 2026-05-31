@@ -1,10 +1,14 @@
 package com.example.moneytrackerai.feature.ai_chat.presentation
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.notification.AppNotificationType
 import com.example.moneytrackerai.core.common.result.AppError
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.datastore.AppPreferencesDataStore
+import com.example.moneytrackerai.core.locale.BackendLocale
+import com.example.moneytrackerai.core.model.Category
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiChatResponse
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiConversationMessage
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiConversationMessageRole
@@ -16,6 +20,7 @@ import com.example.moneytrackerai.feature.ai_chat.domain.model.AiReportCard
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiSuggestedOption
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiTransactionDraft
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiTransactionDraftItem
+import com.example.moneytrackerai.feature.ai_chat.domain.model.UpdateAiTransactionDraftOverride
 import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiBudgetDraftOverride
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.ConfirmAiBudgetDraftUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.ConfirmAiTransactionDraftUseCase
@@ -25,14 +30,19 @@ import com.example.moneytrackerai.feature.ai_chat.domain.usecase.GetOlderAiConve
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.RejectAiBudgetDraftUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.RejectAiTransactionDraftUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.SaveLocalAiDraftStateUseCase
+import com.example.moneytrackerai.feature.ai_chat.domain.usecase.SendAiChatUploadUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.SendAiChatMessageUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.ScanBillWithAiUseCase
+import com.example.moneytrackerai.feature.ai_chat.domain.usecase.UpdateAiTransactionDraftUseCase
+import com.example.moneytrackerai.feature.category.domain.usecase.GetCategoriesUseCase
 import com.example.moneytrackerai.feature.report.domain.usecase.GetReportByCategoryUseCase
 import com.example.moneytrackerai.feature.report.domain.usecase.GetReportOverviewUseCase
+import com.example.moneytrackerai.feature.upload.domain.usecase.UploadBillImageUseCase
 import com.example.moneytrackerai.shared.component.UiMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.text.DateFormat
 import java.text.DecimalFormat
 import java.text.Normalizer
 import java.text.SimpleDateFormat
@@ -45,17 +55,22 @@ import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 class AiChatViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val getLatestAiConversationUseCase: GetLatestAiConversationUseCase,
     private val getOlderAiConversationMessagesUseCase: GetOlderAiConversationMessagesUseCase,
     private val getLocalAiDraftStatesUseCase: GetLocalAiDraftStatesUseCase,
     private val saveLocalAiDraftStateUseCase: SaveLocalAiDraftStateUseCase,
     private val sendAiChatMessageUseCase: SendAiChatMessageUseCase,
+    private val sendAiChatUploadUseCase: SendAiChatUploadUseCase,
+    private val uploadBillImageUseCase: UploadBillImageUseCase,
+    private val updateAiTransactionDraftUseCase: UpdateAiTransactionDraftUseCase,
     private val scanBillWithAiUseCase: ScanBillWithAiUseCase,
     private val confirmAiTransactionDraftUseCase: ConfirmAiTransactionDraftUseCase,
     private val rejectAiTransactionDraftUseCase: RejectAiTransactionDraftUseCase,
@@ -63,6 +78,8 @@ class AiChatViewModel @Inject constructor(
     private val rejectAiBudgetDraftUseCase: RejectAiBudgetDraftUseCase,
     private val getReportOverviewUseCase: GetReportOverviewUseCase,
     private val getReportByCategoryUseCase: GetReportByCategoryUseCase,
+    private val getCategoriesUseCase: GetCategoriesUseCase,
+    private val appPreferencesDataStore: AppPreferencesDataStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AiChatUiState())
@@ -70,6 +87,8 @@ class AiChatViewModel @Inject constructor(
 
     private val _effect = Channel<AiChatUiEffect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
+    private var localizedCategoryNamesById: Map<String, String>? = null
+    private var activeBillScanUri: String? = null
 
     init {
         restoreLatestConversation()
@@ -96,19 +115,34 @@ class AiChatViewModel @Inject constructor(
             AiChatUiEvent.OnAttachBillClick -> sendEffect(AiChatUiEffect.OpenImagePicker)
             AiChatUiEvent.OnAttachImageClick -> sendEffect(AiChatUiEffect.OpenImagePicker)
             is AiChatUiEvent.OnImagePicked -> {
-                sendEffect(AiChatUiEffect.ShowMessage(UiMessage.AiChatBillScanComingSoon))
+                handlePendingBillImage(event.uri.toString())
             }
             is AiChatUiEvent.OnBillImagePicked -> {
-                sendEffect(AiChatUiEffect.ShowMessage(UiMessage.AiChatBillScanComingSoon))
+                handlePendingBillImage(event.uri.toString())
             }
+            is AiChatUiEvent.PendingBillImageReceived -> handlePendingBillImage(event.uriString)
             is AiChatUiEvent.OnConfirmDraftClick -> confirmDraft(event.draftId)
             is AiChatUiEvent.OnRejectDraftClick -> rejectDraft(event.draftId)
             is AiChatUiEvent.OnEditDraftClick -> {
-                sendEffect(AiChatUiEffect.OpenDraftReview(event.draftId))
+                _uiState.update {
+                    it.copy(
+                        reviewingTransactionDraftId = event.draftId,
+                        transactionDraftReviewError = null,
+                    )
+                }
             }
             is AiChatUiEvent.OnViewTransactionClick -> {
                 if (event.transactionId.isNotBlank()) {
                     sendEffect(AiChatUiEffect.NavigateToTransactionDetail(event.transactionId))
+                }
+            }
+            is AiChatUiEvent.OnTransactionDraftReviewSave -> updateTransactionDraft(event)
+            AiChatUiEvent.OnDismissTransactionDraftReview -> {
+                _uiState.update {
+                    it.copy(
+                        reviewingTransactionDraftId = null,
+                        transactionDraftReviewError = null,
+                    )
                 }
             }
             is AiChatUiEvent.OnConfirmBudgetDraftClick -> confirmBudgetDraft(event.draftId)
@@ -165,6 +199,9 @@ class AiChatViewModel @Inject constructor(
                         rejectedBudgetDraftIds = emptySet(),
                         confirmedBudgetDraftIds = emptySet(),
                         reviewingBudgetDraftId = null,
+                        savingTransactionDraftIds = emptySet(),
+                        reviewingTransactionDraftId = null,
+                        transactionDraftReviewError = null,
                     )
                 }
             }
@@ -185,10 +222,7 @@ class AiChatViewModel @Inject constructor(
                 }
             }
             is AiChatUiEvent.OnRetryMessage -> {
-                val retryText = _uiState.value.messages
-                    .lastOrNull { it.role == AiChatMessageUiRole.User }
-                    ?.text
-                if (!retryText.isNullOrBlank()) sendMessage(retryText)
+                retryMessage(event.messageId)
             }
             AiChatUiEvent.OnDismissError -> {
                 _uiState.update { it.copy(errorMessage = null) }
@@ -211,7 +245,9 @@ class AiChatViewModel @Inject constructor(
                     val localDraftStates = getLocalAiDraftStatesUseCase()
                     val restoredMessages = result.data.messages
                         .map { it.toUiModel() }
+                        .resolveUserImageUrlsFromDrafts()
                         .applyLocalDraftStates(localDraftStates)
+                        .let { localizeCategoryLabels(it) }
                         .let { enrichBudgetDraftSpending(it) }
                     val confirmedDraftIds = restoredMessages.draftIdsWithStatus(AiDraftStatusUiModel.Confirmed)
                     val rejectedDraftIds = restoredMessages.draftIdsWithStatus(AiDraftStatusUiModel.Rejected)
@@ -299,11 +335,13 @@ class AiChatViewModel @Inject constructor(
                     message = message,
                     conversationId = conversationId,
                     timezone = TimeZone.getDefault().id.ifBlank { DefaultTimezone },
-                    locale = Locale.getDefault().toLanguageTag().ifBlank { DefaultLocale },
+                    locale = currentBackendLocale(),
                 )
             ) {
                 is AppResult.Success -> {
-                    val reply = enrichBudgetDraftSpending(result.data.toUiModel())
+                    val reply = enrichBudgetDraftSpending(
+                        localizeCategoryLabels(result.data.toUiModel()),
+                    )
                     _uiState.update { current ->
                         current.copy(
                             conversationId = result.data.conversationId ?: current.conversationId,
@@ -368,11 +406,13 @@ class AiChatViewModel @Inject constructor(
                     val olderMessages = result.data.messages
                         .map { it.toUiModel() }
                         .applyLocalDraftStates(localDraftStates)
+                        .let { localizeCategoryLabels(it) }
                         .let { enrichBudgetDraftSpending(it) }
                     _uiState.update { current ->
                         val existingIds = current.messages.map { it.id }.toSet()
                         val newOlderMessages = olderMessages.filterNot { it.id in existingIds }
-                        val mergedMessages = newOlderMessages + current.messages
+                        val mergedMessages = (newOlderMessages + current.messages)
+                            .resolveUserImageUrlsFromDrafts()
                         current.copy(
                             messages = mergedMessages,
                             isLoadingOlderMessages = false,
@@ -570,6 +610,85 @@ class AiChatViewModel @Inject constructor(
         }
     }
 
+    private fun updateTransactionDraft(event: AiChatUiEvent.OnTransactionDraftReviewSave) {
+        val draftId = event.draftId.trim()
+        if (draftId.isBlank()) return
+        if (_uiState.value.savingTransactionDraftIds.contains(draftId)) return
+        if (event.title.isBlank()) {
+            _uiState.update { it.copy(transactionDraftReviewError = "Title is required.") }
+            return
+        }
+        if ((event.amount.toBigDecimalOrNullSafe() ?: BigDecimal.ZERO) <= BigDecimal.ZERO) {
+            _uiState.update { it.copy(transactionDraftReviewError = "Amount must be greater than 0.") }
+            return
+        }
+        _uiState.update { current ->
+            current.copy(
+                savingTransactionDraftIds = current.savingTransactionDraftIds + draftId,
+                transactionDraftReviewError = null,
+            )
+        }
+        viewModelScope.launch {
+            when (
+                val result = updateAiTransactionDraftUseCase(
+                    draftId = draftId,
+                    override = UpdateAiTransactionDraftOverride(
+                        walletId = event.walletId,
+                        categoryId = event.categoryId,
+                        title = event.title,
+                        merchantName = event.title,
+                        amount = event.amount,
+                        currencyCode = event.currencyCode,
+                        transactionDate = event.transactionDate,
+                        note = event.note,
+                        location = null,
+                    ),
+                )
+            ) {
+                is AppResult.Success -> {
+                    val updated = localizeCategoryLabels(result.data.toUiModel())
+                    _uiState.update { current ->
+                        current.copy(
+                            savingTransactionDraftIds = current.savingTransactionDraftIds - draftId,
+                            reviewingTransactionDraftId = null,
+                            transactionDraftReviewError = null,
+                            messages = current.messages.map { message ->
+                                if (message.draftId == draftId || message.draftState?.draftId == draftId) {
+                                    message.copy(
+                                        text = updated.text.ifBlank { message.text },
+                                        draftTransaction = updated.draftTransaction ?: message.draftTransaction,
+                                        draftId = updated.draftId ?: message.draftId,
+                                        draftState = updated.draftState ?: message.draftState,
+                                        status = updated.status,
+                                        warnings = updated.warnings,
+                                    )
+                                } else {
+                                    message
+                                }
+                            },
+                        )
+                    }
+                    sendEffect(
+                        AiChatUiEffect.ShowMessage(
+                            message = UiMessage.AiChatDraftUpdated,
+                            type = AppNotificationType.Success,
+                        )
+                    )
+                }
+                is AppResult.Error -> {
+                    _uiState.update { current ->
+                        current.copy(
+                            savingTransactionDraftIds = current.savingTransactionDraftIds - draftId,
+                            transactionDraftReviewError = result.error.toPlainMessage(
+                                fallback = "Unable to update this draft."
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     private fun confirmBudgetDraft(
         draftId: String,
         override: ConfirmAiBudgetDraftOverride = ConfirmAiBudgetDraftOverride(),
@@ -750,16 +869,17 @@ class AiChatViewModel @Inject constructor(
                     walletId = walletId,
                     forceRescan = false,
                     timezone = TimeZone.getDefault().id.ifBlank { DefaultTimezone },
-                    locale = Locale.getDefault().toLanguageTag().ifBlank { DefaultLocale },
+                    locale = currentBackendLocale(),
                 )
             ) {
                 is AppResult.Success -> {
+                    val reply = localizeCategoryLabels(result.data.toUiModel())
                     _uiState.update { current ->
                         current.copy(
                             isUploadingBill = false,
                             scrollToBottomRequest = current.scrollToBottomRequest + 1,
                             messages = current.messages.filterNot { it.id == LoadingMessageId } +
-                                result.data.toUiModel(),
+                                reply,
                         )
                     }
                 }
@@ -780,6 +900,306 @@ class AiChatViewModel @Inject constructor(
         viewModelScope.launch {
             _effect.send(effect)
         }
+    }
+
+    private fun hasHandledPendingImage(uriString: String): Boolean {
+        return savedStateHandle.get<ArrayList<String>>(HandledPendingImageUrisKey)
+            .orEmpty()
+            .contains(uriString)
+    }
+
+    private fun markPendingImageHandled(uriString: String) {
+        val current = savedStateHandle.get<ArrayList<String>>(HandledPendingImageUrisKey)
+            .orEmpty()
+        val next = (current + uriString).distinct().takeLast(MaxHandledPendingImageUris)
+        savedStateHandle[HandledPendingImageUrisKey] = ArrayList(next)
+    }
+
+    private fun handlePendingBillImage(
+        uriString: String,
+        forceRetry: Boolean = false,
+        replaceErrorMessageId: String? = null,
+    ) {
+        val normalizedUri = uriString.trim()
+        if (normalizedUri.isBlank()) return
+        if (!forceRetry && hasHandledPendingImage(normalizedUri)) return
+        if (activeBillScanUri != null && activeBillScanUri != normalizedUri) {
+            sendEffect(
+                AiChatUiEffect.ShowMessage(
+                    message = UiMessage.AiChatBillScanAlreadyProcessing,
+                    type = AppNotificationType.Warning,
+                )
+            )
+            return
+        }
+        if (!forceRetry) markPendingImageHandled(normalizedUri)
+        activeBillScanUri = normalizedUri
+
+        val requestKey = normalizedUri.hashCode().toUInt().toString(16)
+        val existingUserImageId = if (forceRetry) {
+            _uiState.value.messages
+                .lastOrNull { message ->
+                    message.type == AiChatMessageUiType.UserImage &&
+                        message.localImageUri == normalizedUri
+                }
+                ?.id
+        } else {
+            null
+        }
+        val userImageId = existingUserImageId ?: "local-image-$requestKey-${System.currentTimeMillis()}"
+        val progressMessageId = "local-progress-$requestKey-${System.currentTimeMillis()}"
+        val userImage = AiChatMessageUiModel(
+            id = userImageId,
+            role = AiChatMessageUiRole.User,
+            text = "",
+            createdAtText = "",
+            type = AiChatMessageUiType.UserImage,
+            localImageUri = normalizedUri,
+            uploadStatus = UploadStatusUiModel.Uploading,
+        )
+        val progress = progressMessageUiModel(
+            id = progressMessageId,
+            step = AiChatProgressStepUiModel.UploadingImage,
+        )
+        _uiState.update { current ->
+            val messagesWithoutRetryError = if (replaceErrorMessageId != null) {
+                current.messages.filterNot { it.id == replaceErrorMessageId }
+            } else {
+                current.messages
+            }
+            val messagesWithUserImage = if (existingUserImageId != null) {
+                messagesWithoutRetryError.map { message ->
+                    if (message.id == existingUserImageId) userImage else message
+                }
+            } else {
+                messagesWithoutRetryError + userImage
+            }
+            current.copy(
+                isUploadingBill = true,
+                errorMessage = null,
+                lastPrependedCount = 0,
+                scrollToBottomRequest = current.scrollToBottomRequest + 1,
+                messages = messagesWithUserImage + progress,
+            )
+        }
+
+        viewModelScope.launch {
+            when (val uploadResult = uploadBillImageUseCase(normalizedUri)) {
+                is AppResult.Success -> {
+                    val uploadId = uploadResult.data.id
+                    _uiState.update { current ->
+                        current.copy(
+                            messages = current.messages.map { message ->
+                                when (message.id) {
+                                    userImageId -> message.copy(
+                                        uploadId = uploadId,
+                                        remoteImageUrl = uploadResult.data.url,
+                                        uploadStatus = UploadStatusUiModel.Uploaded,
+                                    )
+                                    progressMessageId -> progressMessageUiModel(
+                                        id = progressMessageId,
+                                        step = AiChatProgressStepUiModel.ReadingReceipt,
+                                    )
+                                    else -> message
+                                }
+                            },
+                        )
+                    }
+                    sendUploadedBillToAiChat(
+                        uploadId = uploadId,
+                        progressMessageId = progressMessageId,
+                        localUri = normalizedUri,
+                    )
+                }
+                is AppResult.Error -> {
+                    activeBillScanUri = null
+                    _uiState.update { current ->
+                        current.copy(
+                            isUploadingBill = false,
+                            scrollToBottomRequest = current.scrollToBottomRequest + 1,
+                            messages = current.messages.mapNotNull { message ->
+                                when (message.id) {
+                                    userImageId -> message.copy(uploadStatus = UploadStatusUiModel.Failed)
+                                    progressMessageId -> errorMessageUiModel(
+                                        title = "Upload failed",
+                                        message = uploadResult.error.toPlainMessage(
+                                            fallback = "Unable to upload this bill image."
+                                        ),
+                                        retryAction = AiRetryActionUiModel(
+                                            type = AiRetryActionTypeUiModel.UploadBillImage,
+                                            uriString = normalizedUri,
+                                        ),
+                                    )
+                                    else -> message
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun sendUploadedBillToAiChat(
+        uploadId: String,
+        progressMessageId: String,
+        localUri: String?,
+    ) {
+        _uiState.update { current ->
+            current.copy(
+                messages = current.messages.map { message ->
+                    if (message.id == progressMessageId) {
+                        progressMessageUiModel(
+                            id = progressMessageId,
+                            step = AiChatProgressStepUiModel.ExtractingItems,
+                        )
+                    } else {
+                        message
+                    }
+                },
+            )
+        }
+        when (
+            val result = sendAiChatUploadUseCase(
+                uploadId = uploadId,
+                conversationId = _uiState.value.conversationId,
+                timezone = TimeZone.getDefault().id.ifBlank { DefaultTimezone },
+                locale = currentBackendLocale(),
+            )
+        ) {
+            is AppResult.Success -> {
+                val reply = enrichBudgetDraftSpending(
+                    localizeCategoryLabels(result.data.toUiModel()),
+                )
+                activeBillScanUri = null
+                _uiState.update { current ->
+                    current.copy(
+                        conversationId = result.data.conversationId ?: current.conversationId,
+                        isUploadingBill = false,
+                        scrollToBottomRequest = current.scrollToBottomRequest + 1,
+                        messages = current.messages.mapNotNull { message ->
+                            if (message.id == progressMessageId) reply else message
+                        },
+                    )
+                }
+            }
+            is AppResult.Error -> {
+                activeBillScanUri = null
+                _uiState.update { current ->
+                    current.copy(
+                        isUploadingBill = false,
+                        scrollToBottomRequest = current.scrollToBottomRequest + 1,
+                        messages = current.messages.map { message ->
+                            if (message.id == progressMessageId) {
+                                errorMessageUiModel(
+                                    title = result.error.toBillScanFailureTitle(),
+                                    message = result.error.toPlainMessage(
+                                        fallback = "Unable to read this bill. Please try again."
+                                    ),
+                                    retryAction = AiRetryActionUiModel(
+                                        type = AiRetryActionTypeUiModel.ScanUploadedBill,
+                                        uriString = localUri,
+                                        uploadId = uploadId,
+                                    ),
+                                )
+                            } else {
+                                message
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    private fun retryMessage(messageId: String) {
+        val message = _uiState.value.messages.firstOrNull { it.id == messageId } ?: return
+        val retryAction = message.retryAction
+        if (retryAction == null) {
+            val retryText = _uiState.value.messages
+                .lastOrNull { it.role == AiChatMessageUiRole.User && it.type == AiChatMessageUiType.Text }
+                ?.text
+            if (!retryText.isNullOrBlank()) sendMessage(retryText)
+            return
+        }
+        when (retryAction.type) {
+            AiRetryActionTypeUiModel.UploadBillImage -> {
+                retryAction.uriString?.let {
+                    handlePendingBillImage(
+                        uriString = it,
+                        forceRetry = true,
+                        replaceErrorMessageId = messageId,
+                    )
+                }
+            }
+            AiRetryActionTypeUiModel.ScanUploadedBill -> {
+                val uploadId = retryAction.uploadId?.takeIf { it.isNotBlank() } ?: return
+                val progressMessageId = "local-progress-retry-${System.currentTimeMillis()}"
+                _uiState.update { current ->
+                    current.copy(
+                        isUploadingBill = true,
+                        scrollToBottomRequest = current.scrollToBottomRequest + 1,
+                        messages = current.messages.map { existing ->
+                            if (existing.id == messageId) {
+                                progressMessageUiModel(
+                                    id = progressMessageId,
+                                    step = AiChatProgressStepUiModel.ReadingReceipt,
+                                )
+                            } else {
+                                existing
+                            }
+                        },
+                    )
+                }
+                viewModelScope.launch {
+                    sendUploadedBillToAiChat(
+                        uploadId = uploadId,
+                        progressMessageId = progressMessageId,
+                        localUri = retryAction.uriString,
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun localizeCategoryLabels(
+        messages: List<AiChatMessageUiModel>,
+    ): List<AiChatMessageUiModel> {
+        if (messages.none { it.draftTransaction?.categoryId != null || it.draftBudget?.categoryId != null }) {
+            return messages
+        }
+        val localizedCategoryNames = localizedCategoryNamesById()
+        if (localizedCategoryNames.isEmpty()) return messages
+        return messages.map { it.withLocalizedCategoryLabels(localizedCategoryNames) }
+    }
+
+    private suspend fun localizeCategoryLabels(
+        message: AiChatMessageUiModel,
+    ): AiChatMessageUiModel {
+        if (message.draftTransaction?.categoryId == null && message.draftBudget?.categoryId == null) {
+            return message
+        }
+        val localizedCategoryNames = localizedCategoryNamesById()
+        if (localizedCategoryNames.isEmpty()) return message
+        return message.withLocalizedCategoryLabels(localizedCategoryNames)
+    }
+
+    private suspend fun localizedCategoryNamesById(): Map<String, String> {
+        localizedCategoryNamesById?.let { return it }
+        val names = when (val result = getCategoriesUseCase(includeChildren = true)) {
+            is AppResult.Success -> result.data.flattenCategories()
+                .associate { category -> category.id to category.displayName }
+            is AppResult.Error -> emptyMap()
+        }
+        localizedCategoryNamesById = names
+        return names
+    }
+
+    private suspend fun currentBackendLocale(): String {
+        val languageCode = appPreferencesDataStore.observePreferences()
+            .first()
+            .selectedLanguageCode
+        return BackendLocale.fromLanguageCode(languageCode)
     }
 
     private suspend fun enrichBudgetDraftSpending(
@@ -883,8 +1303,32 @@ class AiChatViewModel @Inject constructor(
     }
 }
 
+private fun AiChatMessageUiModel.withLocalizedCategoryLabels(
+    localizedCategoryNames: Map<String, String>,
+): AiChatMessageUiModel {
+    return copy(
+        draftTransaction = draftTransaction?.let { draft ->
+            draft.copy(
+                categoryDisplayName = draft.categoryId?.let(localizedCategoryNames::get)
+                    ?: draft.categoryDisplayName,
+            )
+        },
+        draftBudget = draftBudget?.let { draft ->
+            draft.copy(
+                categoryDisplayName = draft.categoryId?.let(localizedCategoryNames::get)
+                    ?: draft.categoryDisplayName,
+            )
+        },
+    )
+}
+
+private fun List<Category>.flattenCategories(): List<Category> {
+    return flatMap { category -> listOf(category) + category.children.flattenCategories() }
+}
+
 private fun AiChatResponse.toUiModel(): AiChatMessageUiModel {
-    val draft = draftTransaction?.toUiModel(source = source)
+    val draftDomain = draftTransaction
+    val draft = draftDomain?.toUiModel(source = source ?: draftDomain.source)
     val budgetDraft = draftBudget?.toUiModel()
     val type = when {
         intent == AiIntent.Clarification -> AiChatMessageUiType.Clarification
@@ -909,7 +1353,7 @@ private fun AiChatResponse.toUiModel(): AiChatMessageUiModel {
         requiresConfirmation = requiresConfirmation,
         status = status.toUiModel(),
         draftState = draftState?.toUiModel(),
-        warnings = warnings + draftTransaction?.let {
+        warnings = warnings + draftDomain?.warnings.orEmpty() + draftDomain?.let {
             if (it.needsReview) listOf("Needs review") else emptyList()
         }.orEmpty() + budgetDraft?.warnings.orEmpty() + budgetDraft?.let {
             if (it.needsReview) listOf("Needs review") else emptyList()
@@ -919,16 +1363,22 @@ private fun AiChatResponse.toUiModel(): AiChatMessageUiModel {
 
 private fun AiConversationMessage.toUiModel(): AiChatMessageUiModel {
     if (role == AiConversationMessageRole.User) {
+        val restoredImageUrl = imageUrls.firstOrNull { it.isNotBlank() }
+        val hasRestoredImage = !restoredImageUrl.isNullOrBlank() || !uploadId.isNullOrBlank()
         return AiChatMessageUiModel(
             id = id,
             role = AiChatMessageUiRole.User,
             text = content,
             createdAtText = createdAt.orEmpty(),
-            type = AiChatMessageUiType.Text,
+            type = if (hasRestoredImage) AiChatMessageUiType.UserImage else AiChatMessageUiType.Text,
+            remoteImageUrl = restoredImageUrl,
+            uploadId = uploadId,
+            uploadStatus = if (hasRestoredImage) UploadStatusUiModel.Uploaded else null,
         )
     }
 
-    val draft = draftTransaction?.toUiModel(source = source)
+    val draftDomain = draftTransaction
+    val draft = draftDomain?.toUiModel(source = source ?: draftDomain.source)
     val budgetDraft = draftBudget?.toUiModel()
     val type = when {
         intent == AiIntent.Clarification -> AiChatMessageUiType.Clarification
@@ -959,12 +1409,38 @@ private fun AiConversationMessage.toUiModel(): AiChatMessageUiModel {
         requiresConfirmation = requiresConfirmation,
         status = status.toUiModel(),
         draftState = draftState?.toUiModel(),
-        warnings = warnings + draftTransaction?.let {
+        warnings = warnings + draftDomain?.warnings.orEmpty() + draftDomain?.let {
             if (it.needsReview) listOf("Needs review") else emptyList()
         }.orEmpty() + budgetDraft?.warnings.orEmpty() + budgetDraft?.let {
             if (it.needsReview) listOf("Needs review") else emptyList()
         }.orEmpty(),
     )
+}
+
+private fun List<AiChatMessageUiModel>.resolveUserImageUrlsFromDrafts(): List<AiChatMessageUiModel> {
+    val imageUrlByUploadId = mapNotNull { message ->
+        val draft = message.draftTransaction ?: return@mapNotNull null
+        val uploadId = draft.uploadId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        val imageUrl = draft.imageUrl?.takeIf { it.isNotBlank() }
+            ?: draft.imageUrls.firstOrNull { it.isNotBlank() }
+            ?: return@mapNotNull null
+        uploadId to imageUrl
+    }.toMap()
+
+    if (imageUrlByUploadId.isEmpty()) return this
+
+    return map { message ->
+        val uploadId = message.uploadId?.takeIf { it.isNotBlank() }
+        if (
+            message.type == AiChatMessageUiType.UserImage &&
+            message.remoteImageUrl.isNullOrBlank() &&
+            uploadId != null
+        ) {
+            message.copy(remoteImageUrl = imageUrlByUploadId[uploadId])
+        } else {
+            message
+        }
+    }
 }
 
 private fun AiTransactionDraft.toUiModel(source: String?): AiTransactionDraftUiModel {
@@ -973,15 +1449,18 @@ private fun AiTransactionDraft.toUiModel(source: String?): AiTransactionDraftUiM
         .takeIf { it > BigDecimal.ZERO }
         ?.let { formatMoney(it, currencyCode, type) }
     return AiTransactionDraftUiModel(
+        id = id,
         title = title?.takeIf { it.isNotBlank() } ?: "AI transaction draft",
+        merchantName = merchantName,
         type = type,
+        amount = amount,
         amountText = formatMoney(
             amount = amount.toBigDecimalOrNullSafe() ?: BigDecimal.ZERO,
             currencyCode = currencyCode,
             type = type,
         ),
         currencyCode = currencyCode,
-        dateText = date,
+        dateText = date.toDraftDisplayDate(),
         walletId = walletId,
         walletName = walletName,
         categoryId = categoryId,
@@ -993,9 +1472,20 @@ private fun AiTransactionDraft.toUiModel(source: String?): AiTransactionDraftUiM
         itemsTotalText = itemsTotal,
         items = items.map { it.toUiModel(currencyCode = currencyCode) },
         needsReview = needsReview,
+        confidence = confidence,
         placeName = placeName,
         address = address,
         source = source,
+        uploadId = uploadId,
+        imageUrl = imageUrl,
+        location = location?.let {
+            AiTransactionDraftLocationUiModel(
+                placeName = it.placeName,
+                address = it.address,
+                latitude = it.latitude,
+                longitude = it.longitude,
+            )
+        },
     )
 }
 
@@ -1257,13 +1747,34 @@ private fun AiReportCard.toUiModel(): AiReportCardUiModel {
     )
 }
 
-private fun errorMessageUiModel(): AiChatMessageUiModel {
+private fun progressMessageUiModel(
+    id: String,
+    step: AiChatProgressStepUiModel,
+): AiChatMessageUiModel {
     return AiChatMessageUiModel(
-        id = UUID.randomUUID().toString(),
+        id = id,
         role = AiChatMessageUiRole.Assistant,
         text = "",
         createdAtText = "",
+        type = AiChatMessageUiType.Progress,
+        progressStep = step,
+    )
+}
+
+private fun errorMessageUiModel(
+    title: String = "",
+    message: String = "",
+    retryAction: AiRetryActionUiModel? = null,
+): AiChatMessageUiModel {
+    return AiChatMessageUiModel(
+        id = UUID.randomUUID().toString(),
+        role = AiChatMessageUiRole.Assistant,
+        text = message,
+        createdAtText = "",
         type = AiChatMessageUiType.Error,
+        errorTitle = title,
+        errorCanRetry = retryAction != null,
+        retryAction = retryAction,
     )
 }
 
@@ -1278,6 +1789,8 @@ private fun defaultMessageFor(type: AiChatMessageUiType): String {
         AiChatMessageUiType.BudgetDraft -> "AI created a budget draft. Please review before saving."
         AiChatMessageUiType.ReportSummary -> "AI report is ready."
         AiChatMessageUiType.Clarification -> "I need one more detail to continue."
+        AiChatMessageUiType.UserImage,
+        AiChatMessageUiType.Progress,
         AiChatMessageUiType.Text,
         AiChatMessageUiType.Loading,
         AiChatMessageUiType.Error,
@@ -1332,10 +1845,62 @@ private fun currentIsoTimestamp(): String {
     }.format(Date())
 }
 
+private fun String?.toDraftDisplayDate(): String? {
+    val rawValue = this?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val parsedDate = listOf(
+        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+        "yyyy-MM-dd'T'HH:mm:ss'Z'",
+        "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+        "yyyy-MM-dd'T'HH:mm:ssXXX",
+    ).firstNotNullOfOrNull { pattern ->
+        runCatching {
+            SimpleDateFormat(pattern, Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }.parse(rawValue)
+        }.getOrNull()
+    } ?: return rawValue
+
+    return DateFormat
+        .getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault())
+        .format(parsedDate)
+}
+
 private data class AiChatFeedback(
     val message: UiMessage,
     val type: AppNotificationType,
 )
+
+private fun AppError.toPlainMessage(fallback: String): String {
+    if (isBillScanNotReceipt()) {
+        return "Ảnh này không phải hóa đơn. Vui lòng chụp/tải ảnh hóa đơn hợp lệ."
+    }
+    return when (this) {
+        AppError.Network -> "Network issue. Please check your connection."
+        AppError.Timeout -> "The request timed out. Please try again."
+        is AppError.Unauthorized -> message ?: "Your session expired. Please sign in again."
+        is AppError.Forbidden -> message ?: "You do not have permission for this action."
+        is AppError.NotFound -> message ?: "Requested data was not found."
+        is AppError.Validation -> details.firstOrNull() ?: message ?: fallback
+        is AppError.Server -> message ?: fallback
+        is AppError.Unknown -> message ?: fallback
+    }
+}
+
+private fun AppError.toBillScanFailureTitle(): String {
+    return if (isBillScanNotReceipt()) {
+        "Ảnh không phải hóa đơn"
+    } else {
+        "Scan failed"
+    }
+}
+
+private fun AppError.isBillScanNotReceipt(): Boolean {
+    return this is AppError.Validation &&
+        (
+            code.equals(BillScanNotReceiptCode, ignoreCase = true) ||
+                details.any { it.equals(BillScanNotReceiptCode, ignoreCase = true) }
+            )
+}
 
 private fun AppError.toConfirmDraftFeedback(): AiChatFeedback {
     return when (this) {
@@ -1393,8 +1958,10 @@ private fun AppError.toConfirmBudgetDraftFeedback(): AiChatFeedback {
 }
 
 private const val LoadingMessageId = "ai-loading-message"
+private const val BillScanNotReceiptCode = "BILL_SCAN_NOT_RECEIPT"
+private const val HandledPendingImageUrisKey = "ai_chat_handled_pending_image_uris"
+private const val MaxHandledPendingImageUris = 20
 private const val BudgetDraftLocalPrefix = "budget:"
 private const val BudgetDraftCategoryLookupLimit = 100
 private const val HistoryPageSize = 10
 private const val DefaultTimezone = "Asia/Ho_Chi_Minh"
-private const val DefaultLocale = "vi-VN"

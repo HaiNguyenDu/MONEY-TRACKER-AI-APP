@@ -12,6 +12,7 @@ import com.example.moneytrackerai.core.common.notification.AppNotificationType
 
 @Composable
 fun AiChatRoute(
+    pendingImageUri: String?,
     onBackClick: () -> Unit,
     onOpenImagePicker: () -> Unit,
     onNavigateToTransactionDetail: (String) -> Unit,
@@ -22,6 +23,12 @@ fun AiChatRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    LaunchedEffect(pendingImageUri) {
+        pendingImageUri
+            ?.takeIf { it.isNotBlank() }
+            ?.let { viewModel.onEvent(AiChatUiEvent.PendingBillImageReceived(it)) }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.effect.collect { effect ->

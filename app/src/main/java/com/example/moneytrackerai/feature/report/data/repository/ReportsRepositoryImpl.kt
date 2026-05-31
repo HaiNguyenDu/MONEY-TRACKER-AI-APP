@@ -1,6 +1,8 @@
 package com.example.moneytrackerai.feature.report.data.repository
 
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.model.Category
+import com.example.moneytrackerai.feature.category.domain.repository.CategoryRepository
 import com.example.moneytrackerai.feature.report.data.mapper.toDomain
 import com.example.moneytrackerai.feature.report.data.mapper.toReportBudgetProgressResponseDto
 import com.example.moneytrackerai.feature.report.data.mapper.toReportCategoryListDto
@@ -18,6 +20,7 @@ import javax.inject.Inject
 
 class ReportsRepositoryImpl @Inject constructor(
     private val remoteDataSource: ReportsRemoteDataSource,
+    private val categoryRepository: CategoryRepository,
 ) : ReportsRepository {
     override suspend fun getOverview(
         startDate: String,
@@ -39,7 +42,14 @@ class ReportsRepositoryImpl @Inject constructor(
                 includeExcludedFromReport = includeExcludedFromReport,
             )
         ) {
-            is AppResult.Success -> AppResult.Success(result.data.toReportOverviewResponseDto().toDomain())
+            is AppResult.Success -> {
+                val localizedCategoryNames = localizedCategoryNamesById()
+                AppResult.Success(
+                    result.data.toReportOverviewResponseDto()
+                        .toDomain()
+                        .withLocalizedCategoryNames(localizedCategoryNames),
+                )
+            }
             is AppResult.Error -> result
         }
     }
@@ -70,7 +80,13 @@ class ReportsRepositoryImpl @Inject constructor(
                 sortOrder = sortOrder,
             )
         ) {
-            is AppResult.Success -> AppResult.Success(result.data.toReportCategoryListDto().map { it.toDomain() })
+            is AppResult.Success -> {
+                val localizedCategoryNames = localizedCategoryNamesById()
+                AppResult.Success(
+                    result.data.toReportCategoryListDto()
+                        .map { it.toDomain().withLocalizedCategoryName(localizedCategoryNames) },
+                )
+            }
             is AppResult.Error -> result
         }
     }
@@ -145,8 +161,57 @@ class ReportsRepositoryImpl @Inject constructor(
                 includeCategoryBudgets = includeCategoryBudgets,
             )
         ) {
-            is AppResult.Success -> AppResult.Success(result.data.toReportBudgetProgressResponseDto().toDomain())
+            is AppResult.Success -> {
+                val localizedCategoryNames = localizedCategoryNamesById()
+                AppResult.Success(
+                    result.data.toReportBudgetProgressResponseDto()
+                        .toDomain()
+                        .withLocalizedCategoryNames(localizedCategoryNames),
+                )
+            }
             is AppResult.Error -> result
         }
+    }
+
+    private suspend fun localizedCategoryNamesById(): Map<String, String> {
+        return when (val result = categoryRepository.getCategories(includeChildren = true)) {
+            is AppResult.Success -> result.data.flattenCategories()
+                .associate { category -> category.id to category.displayName }
+            is AppResult.Error -> emptyMap()
+        }
+    }
+
+    private fun ReportOverview.withLocalizedCategoryNames(
+        localizedCategoryNames: Map<String, String>,
+    ): ReportOverview {
+        if (localizedCategoryNames.isEmpty()) return this
+        return copy(
+            topExpenseCategory = topExpenseCategory?.withLocalizedCategoryName(localizedCategoryNames),
+        )
+    }
+
+    private fun ReportCategorySummary.withLocalizedCategoryName(
+        localizedCategoryNames: Map<String, String>,
+    ): ReportCategorySummary {
+        if (localizedCategoryNames.isEmpty()) return this
+        return copy(name = id?.let(localizedCategoryNames::get) ?: name)
+    }
+
+    private fun ReportBudgetProgress.withLocalizedCategoryNames(
+        localizedCategoryNames: Map<String, String>,
+    ): ReportBudgetProgress {
+        if (localizedCategoryNames.isEmpty()) return this
+        return copy(
+            categoryBudgets = categoryBudgets.map { budget ->
+                budget.copy(
+                    categoryName = budget.categoryId?.let(localizedCategoryNames::get)
+                        ?: budget.categoryName,
+                )
+            },
+        )
+    }
+
+    private fun List<Category>.flattenCategories(): List<Category> {
+        return flatMap { category -> listOf(category) + category.children.flattenCategories() }
     }
 }

@@ -37,11 +37,13 @@ object ErrorMapper {
         val serverError = rawErrorBody.toServerErrorDto()
         val message = serverError?.displayMessage ?: fallbackMessage
         val details = serverError?.details.orEmpty()
+        val errorCode = serverError?.code
 
         return when (code) {
             400, 409, 422 -> AppError.Validation(
                 message = message,
                 details = details,
+                code = errorCode,
             )
             401 -> AppError.Unauthorized(
                 message = message,

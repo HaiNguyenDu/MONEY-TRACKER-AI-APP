@@ -47,6 +47,31 @@ class ErrorMapperTest {
     }
 
     @Test
+    fun `maps bill scan not receipt code from details object`() {
+        val error = ErrorMapper.fromHttpCode(
+            code = 400,
+            rawErrorBody = """
+                {
+                  "success": false,
+                  "statusCode": 400,
+                  "message": "The uploaded image does not look like a receipt, bill, or invoice",
+                  "error": "Bad Request",
+                  "details": {
+                    "code": "BILL_SCAN_NOT_RECEIPT"
+                  }
+                }
+            """.trimIndent(),
+        )
+
+        assertTrue(error is AppError.Validation)
+        assertEquals(
+            "The uploaded image does not look like a receipt, bill, or invoice",
+            (error as AppError.Validation).message,
+        )
+        assertEquals("BILL_SCAN_NOT_RECEIPT", error.code)
+    }
+
+    @Test
     fun `maps 500 malformed body to server fallback`() {
         val error = ErrorMapper.fromHttpCode(
             code = 500,

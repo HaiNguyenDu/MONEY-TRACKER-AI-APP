@@ -1,6 +1,8 @@
 package com.example.moneytrackerai.feature.wallet.domain.usecase
 
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.event.AppDataChangeBus
+import com.example.moneytrackerai.core.event.emitWalletMutation
 import com.example.moneytrackerai.feature.wallet.domain.model.Wallet
 import com.example.moneytrackerai.feature.wallet.domain.model.WalletType
 import com.example.moneytrackerai.feature.wallet.domain.repository.WalletRepository
@@ -9,6 +11,7 @@ import javax.inject.Inject
 
 class UpdateWalletUseCase @Inject constructor(
     private val repository: WalletRepository,
+    private val appDataChangeBus: AppDataChangeBus,
 ) {
     suspend operator fun invoke(
         id: String,
@@ -22,7 +25,7 @@ class UpdateWalletUseCase @Inject constructor(
         isDefault: Boolean? = null,
         isExcludedFromReport: Boolean? = null,
     ): AppResult<Wallet> {
-        return repository.updateWallet(
+        val result = repository.updateWallet(
             id = id,
             name = name,
             type = type,
@@ -34,5 +37,9 @@ class UpdateWalletUseCase @Inject constructor(
             isDefault = isDefault,
             isExcludedFromReport = isExcludedFromReport,
         )
+        if (result is AppResult.Success) {
+            appDataChangeBus.emitWalletMutation(result.data.id)
+        }
+        return result
     }
 }

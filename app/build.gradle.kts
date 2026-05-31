@@ -105,4 +105,5 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
+    implementation(libs.maplibre.compose)
 }

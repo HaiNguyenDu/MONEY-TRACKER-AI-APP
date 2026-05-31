@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppError
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.event.AppDataChangeBus
+import com.example.moneytrackerai.core.event.AppDataChangeEvent
 import com.example.moneytrackerai.core.navigation.AppRoute
 import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionItem
@@ -20,9 +22,14 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 import javax.inject.Inject
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,6 +39,7 @@ class TransactionDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getTransactionDetailUseCase: GetTransactionDetailUseCase,
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
+    private val appDataChangeBus: AppDataChangeBus,
 ) : ViewModel() {
 
     private val transactionId: String = savedStateHandle
@@ -45,6 +53,7 @@ class TransactionDetailViewModel @Inject constructor(
     val effect = _effect.receiveAsFlow()
 
     init {
+        observeDataChanges()
         loadTransaction()
     }
 
@@ -105,6 +114,19 @@ class TransactionDetailViewModel @Inject constructor(
         }
     }
 
+    @OptIn(FlowPreview::class)
+    private fun observeDataChanges() {
+        appDataChangeBus.events
+            .filter { event ->
+                event is AppDataChangeEvent.TransactionChanged &&
+                    !uiState.value.isDeleting &&
+                    (event.transactionId == null || event.transactionId == transactionId)
+            }
+            .debounce(DataChangeDebounceMillis)
+            .onEach { loadTransaction() }
+            .launchIn(viewModelScope)
+    }
+
     private fun deleteTransaction() {
         viewModelScope.launch {
             _uiState.update { it.copy(isDeleting = true) }
@@ -129,6 +151,10 @@ class TransactionDetailViewModel @Inject constructor(
         viewModelScope.launch {
             _effect.send(effect)
         }
+    }
+
+    private companion object {
+        const val DataChangeDebounceMillis = 250L
     }
 }
 

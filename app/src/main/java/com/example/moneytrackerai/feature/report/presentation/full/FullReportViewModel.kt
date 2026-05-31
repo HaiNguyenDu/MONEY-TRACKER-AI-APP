@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.common.result.AppError
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.event.AppDataChangeBus
+import com.example.moneytrackerai.core.event.AppDataChangeEvent
 import com.example.moneytrackerai.feature.report.domain.model.ReportBudgetProgress
 import com.example.moneytrackerai.feature.report.domain.model.ReportCategoryBudget
 import com.example.moneytrackerai.feature.report.domain.model.ReportCategorySummary
@@ -24,11 +26,16 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import javax.inject.Inject
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -40,6 +47,7 @@ class FullReportViewModel @Inject constructor(
     private val getReportByWalletUseCase: GetReportByWalletUseCase,
     private val getReportByDateUseCase: GetReportByDateUseCase,
     private val getReportBudgetProgressUseCase: GetReportBudgetProgressUseCase,
+    private val appDataChangeBus: AppDataChangeBus,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(FullReportUiState())
     val uiState: StateFlow<FullReportUiState> = _uiState.asStateFlow()
@@ -48,6 +56,7 @@ class FullReportViewModel @Inject constructor(
     val effects = _effects.receiveAsFlow()
 
     init {
+        observeDataChanges()
         loadReports(refresh = false)
     }
 
@@ -97,6 +106,21 @@ class FullReportViewModel @Inject constructor(
             )
         }
         loadReports(refresh = true)
+    }
+
+    @OptIn(FlowPreview::class)
+    private fun observeDataChanges() {
+        appDataChangeBus.events
+            .filter { event ->
+                event is AppDataChangeEvent.TransactionChanged ||
+                    event is AppDataChangeEvent.BudgetChanged ||
+                    event is AppDataChangeEvent.WalletChanged ||
+                    event is AppDataChangeEvent.CategoryChanged ||
+                    event is AppDataChangeEvent.ReportsInvalidated
+            }
+            .debounce(DataChangeDebounceMillis)
+            .onEach { loadReports(refresh = true) }
+            .launchIn(viewModelScope)
     }
 
     private fun loadReports(refresh: Boolean) {
@@ -476,5 +500,6 @@ class FullReportViewModel @Inject constructor(
         private const val ExpenseType = "expense"
         private const val AllType = "all"
         private const val DescSort = "desc"
+        private const val DataChangeDebounceMillis = 250L
     }
 }

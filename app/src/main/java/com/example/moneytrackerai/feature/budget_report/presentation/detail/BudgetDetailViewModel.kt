@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppError
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.event.AppDataChangeBus
+import com.example.moneytrackerai.core.event.AppDataChangeEvent
 import com.example.moneytrackerai.core.navigation.AppRoute
 import com.example.moneytrackerai.feature.budget_report.domain.model.Budget
 import com.example.moneytrackerai.feature.budget_report.domain.usecase.DeleteBudgetUseCase
@@ -24,9 +26,14 @@ import java.time.format.TextStyle
 import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.roundToInt
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -37,6 +44,7 @@ class BudgetDetailViewModel @Inject constructor(
     private val getBudgetUseCase: GetBudgetUseCase,
     private val deleteBudgetUseCase: DeleteBudgetUseCase,
     private val getTransactionsUseCase: GetTransactionsUseCase,
+    private val appDataChangeBus: AppDataChangeBus,
 ) : ViewModel() {
 
     private val budgetId: String = savedStateHandle.get<String>(AppRoute.BudgetDetail.BudgetIdArg).orEmpty()
@@ -48,6 +56,7 @@ class BudgetDetailViewModel @Inject constructor(
     val effect = _effect.receiveAsFlow()
 
     init {
+        observeDataChanges()
         loadBudgetDetail()
     }
 
@@ -196,6 +205,24 @@ class BudgetDetailViewModel @Inject constructor(
                 ),
             )
         }
+    }
+
+    @OptIn(FlowPreview::class)
+    private fun observeDataChanges() {
+        appDataChangeBus.events
+            .filter { event ->
+                if (uiState.value.isDeleting) return@filter false
+                when (event) {
+                    is AppDataChangeEvent.BudgetChanged -> event.budgetId == null || event.budgetId == budgetId
+                    is AppDataChangeEvent.TransactionChanged,
+                    AppDataChangeEvent.ReportsInvalidated,
+                    -> true
+                    else -> false
+                }
+            }
+            .debounce(DataChangeDebounceMillis)
+            .onEach { loadBudgetDetail() }
+            .launchIn(viewModelScope)
     }
 
     private fun deleteBudget() {
@@ -423,3 +450,5 @@ class BudgetDetailViewModel @Inject constructor(
         val DisplayDateTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy • HH:mm", Locale.US)
     }
 }
+
+private const val DataChangeDebounceMillis = 250L

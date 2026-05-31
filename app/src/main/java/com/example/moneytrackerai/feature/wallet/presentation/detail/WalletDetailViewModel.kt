@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppError
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.event.AppDataChangeBus
+import com.example.moneytrackerai.core.event.AppDataChangeEvent
 import com.example.moneytrackerai.core.navigation.AppRoute
 import com.example.moneytrackerai.feature.wallet.domain.model.Wallet
 import com.example.moneytrackerai.feature.wallet.domain.usecase.DeleteWalletUseCase
@@ -18,9 +20,14 @@ import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,6 +37,7 @@ class WalletDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getWalletDetailUseCase: GetWalletDetailUseCase,
     private val deleteWalletUseCase: DeleteWalletUseCase,
+    private val appDataChangeBus: AppDataChangeBus,
 ) : ViewModel() {
 
     private val walletId: String = savedStateHandle
@@ -43,6 +51,7 @@ class WalletDetailViewModel @Inject constructor(
     val effect = _effect.receiveAsFlow()
 
     init {
+        observeDataChanges()
         loadWallet()
     }
 
@@ -110,6 +119,22 @@ class WalletDetailViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    @OptIn(FlowPreview::class)
+    private fun observeDataChanges() {
+        appDataChangeBus.events
+            .filter { event ->
+                if (uiState.value.isDeleting) return@filter false
+                when (event) {
+                    is AppDataChangeEvent.WalletChanged -> event.walletId == null || event.walletId == walletId
+                    is AppDataChangeEvent.TransactionChanged -> true
+                    else -> false
+                }
+            }
+            .debounce(DataChangeDebounceMillis)
+            .onEach { loadWallet() }
+            .launchIn(viewModelScope)
     }
 
     private fun deleteWallet() {
@@ -234,5 +259,9 @@ class WalletDetailViewModel @Inject constructor(
         viewModelScope.launch {
             _effect.send(effect)
         }
+    }
+
+    private companion object {
+        const val DataChangeDebounceMillis = 250L
     }
 }

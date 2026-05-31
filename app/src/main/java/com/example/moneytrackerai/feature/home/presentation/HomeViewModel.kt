@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.common.result.AppResult
 import com.example.moneytrackerai.core.datastore.SessionDataStore
+import com.example.moneytrackerai.core.event.AppDataChangeBus
+import com.example.moneytrackerai.core.event.AppDataChangeEvent
 import com.example.moneytrackerai.feature.report.domain.model.ReportBudgetProgress
 import com.example.moneytrackerai.feature.report.domain.model.ReportCategorySummary
 import com.example.moneytrackerai.feature.report.domain.model.ReportOverview
@@ -28,9 +30,14 @@ import java.util.TimeZone
 import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -43,6 +50,7 @@ class HomeViewModel @Inject constructor(
     private val getWalletsUseCase: GetWalletsUseCase,
     private val getTransactionsUseCase: GetTransactionsUseCase,
     private val sessionDataStore: SessionDataStore,
+    private val appDataChangeBus: AppDataChangeBus,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -52,6 +60,7 @@ class HomeViewModel @Inject constructor(
 
     init {
         observeSessionName()
+        observeDataChanges()
         loadHomeData()
     }
 
@@ -125,6 +134,21 @@ class HomeViewModel @Inject constructor(
                 _uiState.update { it.copy(userName = displayName) }
             }
         }
+    }
+
+    @OptIn(FlowPreview::class)
+    private fun observeDataChanges() {
+        appDataChangeBus.events
+            .filter { event ->
+                event is AppDataChangeEvent.TransactionChanged ||
+                    event is AppDataChangeEvent.BudgetChanged ||
+                    event is AppDataChangeEvent.WalletChanged ||
+                    event is AppDataChangeEvent.ReportsInvalidated ||
+                    event is AppDataChangeEvent.DashboardInvalidated
+            }
+            .debounce(DataChangeDebounceMillis)
+            .onEach { loadHomeData(refresh = true) }
+            .launchIn(viewModelScope)
     }
 
     private fun changeMonth(delta: Int) {
@@ -528,5 +552,6 @@ class HomeViewModel @Inject constructor(
         private val Thousand = BigDecimal("1000")
         private val Million = BigDecimal("1000000")
         private val Billion = BigDecimal("1000000000")
+        private const val DataChangeDebounceMillis = 250L
     }
 }

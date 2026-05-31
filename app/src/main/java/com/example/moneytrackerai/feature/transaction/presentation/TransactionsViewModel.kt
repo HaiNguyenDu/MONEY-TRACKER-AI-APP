@@ -3,6 +3,8 @@ package com.example.moneytrackerai.feature.transaction.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.event.AppDataChangeBus
+import com.example.moneytrackerai.core.event.AppDataChangeEvent
 import com.example.moneytrackerai.core.model.Category
 import com.example.moneytrackerai.core.model.CategoryType
 import com.example.moneytrackerai.feature.category.domain.usecase.GetCategoriesUseCase
@@ -24,11 +26,16 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import javax.inject.Inject
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,6 +45,7 @@ class TransactionsViewModel @Inject constructor(
     private val getTransactionsUseCase: GetTransactionsUseCase,
     private val getWalletsUseCase: GetWalletsUseCase,
     private val getCategoriesUseCase: GetCategoriesUseCase,
+    private val appDataChangeBus: AppDataChangeBus,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TransactionsUiState())
@@ -53,6 +61,7 @@ class TransactionsViewModel @Inject constructor(
     private var searchJob: Job? = null
 
     init {
+        observeDataChanges()
         loadTransactions()
     }
 
@@ -213,6 +222,26 @@ class TransactionsViewModel @Inject constructor(
             )
         }
         loadTransactions(refresh = true)
+    }
+
+    @OptIn(FlowPreview::class)
+    private fun observeDataChanges() {
+        appDataChangeBus.events
+            .filter { event ->
+                event is AppDataChangeEvent.TransactionChanged ||
+                    event is AppDataChangeEvent.CategoryChanged ||
+                    event is AppDataChangeEvent.WalletChanged
+            }
+            .debounce(DataChangeDebounceMillis)
+            .onEach { event ->
+                when (event) {
+                    is AppDataChangeEvent.CategoryChanged -> loadCategoriesForFilter(force = true)
+                    is AppDataChangeEvent.WalletChanged -> loadWalletsForFilter(force = true)
+                    else -> Unit
+                }
+                loadTransactions(refresh = true)
+            }
+            .launchIn(viewModelScope)
     }
 
     private fun loadMore() {
@@ -594,6 +623,7 @@ class TransactionsViewModel @Inject constructor(
     private companion object {
         const val PageLimit = 30
         const val SearchDebounceMillis = 300L
+        const val DataChangeDebounceMillis = 250L
         const val MaxSearchLength = 120
     }
 }

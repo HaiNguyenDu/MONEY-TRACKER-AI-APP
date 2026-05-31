@@ -13,10 +13,22 @@ sealed interface AiChatUiEvent {
     data object OnAttachImageClick : AiChatUiEvent
     data class OnImagePicked(val uri: Uri) : AiChatUiEvent
     data class OnBillImagePicked(val uri: Uri) : AiChatUiEvent
+    data class PendingBillImageReceived(val uriString: String) : AiChatUiEvent
     data class OnConfirmDraftClick(val draftId: String) : AiChatUiEvent
     data class OnRejectDraftClick(val draftId: String) : AiChatUiEvent
     data class OnEditDraftClick(val draftId: String) : AiChatUiEvent
     data class OnViewTransactionClick(val transactionId: String) : AiChatUiEvent
+    data class OnTransactionDraftReviewSave(
+        val draftId: String,
+        val title: String,
+        val amount: String,
+        val walletId: String?,
+        val categoryId: String?,
+        val transactionDate: String?,
+        val note: String?,
+        val currencyCode: String?,
+    ) : AiChatUiEvent
+    data object OnDismissTransactionDraftReview : AiChatUiEvent
     data class OnConfirmBudgetDraftClick(val draftId: String) : AiChatUiEvent
     data class OnRejectBudgetDraftClick(val draftId: String) : AiChatUiEvent
     data class OnEditBudgetDraftClick(val draftId: String) : AiChatUiEvent

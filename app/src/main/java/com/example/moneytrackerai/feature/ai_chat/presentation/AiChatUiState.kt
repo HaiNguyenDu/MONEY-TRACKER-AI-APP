@@ -24,6 +24,9 @@ data class AiChatUiState(
     val rejectingBudgetDraftIds: Set<String> = emptySet(),
     val rejectedBudgetDraftIds: Set<String> = emptySet(),
     val confirmedBudgetDraftIds: Set<String> = emptySet(),
+    val savingTransactionDraftIds: Set<String> = emptySet(),
+    val reviewingTransactionDraftId: String? = null,
+    val transactionDraftReviewError: String? = null,
     val reviewingBudgetDraftId: String? = null,
 )
 
@@ -42,6 +45,14 @@ data class AiChatMessageUiModel(
     val status: AiDraftStatusUiModel = AiDraftStatusUiModel.Pending,
     val draftState: AiDraftStateUiModel? = null,
     val warnings: List<String> = emptyList(),
+    val localImageUri: String? = null,
+    val remoteImageUrl: String? = null,
+    val uploadId: String? = null,
+    val uploadStatus: UploadStatusUiModel? = null,
+    val progressStep: AiChatProgressStepUiModel? = null,
+    val errorTitle: String? = null,
+    val errorCanRetry: Boolean = false,
+    val retryAction: AiRetryActionUiModel? = null,
 )
 
 data class AiDraftStateUiModel(
@@ -97,8 +108,11 @@ data class AiReportCardUiModel(
 )
 
 data class AiTransactionDraftUiModel(
+    val id: String?,
     val title: String,
+    val merchantName: String?,
     val type: String,
+    val amount: String,
     val amountText: String,
     val currencyCode: String,
     val dateText: String?,
@@ -113,14 +127,25 @@ data class AiTransactionDraftUiModel(
     val itemsTotalText: String?,
     val items: List<AiTransactionDraftItemUiModel>,
     val needsReview: Boolean,
+    val confidence: Double?,
     val placeName: String?,
     val address: String?,
     val source: String?,
+    val uploadId: String?,
+    val imageUrl: String?,
+    val location: AiTransactionDraftLocationUiModel?,
 )
 
 data class AiTransactionDraftItemUiModel(
     val name: String,
     val amountText: String?,
+)
+
+data class AiTransactionDraftLocationUiModel(
+    val placeName: String?,
+    val address: String?,
+    val latitude: Double?,
+    val longitude: Double?,
 )
 
 val AiTransactionDraftUiModel.hasLocation: Boolean
@@ -143,6 +168,8 @@ enum class AiDraftStatusUiModel {
 enum class AiChatMessageUiType {
     Text,
     Clarification,
+    UserImage,
+    Progress,
     TransactionDraft,
     TransactionDraftLocation,
     ReportSummary,
@@ -151,4 +178,30 @@ enum class AiChatMessageUiType {
     BudgetDraft,
     Loading,
     Error,
+}
+
+enum class UploadStatusUiModel {
+    LocalOnly,
+    Uploading,
+    Uploaded,
+    Failed,
+}
+
+enum class AiChatProgressStepUiModel {
+    UploadingImage,
+    ReadingReceipt,
+    ExtractingItems,
+    BuildingDraft,
+    Done,
+}
+
+data class AiRetryActionUiModel(
+    val type: AiRetryActionTypeUiModel,
+    val uriString: String? = null,
+    val uploadId: String? = null,
+)
+
+enum class AiRetryActionTypeUiModel {
+    UploadBillImage,
+    ScanUploadedBill,
 }

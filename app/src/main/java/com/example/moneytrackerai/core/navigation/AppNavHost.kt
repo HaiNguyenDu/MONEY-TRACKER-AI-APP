@@ -1,5 +1,9 @@
 package com.example.moneytrackerai.core.navigation
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -278,6 +282,14 @@ fun AppNavHost(
             )
         }
         composable(AppRoute.Home.route) {
+            val pickBillImageLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.PickVisualMedia(),
+            ) { uri ->
+                uri ?: return@rememberLauncherForActivityResult
+                navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
+                    launchSingleTop = true
+                }
+            }
             HomeRoute(
                 onNavigateToNotifications = {
                     // Notifications screen will be wired when that feature exists.
@@ -293,10 +305,12 @@ fun AppNavHost(
                     }
                 },
                 onNavigateToScanBill = {
-                    // AI bill scan route is not implemented yet.
+                    pickBillImageLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
                 },
                 onNavigateToAiChat = {
-                    navController.navigate(AppRoute.AiChat.route) {
+                    navController.navigate(AppRoute.AiChat.createRoute()) {
                         launchSingleTop = true
                     }
                 },
@@ -399,7 +413,7 @@ fun AppNavHost(
                     // Wallet filtered transactions route will be wired when transaction list filters are implemented.
                 },
                 onNavigateToAiChat = {
-                    navController.navigate(AppRoute.AiChat.route) {
+                    navController.navigate(AppRoute.AiChat.createRoute()) {
                         launchSingleTop = true
                     }
                 },
@@ -475,7 +489,7 @@ fun AppNavHost(
                     // Compact previous/next month selector is active; full period picker can be wired later.
                 },
                 onNavigateToAiChat = {
-                    navController.navigate(AppRoute.AiChat.route) {
+                    navController.navigate(AppRoute.AiChat.createRoute()) {
                         launchSingleTop = true
                     }
                 },
@@ -513,6 +527,14 @@ fun AppNavHost(
                     )
             },
         ) {
+            val pickBillImageLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.PickVisualMedia(),
+            ) { uri ->
+                uri ?: return@rememberLauncherForActivityResult
+                navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
+                    launchSingleTop = true
+                }
+            }
             val transactionSavedMessage = stringResource(id = R.string.notification_transaction_created)
             AddTransactionRoute(
                 onBackClick = {
@@ -528,7 +550,9 @@ fun AppNavHost(
                     // Date/time picker will be wired when the shared date-time selector exists.
                 },
                 onOpenAttachmentOptions = {
-                    // Attachment picker and bill scan entry will be wired with upload/bill AI flows.
+                    pickBillImageLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
                 },
                 onOpenLocationPicker = {
                     // Location picker will be wired when location/place feature is implemented.
@@ -583,7 +607,7 @@ fun AppNavHost(
                     navController.navigate(AppRoute.EditTransaction.createRoute(it))
                 },
                 onAskAiClick = {
-                    navController.navigate(AppRoute.AiChat.route) {
+                    navController.navigate(AppRoute.AiChat.createRoute()) {
                         launchSingleTop = true
                     }
                 },
@@ -615,6 +639,14 @@ fun AppNavHost(
                     )
             },
         ) {
+            val pickBillImageLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.PickVisualMedia(),
+            ) { uri ->
+                uri ?: return@rememberLauncherForActivityResult
+                navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
+                    launchSingleTop = true
+                }
+            }
             val transactionUpdatedMessage = stringResource(id = R.string.notification_transaction_updated)
             AddTransactionRoute(
                 onBackClick = {
@@ -638,7 +670,9 @@ fun AppNavHost(
                     // Date/time picker will be wired when the shared date-time selector exists.
                 },
                 onOpenAttachmentOptions = {
-                    // Upload/image picker is still a placeholder until uploads are wired.
+                    pickBillImageLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
                 },
                 onOpenLocationPicker = {
                     // Location picker will be wired when location/place feature is implemented.
@@ -701,7 +735,7 @@ fun AppNavHost(
                     navController.popBackStack()
                 },
                 onAskAiClick = {
-                    navController.navigate(AppRoute.AiChat.route) {
+                    navController.navigate(AppRoute.AiChat.createRoute()) {
                         launchSingleTop = true
                     }
                 },
@@ -783,7 +817,7 @@ fun AppNavHost(
                     }
                 },
                 onAskAiClick = {
-                    navController.navigate(AppRoute.AiChat.route) {
+                    navController.navigate(AppRoute.AiChat.createRoute()) {
                         launchSingleTop = true
                     }
                 },
@@ -858,6 +892,13 @@ fun AppNavHost(
         }
         composable(
             route = AppRoute.AiChat.route,
+            arguments = listOf(
+                navArgument(AppRoute.AiChat.PendingImageUriArg) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            ),
             enterTransition = {
                 fadeIn(animationSpec = tween(260)) +
                     slideIntoContainer(
@@ -872,9 +913,20 @@ fun AppNavHost(
                         animationSpec = tween(240),
                     )
             },
-        ) {
-            val billScanComingSoon = stringResource(id = R.string.ai_bill_scan_coming_soon)
+        ) { backStackEntry ->
+            val pickBillImageLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.PickVisualMedia(),
+            ) { uri ->
+                uri ?: return@rememberLauncherForActivityResult
+                navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
+                    launchSingleTop = true
+                }
+            }
+            val pendingImageUri = backStackEntry.arguments
+                ?.getString(AppRoute.AiChat.PendingImageUriArg)
+                ?.let(Uri::decode)
             AiChatRoute(
+                pendingImageUri = pendingImageUri,
                 onBackClick = {
                     if (!navController.popBackStack()) {
                         navController.navigate(AppRoute.Home.route) {
@@ -883,12 +935,8 @@ fun AppNavHost(
                     }
                 },
                 onOpenImagePicker = {
-                    onShowNotification(
-                        AppNotification(
-                            type = AppNotificationType.Info,
-                            title = infoTitle,
-                            message = billScanComingSoon,
-                        )
+                    pickBillImageLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     )
                 },
                 onNavigateToTransactionDetail = { transactionId ->

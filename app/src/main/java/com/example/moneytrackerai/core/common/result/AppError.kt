@@ -18,6 +18,7 @@ sealed interface AppError {
     data class Validation(
         val message: String? = null,
         val details: List<String> = emptyList(),
+        val code: String? = null,
     ) : AppError
     data class Server(
         val code: Int,

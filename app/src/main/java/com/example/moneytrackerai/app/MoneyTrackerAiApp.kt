@@ -75,7 +75,7 @@ fun MoneyTrackerAiApp(
                         onTransactionsClick = { navController.navigateBottomTab(AppRoute.Budget.route) },
                         onProfileClick = { navController.navigateBottomTab(AppRoute.Profile.route) },
                         onAiChatClick = {
-                            navController.navigate(AppRoute.AiChat.route) {
+                            navController.navigate(AppRoute.AiChat.createRoute()) {
                                 launchSingleTop = true
                             }
                         },

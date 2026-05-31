@@ -4,10 +4,12 @@ import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiBillScanRequ
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiChatRequestDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.ConfirmAiBudgetDraftRequestDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.ConfirmAiDraftRequestDto
+import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.UpdateAiTransactionDraftRequestDto
 import com.google.gson.JsonElement
 import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Body
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -40,6 +42,12 @@ interface AiApi {
 
     @POST("ai/transaction-drafts/{id}/reject")
     suspend fun rejectDraft(@Path("id") draftId: String): Response<JsonElement>
+
+    @PATCH("ai/transaction-drafts/{id}")
+    suspend fun updateDraft(
+        @Path("id") draftId: String,
+        @Body request: UpdateAiTransactionDraftRequestDto,
+    ): Response<JsonElement>
 
     @POST("ai/budget-drafts/{id}/confirm")
     suspend fun confirmBudgetDraft(

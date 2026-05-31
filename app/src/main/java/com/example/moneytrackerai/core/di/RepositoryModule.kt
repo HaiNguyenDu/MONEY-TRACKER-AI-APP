@@ -12,6 +12,8 @@ import com.example.moneytrackerai.feature.report.data.repository.ReportsReposito
 import com.example.moneytrackerai.feature.report.domain.repository.ReportsRepository
 import com.example.moneytrackerai.feature.transaction.data.repository.TransactionRepositoryImpl
 import com.example.moneytrackerai.feature.transaction.domain.repository.TransactionRepository
+import com.example.moneytrackerai.feature.upload.data.repository.UploadRepositoryImpl
+import com.example.moneytrackerai.feature.upload.domain.repository.UploadRepository
 import com.example.moneytrackerai.feature.profile.data.repository.ProfileRepositoryImpl
 import com.example.moneytrackerai.feature.profile.domain.repository.ProfileRepository
 import com.example.moneytrackerai.feature.settings.data.repository.AppSettingsRepositoryImpl
@@ -39,6 +41,12 @@ abstract class RepositoryModule {
     abstract fun bindAiChatRepository(
         aiChatRepositoryImpl: AiChatRepositoryImpl,
     ): AiChatRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindUploadRepository(
+        uploadRepositoryImpl: UploadRepositoryImpl,
+    ): UploadRepository
 
     @Binds
     @Singleton

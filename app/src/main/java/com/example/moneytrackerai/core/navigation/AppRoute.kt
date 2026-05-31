@@ -130,7 +130,17 @@ sealed interface AppRoute : NavigationDestination {
     }
 
     data object AiChat : AppRoute {
-        override val route: String = "ai_chat"
+        const val PendingImageUriArg = "pendingImageUri"
+        const val BaseRoute = "ai_chat"
+        override val route: String = "$BaseRoute?$PendingImageUriArg={$PendingImageUriArg}"
+
+        fun createRoute(pendingImageUri: String? = null): String {
+            return if (pendingImageUri.isNullOrBlank()) {
+                BaseRoute
+            } else {
+                "$BaseRoute?$PendingImageUriArg=${Uri.encode(pendingImageUri)}"
+            }
+        }
     }
 
     data object AddWallet : AppRoute {

@@ -1,6 +1,11 @@
 package com.example.moneytrackerai.feature.ai_chat.presentation.component
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -11,6 +16,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -28,19 +35,29 @@ import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +72,7 @@ import com.example.moneytrackerai.core.designsystem.MtTypography
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiChatMessageUiModel
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiChatMessageUiRole
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiChatMessageUiType
+import com.example.moneytrackerai.feature.ai_chat.presentation.AiChatProgressStepUiModel
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiBudgetDraftUiModel
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiDraftStateUiModel
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiDraftStatusUiModel
@@ -62,11 +80,18 @@ import com.example.moneytrackerai.feature.ai_chat.presentation.AiReportCardUiMod
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiSuggestedOptionUiModel
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiTransactionDraftUiModel
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiTransactionDraftItemUiModel
+import com.example.moneytrackerai.feature.ai_chat.presentation.UploadStatusUiModel
 import com.example.moneytrackerai.feature.ai_chat.presentation.hasLocation
+import java.net.URL
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val MessageMaxWidthFraction = 0.70f
 private const val DraftCardMaxWidthFraction = 0.84f
 private const val MaxPreviewItems = 3
+private const val MaxChatImagePreviewSidePx = 1280
 
 @Composable
 fun AiMessageBubble(
@@ -84,11 +109,16 @@ fun AiMessageBubble(
     onEditBudgetClick: (String) -> Unit,
     onViewBudgetClick: (String) -> Unit,
     onSuggestedOptionClick: (AiSuggestedOptionUiModel) -> Unit,
+    onRetryMessageClick: (String) -> Unit,
     isLastestMessage: Boolean,
     modifier: Modifier = Modifier,
 ) {
     if (message.role == AiChatMessageUiRole.User) {
-        UserMessageBubble(message = message, modifier = modifier)
+        if (message.type == AiChatMessageUiType.UserImage) {
+            UserImageBubble(message = message, modifier = modifier)
+        } else {
+            UserMessageBubble(message = message, modifier = modifier)
+        }
         return
     }
 
@@ -148,8 +178,15 @@ fun AiMessageBubble(
             isLastestMessage = isLastestMessage
         )
 
-        AiChatMessageUiType.Loading -> AiLoadingBubble(modifier = modifier)
-        AiChatMessageUiType.Error -> AiErrorBubble(modifier = modifier)
+        AiChatMessageUiType.Progress,
+        AiChatMessageUiType.Loading,
+            -> AiLoadingBubble(message = message, modifier = modifier)
+        AiChatMessageUiType.Error -> AiErrorBubble(
+            message = message,
+            onRetryClick = { onRetryMessageClick(message.id) },
+            modifier = modifier,
+        )
+        AiChatMessageUiType.UserImage -> UserImageBubble(message = message, modifier = modifier)
         AiChatMessageUiType.Text -> AssistantTextBubble(message = message, modifier = modifier)
     }
 }
@@ -181,6 +218,79 @@ private fun UserMessageBubble(
                     maxLines = 16,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UserImageBubble(
+    message: AiChatMessageUiModel,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val bubbleMaxWidth = maxWidth * MessageMaxWidthFraction
+        val imageSource = message.localImageUri?.takeIf { it.isNotBlank() }
+            ?: message.remoteImageUrl?.takeIf { it.isNotBlank() }
+        val imageBitmap = rememberChatImageBitmap(imageSource)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            Surface(
+                modifier = Modifier.widthIn(max = bubbleMaxWidth),
+                shape = UserBubbleShape,
+                color = MtColors.Primary.copy(alpha = 0.18f),
+                border = BorderStroke(1.dp, MtColors.TextPrimary.copy(alpha = 0.10f)),
+            ) {
+                Column {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(0.82f)
+                            .heightIn(min = 176.dp, max = 260.dp)
+                            .background(MtColors.TextPrimary.copy(alpha = 0.13f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (imageBitmap != null) {
+                            Image(
+                                bitmap = imageBitmap,
+                                contentDescription = stringResource(id = R.string.ai_bill_image_description),
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Image,
+                                contentDescription = stringResource(id = R.string.ai_bill_image_description),
+                                tint = MtColors.TextPrimary,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Image,
+                            contentDescription = null,
+                            tint = MtColors.TextPrimary.copy(alpha = 0.82f),
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = uploadStatusText(message.uploadStatus),
+                            color = MtColors.TextPrimary,
+                            style = MtTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
     }
@@ -269,62 +379,32 @@ fun AiReceiptScannedCard(
     modifier: Modifier = Modifier,
 ) {
     val draft = message.draftTransaction
-    AssistantCardFrame(
+    DraftCreatedCard(
+        label = stringResource(id = R.string.ai_draft_created_label),
+        draft = draft,
+        draftState = message.draftState,
+        body = message.text,
+        draftId = message.draftId,
+        warnings = message.warnings,
+        isConfirming = isConfirming,
+        isRejecting = isRejecting,
+        isConfirmed = isConfirmed,
+        isRejected = isRejected,
+        primaryActionText = stringResource(id = R.string.ai_save),
+        secondaryActionText = stringResource(id = R.string.ai_reject),
+        onPrimaryClick = onConfirmClick,
+        onSecondaryClick = onRejectClick,
+        middleActionText = stringResource(id = R.string.ai_edit),
+        onMiddleClick = onEditClick,
+        onViewTransactionClick = onViewTransactionClick,
+        showLocation = draft?.hasLocation == true,
+        headerIcon = Icons.Rounded.AutoAwesome,
+        avatarIcon = Icons.Rounded.AutoAwesome,
+        receiptImageUrl = draft?.imageUrl?.takeIf { it.isNotBlank() }
+            ?: draft?.imageUrls?.firstOrNull { it.isNotBlank() },
+        receiptBadge = draft?.source?.takeIf { it.equals("cache", ignoreCase = true) }?.uppercase(),
         modifier = modifier,
-        avatarIcon = Icons.AutoMirrored.Rounded.ReceiptLong,
-    ) {
-        CardHeader(
-            icon = Icons.AutoMirrored.Rounded.ReceiptLong,
-            label = stringResource(id = R.string.ai_receipt_scanned_label),
-            badge = draft?.source?.takeIf { it.equals("cache", ignoreCase = true) }?.uppercase(),
-            type = null,
-        )
-        Row(
-            modifier = Modifier.padding(MtSpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ReceiptThumbnail(hasImage = draft?.imageUrls?.isNotEmpty() == true)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = draft?.title ?: message.text,
-                    color = MtColors.TextPrimary,
-                    style = MtTypography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = draft?.dateText ?: stringResource(id = R.string.ai_created_from_ai),
-                    color = MtColors.TextMuted,
-                    style = MtTypography.smallCaption,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = draft?.amountText.orEmpty(),
-                    color = amountColor(draft?.type),
-                    style = MtTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        TransactionItemsPreview(draft = draft)
-        CardFooter(
-            draftId = message.draftId,
-            draftState = message.draftState,
-            isPrimaryLoading = isConfirming,
-            isSecondaryLoading = isRejecting,
-            isConfirmed = isConfirmed,
-            isRejected = isRejected,
-            primaryText = stringResource(id = R.string.ai_review_save),
-            secondaryText = stringResource(id = R.string.ai_discard),
-            onPrimaryClick = onConfirmClick,
-            onSecondaryClick = onRejectClick,
-            onViewTransactionClick = onViewTransactionClick,
-            onViewBudgetClick = {},
-        )
-    }
+    )
 }
 
 @Composable
@@ -566,11 +646,18 @@ private fun DraftCreatedCard(
     onMiddleClick: ((String) -> Unit)? = null,
     onViewTransactionClick: (String) -> Unit,
     showLocation: Boolean,
+    headerIcon: ImageVector = Icons.Rounded.AutoAwesome,
+    avatarIcon: ImageVector = Icons.Rounded.AutoAwesome,
+    receiptImageUrl: String? = null,
+    receiptBadge: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    AssistantCardFrame(modifier = modifier) {
+    AssistantCardFrame(
+        modifier = modifier,
+        avatarIcon = avatarIcon,
+    ) {
         CardHeader(
-            icon = Icons.Rounded.AutoAwesome,
+            icon = headerIcon,
             label = label,
             badge = null,
             type = draft?.type,
@@ -579,6 +666,13 @@ private fun DraftCreatedCard(
             modifier = Modifier.padding(MtSpacing.md),
             verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
+            if (!receiptImageUrl.isNullOrBlank()) {
+                ReceiptPreviewStrip(
+                    imageUrl = receiptImageUrl,
+                    badge = receiptBadge,
+                    confidence = draft?.confidence,
+                )
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
                 verticalAlignment = Alignment.Top,
@@ -968,28 +1062,76 @@ private fun LocationCard(draft: AiTransactionDraftUiModel) {
 }
 
 @Composable
-private fun ReceiptThumbnail(hasImage: Boolean) {
-    Box(
-        modifier = Modifier
-            .size(50.dp)
-            .clip(MtShapes.large)
-            .background(
-                brush = Brush.linearGradient(
-                    colors = if (hasImage) {
-                        listOf(MtColors.TextSecondary.copy(alpha = 0.58f), MtColors.SurfaceCardAlt)
-                    } else {
-                        listOf(MtColors.SurfaceCardAlt, MtColors.Muted.copy(alpha = 0.74f))
-                    },
-                ),
-            ),
-        contentAlignment = Alignment.Center,
+private fun ReceiptPreviewStrip(
+    imageUrl: String,
+    badge: String?,
+    confidence: Double?,
+) {
+    val imageBitmap = rememberChatImageBitmap(imageUrl)
+    Surface(
+        shape = MtShapes.large,
+        color = MtColors.Primary.copy(alpha = 0.10f),
+        border = BorderStroke(1.dp, MtColors.Primary.copy(alpha = 0.18f)),
     ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
-            contentDescription = null,
-            tint = MtColors.TextSecondary,
-            modifier = Modifier.size(22.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(MtSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(MtShapes.medium)
+                    .background(MtColors.SurfaceCardAlt.copy(alpha = 0.86f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (imageBitmap != null) {
+                    Image(
+                        bitmap = imageBitmap,
+                        contentDescription = stringResource(id = R.string.ai_bill_image_description),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
+                        contentDescription = null,
+                        tint = MtColors.TextSecondary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(MtSpacing.xxs),
+            ) {
+                Text(
+                    text = stringResource(id = R.string.ai_receipt_scanned_label).replace("\n", " "),
+                    color = MtColors.TextPrimary,
+                    style = MtTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = confidence?.let {
+                        stringResource(
+                            id = R.string.ai_confidence_percent,
+                            (it * 100).roundToInt().coerceIn(0, 100),
+                        )
+                    }
+                        ?: stringResource(id = R.string.ai_created_from_ai),
+                    color = MtColors.TextMuted,
+                    style = MtTypography.smallCaption,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            badge?.takeIf { it.isNotBlank() }?.let {
+                TypeBadge(text = it, isIncome = false)
+            }
+        }
     }
 }
 
@@ -1332,7 +1474,10 @@ private fun StatusPill(text: String, positive: Boolean) {
 }
 
 @Composable
-private fun AiLoadingBubble(modifier: Modifier = Modifier) {
+private fun AiLoadingBubble(
+    message: AiChatMessageUiModel,
+    modifier: Modifier = Modifier,
+) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val bubbleMaxWidth = maxWidth * MessageMaxWidthFraction
         Row(
@@ -1358,7 +1503,7 @@ private fun AiLoadingBubble(modifier: Modifier = Modifier) {
                         strokeWidth = 2.dp
                     )
                     Text(
-                        text = stringResource(id = R.string.ai_loading_response),
+                        text = progressText(message.progressStep),
                         color = MtColors.TextSecondary,
                         style = MtTypography.bodyMedium,
                     )
@@ -1369,7 +1514,11 @@ private fun AiLoadingBubble(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun AiErrorBubble(modifier: Modifier = Modifier) {
+private fun AiErrorBubble(
+    message: AiChatMessageUiModel,
+    onRetryClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val bubbleMaxWidth = maxWidth * MessageMaxWidthFraction
         Row(
@@ -1384,14 +1533,124 @@ private fun AiErrorBubble(modifier: Modifier = Modifier) {
                 color = MtColors.SurfaceCard.copy(alpha = 0.62f),
                 border = BorderStroke(1.dp, MtColors.Danger.copy(alpha = 0.24f)),
             ) {
-                Text(
-                    text = stringResource(id = R.string.ai_service_unavailable),
+                Column(
                     modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
-                    color = MtColors.TextPrimary,
-                    style = MtTypography.bodyMedium,
-                )
+                    verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
+                ) {
+                    Text(
+                        text = message.errorTitle?.takeIf { it.isNotBlank() }
+                            ?: stringResource(id = R.string.ai_service_unavailable),
+                        color = MtColors.TextPrimary,
+                        style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                    message.text.takeIf { it.isNotBlank() }?.let { body ->
+                        Text(
+                            text = body,
+                            color = MtColors.TextSecondary,
+                            style = MtTypography.smallCaption,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (message.errorCanRetry) {
+                        Surface(
+                            onClick = onRetryClick,
+                            shape = MtShapes.pill,
+                            color = MtColors.Primary.copy(alpha = 0.78f),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    horizontal = MtSpacing.sm,
+                                    vertical = MtSpacing.xxs,
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(MtSpacing.xs),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = null,
+                                    tint = MtColors.TextPrimary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = stringResource(id = R.string.ai_retry),
+                                    color = MtColors.TextPrimary,
+                                    style = MtTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun rememberChatImageBitmap(imageSource: String?): ImageBitmap? {
+    val context = LocalContext.current
+    var imageBitmap by remember(imageSource) { mutableStateOf<ImageBitmap?>(null) }
+
+    LaunchedEffect(imageSource) {
+        imageBitmap = imageSource
+            ?.takeIf { it.isNotBlank() }
+            ?.let { loadChatImageBitmap(context = context, source = it) }
+    }
+
+    return imageBitmap
+}
+
+private suspend fun loadChatImageBitmap(
+    context: Context,
+    source: String,
+): ImageBitmap? = withContext(Dispatchers.IO) {
+    runCatching {
+        val bitmap = when {
+            source.startsWith("http://", ignoreCase = true) ||
+                source.startsWith("https://", ignoreCase = true) -> {
+                URL(source).openStream().use(BitmapFactory::decodeStream)
+            }
+            else -> {
+                context.contentResolver.openInputStream(Uri.parse(source))?.use(BitmapFactory::decodeStream)
+            }
+        } ?: return@runCatching null
+
+        bitmap.scaledForChatPreview().asImageBitmap()
+    }.getOrNull()
+}
+
+private fun Bitmap.scaledForChatPreview(): Bitmap {
+    val largerSide = max(width, height)
+    if (largerSide <= MaxChatImagePreviewSidePx) return this
+
+    val scale = MaxChatImagePreviewSidePx.toFloat() / largerSide.toFloat()
+    val targetWidth = (width * scale).roundToInt().coerceAtLeast(1)
+    val targetHeight = (height * scale).roundToInt().coerceAtLeast(1)
+    val scaled = Bitmap.createScaledBitmap(this, targetWidth, targetHeight, true)
+    if (scaled != this) recycle()
+    return scaled
+}
+
+@Composable
+private fun uploadStatusText(status: UploadStatusUiModel?): String {
+    return when (status) {
+        UploadStatusUiModel.LocalOnly -> stringResource(id = R.string.ai_bill_image_ready)
+        UploadStatusUiModel.Uploading -> stringResource(id = R.string.ai_bill_uploading_image)
+        UploadStatusUiModel.Uploaded -> stringResource(id = R.string.ai_bill_image_uploaded)
+        UploadStatusUiModel.Failed -> stringResource(id = R.string.ai_bill_image_upload_failed)
+        null -> stringResource(id = R.string.ai_bill_image_ready)
+    }
+}
+
+@Composable
+private fun progressText(step: AiChatProgressStepUiModel?): String {
+    return when (step) {
+        AiChatProgressStepUiModel.UploadingImage -> stringResource(id = R.string.ai_bill_uploading_image)
+        AiChatProgressStepUiModel.ReadingReceipt -> stringResource(id = R.string.ai_bill_reading_receipt)
+        AiChatProgressStepUiModel.ExtractingItems -> stringResource(id = R.string.ai_bill_extracting_items)
+        AiChatProgressStepUiModel.BuildingDraft -> stringResource(id = R.string.ai_bill_building_draft)
+        AiChatProgressStepUiModel.Done -> stringResource(id = R.string.ai_bill_done)
+        null -> stringResource(id = R.string.ai_loading_response)
     }
 }
 

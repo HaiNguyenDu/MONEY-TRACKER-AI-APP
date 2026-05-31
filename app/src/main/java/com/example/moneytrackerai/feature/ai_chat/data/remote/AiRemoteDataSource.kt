@@ -6,6 +6,7 @@ import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiBillScanRequ
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiChatRequestDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.ConfirmAiBudgetDraftRequestDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.ConfirmAiDraftRequestDto
+import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.UpdateAiTransactionDraftRequestDto
 import com.google.gson.JsonElement
 import javax.inject.Inject
 
@@ -49,6 +50,13 @@ class AiRemoteDataSource @Inject constructor(
 
     suspend fun rejectDraft(draftId: String): AppResult<JsonElement> {
         return safeApiCall { api.rejectDraft(draftId) }
+    }
+
+    suspend fun updateDraft(
+        draftId: String,
+        request: UpdateAiTransactionDraftRequestDto,
+    ): AppResult<JsonElement> {
+        return safeApiCall { api.updateDraft(draftId = draftId, request = request) }
     }
 
     suspend fun confirmBudgetDraft(

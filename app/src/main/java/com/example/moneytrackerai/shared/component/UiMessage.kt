@@ -67,6 +67,8 @@ enum class UiMessage(@StringRes val stringResId: Int) {
     AiChatDraftCannotReject(R.string.ai_draft_cannot_reject),
     AiChatNetworkRetry(R.string.ai_network_retry),
     AiChatEditDraftComingSoon(R.string.ai_edit_draft_coming_soon),
+    AiChatBillScanAlreadyProcessing(R.string.ai_bill_scan_already_processing),
+    AiChatDraftUpdated(R.string.ai_draft_updated),
     AiChatBudgetDraftConfirmed(R.string.ai_budget_draft_confirmed),
     AiChatBudgetDraftRejected(R.string.ai_budget_draft_rejected),
     AiChatBudgetDraftConfirmFailed(R.string.ai_budget_draft_confirm_failed),

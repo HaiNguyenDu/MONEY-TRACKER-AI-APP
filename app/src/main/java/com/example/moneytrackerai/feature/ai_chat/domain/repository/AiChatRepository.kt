@@ -10,6 +10,7 @@ import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiBudgetDr
 import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiDraftOverride
 import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiDraftResult
 import com.example.moneytrackerai.feature.ai_chat.domain.model.RejectAiDraftResult
+import com.example.moneytrackerai.feature.ai_chat.domain.model.UpdateAiTransactionDraftOverride
 
 interface AiChatRepository {
     suspend fun getLatestConversation(limit: Int): AppResult<AiConversationHistory>
@@ -43,6 +44,11 @@ interface AiChatRepository {
     ): AppResult<ConfirmAiDraftResult>
 
     suspend fun rejectDraft(draftId: String): AppResult<RejectAiDraftResult>
+
+    suspend fun updateTransactionDraft(
+        draftId: String,
+        override: UpdateAiTransactionDraftOverride,
+    ): AppResult<AiChatResponse>
 
     suspend fun confirmBudgetDraft(
         draftId: String,

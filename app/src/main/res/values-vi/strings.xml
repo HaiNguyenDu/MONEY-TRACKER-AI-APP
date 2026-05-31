@@ -428,7 +428,7 @@
     <string name="ai_rejected">Đã từ chối</string>
     <string name="ai_bill_scan_title">Quét bill</string>
     <string name="ai_draft_created_label">Draft\nCreated</string>
-    <string name="ai_receipt_scanned_label">Receipt\nScanned</string>
+    <string name="ai_receipt_scanned_label">Đã quét\nhóa đơn</string>
     <string name="ai_created_from_ai">Tạo bởi AI</string>
     <string name="ai_added_via_chat">Thêm qua chat</string>
     <string name="ai_choose_wallet_before_confirm">Vui lòng chọn ví trước khi xác nhận.</string>
@@ -800,4 +800,21 @@
     <string name="wallet_detail_delete_confirm_title">Xóa ví?</string>
     <string name="wallet_detail_delete_confirm_message">Thao tác này không thể hoàn tác. Các giao dịch liên kết với ví này có thể bị ảnh hưởng.</string>
     <string name="wallet_detail_delete_default_blocked">Không thể xóa ví mặc định. Hãy đặt ví khác làm mặc định trước.</string>
+    <string name="ai_bill_scan_already_processing">Một hóa đơn đang được xử lý.</string>
+    <string name="ai_draft_updated">Đã cập nhật bản nháp.</string>
+    <string name="ai_retry">Thử lại</string>
+    <string name="ai_bill_image_description">Ảnh hóa đơn đã chọn</string>
+    <string name="ai_bill_image_title">Ảnh hóa đơn</string>
+    <string name="ai_bill_image_ready">Sẵn sàng tải lên</string>
+    <string name="ai_bill_uploading_image">Đang tải ảnh lên...</string>
+    <string name="ai_bill_image_uploaded">Đã tải ảnh lên</string>
+    <string name="ai_bill_image_upload_failed">Tải ảnh thất bại</string>
+    <string name="ai_bill_reading_receipt">AI đang đọc hóa đơn, có thể mất một chút...</string>
+    <string name="ai_bill_extracting_items">AI đang trích xuất thông tin hóa đơn...</string>
+    <string name="ai_bill_building_draft">Đang tạo nháp giao dịch...</string>
+    <string name="ai_bill_done">Hoàn tất</string>
+    <string name="ai_confidence_percent">Độ tin cậy %1$d%%</string>
+    <string name="ai_transaction_review_title">Kiểm tra nháp giao dịch</string>
+    <string name="ai_transaction_review_subtitle">Chỉnh các thông tin chính trước khi lưu.</string>
+    <string name="ai_location_later">Vị trí sẽ được bổ sung sau.</string>
 </resources>

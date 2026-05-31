@@ -34,6 +34,7 @@ data class AiConversationMessage(
     val role: AiConversationMessageRole,
     val content: String,
     val imageUrls: List<String>,
+    val uploadId: String?,
     val intent: AiIntent,
     val draftId: String?,
     val draftTransaction: AiTransactionDraft?,

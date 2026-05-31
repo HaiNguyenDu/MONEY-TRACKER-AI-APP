@@ -14,6 +14,8 @@ import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiBillScanRequ
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiChatRequestDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.ConfirmAiBudgetDraftRequestDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.ConfirmAiDraftRequestDto
+import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiTransactionDraftLocationDto
+import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.UpdateAiTransactionDraftRequestDto
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiChatResponse
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiConversationHistory
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiConversationPage
@@ -23,6 +25,7 @@ import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiBudgetDr
 import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiDraftOverride
 import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiDraftResult
 import com.example.moneytrackerai.feature.ai_chat.domain.model.RejectAiDraftResult
+import com.example.moneytrackerai.feature.ai_chat.domain.model.UpdateAiTransactionDraftOverride
 import com.example.moneytrackerai.feature.ai_chat.domain.repository.AiChatRepository
 import javax.inject.Inject
 
@@ -126,6 +129,38 @@ class AiChatRepositoryImpl @Inject constructor(
     override suspend fun rejectDraft(draftId: String): AppResult<RejectAiDraftResult> {
         return when (val result = remoteDataSource.rejectDraft(draftId)) {
             is AppResult.Success -> AppResult.Success(result.data.toRejectAiDraftResult())
+            is AppResult.Error -> result
+        }
+    }
+
+    override suspend fun updateTransactionDraft(
+        draftId: String,
+        override: UpdateAiTransactionDraftOverride,
+    ): AppResult<AiChatResponse> {
+        return when (
+            val result = remoteDataSource.updateDraft(
+                draftId = draftId,
+                request = UpdateAiTransactionDraftRequestDto(
+                    walletId = override.walletId,
+                    categoryId = override.categoryId,
+                    title = override.title?.trim()?.takeIf { it.isNotEmpty() },
+                    merchantName = override.merchantName?.trim()?.takeIf { it.isNotEmpty() },
+                    amount = override.amount?.trim()?.takeIf { it.isNotEmpty() },
+                    currencyCode = override.currencyCode?.trim()?.takeIf { it.isNotEmpty() },
+                    transactionDate = override.transactionDate?.trim()?.takeIf { it.isNotEmpty() },
+                    note = override.note,
+                    location = override.location?.let { location ->
+                        AiTransactionDraftLocationDto(
+                            placeName = location.placeName,
+                            address = location.address,
+                            latitude = location.latitude,
+                            longitude = location.longitude,
+                        )
+                    },
+                ),
+            )
+        ) {
+            is AppResult.Success -> AppResult.Success(result.data.toAiChatResponse())
             is AppResult.Error -> result
         }
     }

@@ -17,6 +17,7 @@ import com.example.moneytrackerai.feature.budget_report.data.remote.BudgetApi
 import com.example.moneytrackerai.feature.category.data.remote.CategoryApi
 import com.example.moneytrackerai.feature.report.data.remote.ReportsApi
 import com.example.moneytrackerai.feature.transaction.data.remote.TransactionApi
+import com.example.moneytrackerai.feature.upload.data.remote.UploadApi
 import com.example.moneytrackerai.feature.wallet.data.remote.WalletApi
 import dagger.Module
 import dagger.Provides
@@ -27,6 +28,7 @@ import javax.inject.Singleton
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
+import java.util.concurrent.TimeUnit
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -74,6 +76,27 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    @Named(AI_UPLOAD_OKHTTP_CLIENT)
+    fun provideAiUploadOkHttpClient(
+        acceptLanguageInterceptor: AcceptLanguageInterceptor,
+        authInterceptor: AuthInterceptor,
+        tokenAuthenticator: TokenAuthenticator,
+        httpLoggingInterceptor: HttpLoggingInterceptor,
+    ): OkHttpClient {
+        return OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(120, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS)
+            .callTimeout(130, TimeUnit.SECONDS)
+            .addInterceptor(acceptLanguageInterceptor)
+            .addInterceptor(authInterceptor)
+            .addInterceptor(httpLoggingInterceptor)
+            .authenticator(tokenAuthenticator)
+            .build()
+    }
+
+    @Provides
+    @Singleton
     @Named(PUBLIC_OKHTTP_CLIENT)
     fun providePublicOkHttpClient(
         acceptLanguageInterceptor: AcceptLanguageInterceptor,
@@ -90,7 +113,7 @@ object NetworkModule {
     fun provideHttpLoggingInterceptor(): HttpLoggingInterceptor {
         return HttpLoggingInterceptor(SafeHttpLogger()).apply {
             level = if (BuildConfig.DEBUG) {
-                HttpLoggingInterceptor.Level.BODY
+                HttpLoggingInterceptor.Level.HEADERS
             } else {
                 HttpLoggingInterceptor.Level.NONE
             }
@@ -104,6 +127,15 @@ object NetworkModule {
     @Singleton
     fun provideRetrofit(
         okHttpClient: OkHttpClient,
+    ): Retrofit {
+        return RetrofitFactory.create(okHttpClient)
+    }
+
+    @Provides
+    @Singleton
+    @Named(AI_UPLOAD_RETROFIT)
+    fun provideAiUploadRetrofit(
+        @Named(AI_UPLOAD_OKHTTP_CLIENT) okHttpClient: OkHttpClient,
     ): Retrofit {
         return RetrofitFactory.create(okHttpClient)
     }
@@ -155,8 +187,18 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideAiApi(retrofit: Retrofit): AiApi {
+    fun provideAiApi(
+        @Named(AI_UPLOAD_RETROFIT) retrofit: Retrofit,
+    ): AiApi {
         return retrofit.create(AiApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideUploadApi(
+        @Named(AI_UPLOAD_RETROFIT) retrofit: Retrofit,
+    ): UploadApi {
+        return retrofit.create(UploadApi::class.java)
     }
 
     @Provides
@@ -169,4 +211,6 @@ object NetworkModule {
 
     private const val PUBLIC_OKHTTP_CLIENT = "public_okhttp_client"
     private const val PUBLIC_RETROFIT = "public_retrofit"
+    private const val AI_UPLOAD_OKHTTP_CLIENT = "ai_upload_okhttp_client"
+    private const val AI_UPLOAD_RETROFIT = "ai_upload_retrofit"
 }

@@ -377,6 +377,35 @@ class AiMapperTest {
     }
 
     @Test
+    fun `history maps user bill image urls and upload id`() {
+        val json = JsonParser.parseString(
+            """
+            {
+              "conversation": { "id": "conversation-1", "type": "ai_chat" },
+              "messages": [
+                {
+                  "id": "message-image",
+                  "role": "user",
+                  "content": null,
+                  "imageUrls": ["https://example.com/receipt.jpg"],
+                  "metadata": {
+                    "intent": "scan_bill",
+                    "uploadId": "upload-1"
+                  }
+                }
+              ]
+            }
+            """.trimIndent()
+        )
+
+        val result = json.toAiConversationHistory()
+        val message = result.messages.single()
+
+        assertEquals("upload-1", message.uploadId)
+        assertEquals("https://example.com/receipt.jpg", message.imageUrls.single())
+    }
+
+    @Test
     fun `history maps budget draft from metadata`() {
         val json = JsonParser.parseString(
             """
@@ -638,5 +667,115 @@ class AiMapperTest {
 
         assertEquals(AiDraftStatus.Confirmed, result.messages.first().status)
         assertEquals(AiDraftStatus.Rejected, result.messages.last().status)
+    }
+
+    @Test
+    fun `scan bill chat response maps transaction draft and draft state`() {
+        val json = JsonParser.parseString(
+            """
+            {
+              "conversationId": "conversation-1",
+              "messageId": "message-scan",
+              "intent": "scan_bill",
+              "message": "Receipt draft ready.",
+              "draftId": "draft-scan-1",
+              "draftTransaction": {
+                "id": "draft-scan-1",
+                "merchantName": "Cafe",
+                "totalAmount": "85000",
+                "currencyCode": "VND",
+                "transactionDate": "2026-05-30T10:00:00.000Z",
+                "uploadId": "upload-1",
+                "imageUrl": "https://example.com/bill.jpg",
+                "confidence": 0.92,
+                "warnings": ["Check total"],
+                "items": [
+                  { "name": "Coffee", "amount": "45000" },
+                  { "name": "Cake", "amount": "40000" }
+                ]
+              },
+              "draftState": {
+                "draftId": "draft-scan-1",
+                "status": "PENDING",
+                "canConfirm": true,
+                "canReject": true
+              }
+            }
+            """.trimIndent()
+        )
+
+        val result = json.toAiChatResponse()
+
+        assertEquals(AiIntent.ScanBill, result.intent)
+        assertEquals("draft-scan-1", result.draftId)
+        assertEquals("Cafe", result.draftTransaction?.title)
+        assertEquals("85000", result.draftTransaction?.amount)
+        assertEquals("upload-1", result.draftTransaction?.uploadId)
+        assertEquals("https://example.com/bill.jpg", result.draftTransaction?.imageUrl)
+        assertEquals(0.92, result.draftTransaction?.confidence ?: 0.0, 0.01)
+        assertEquals("Check total", result.draftTransaction?.warnings?.single())
+        assertEquals(2, result.draftTransaction?.items?.size)
+        assertEquals(AiDraftStatus.Pending, result.draftState?.status)
+        assertEquals(true, result.draftState?.canConfirm)
+    }
+
+    @Test
+    fun `chat response backend draft state overrides requires confirmation`() {
+        val json = JsonParser.parseString(
+            """
+            {
+              "intent": "scan_bill",
+              "message": "Already confirmed.",
+              "draftId": "draft-1",
+              "requiresConfirmation": true,
+              "draftTransaction": {
+                "title": "Market",
+                "amount": "30000"
+              },
+              "draftState": {
+                "draftId": "draft-1",
+                "status": "CONFIRMED",
+                "transactionId": "transaction-1",
+                "canConfirm": false,
+                "canReject": false
+              }
+            }
+            """.trimIndent()
+        )
+
+        val result = json.toAiChatResponse()
+
+        assertEquals(AiDraftStatus.Confirmed, result.draftState?.status)
+        assertEquals("transaction-1", result.draftState?.transactionId)
+        assertEquals(false, result.draftState?.canConfirm)
+        assertEquals(false, result.draftState?.canReject)
+    }
+
+    @Test
+    fun `scan bill missing category wallet date and location map safely`() {
+        val json = JsonParser.parseString(
+            """
+            {
+              "intent": "scan_bill",
+              "draftId": "draft-safe",
+              "draftTransaction": {
+                "title": "Unknown receipt",
+                "amount": "120000",
+                "warnings": null,
+                "location": null
+              }
+            }
+            """.trimIndent()
+        )
+
+        val result = json.toAiChatResponse()
+        val draft = result.draftTransaction
+
+        assertNotNull(draft)
+        assertNull(draft?.walletId)
+        assertNull(draft?.categoryId)
+        assertNull(draft?.date)
+        assertNull(draft?.location)
+        assertTrue(draft?.warnings.orEmpty().isEmpty())
     }
 }

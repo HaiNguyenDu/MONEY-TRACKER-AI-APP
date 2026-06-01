@@ -20,10 +20,27 @@ data class TransactionResponseDto(
     val updatedAt: String?,
     val imageUrls: List<String>,
     val items: List<TransactionItemResponseDto>,
+    val locationId: String?,
+    val placeId: String?,
+    val placeName: String?,
+    val address: String?,
+    val latitude: Double?,
+    val longitude: Double?,
+    val location: TransactionLocationResponseDto?,
     val hasLocation: Boolean?,
     val hasAttachment: Boolean?,
     val isExcludedFromReport: Boolean?,
     val isAiDetection: Boolean?,
+)
+
+data class TransactionLocationResponseDto(
+    val id: String?,
+    val placeId: String?,
+    val name: String?,
+    val placeName: String?,
+    val address: String?,
+    val latitude: Double?,
+    val longitude: Double?,
 )
 
 data class TransactionItemResponseDto(

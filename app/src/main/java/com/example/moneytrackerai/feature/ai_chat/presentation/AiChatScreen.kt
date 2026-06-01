@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.verticalScroll
@@ -71,9 +72,18 @@ fun AiChatScreen(
     )
     val listState = rememberLazyListState()
     var canLoadOlderAfterInitialScroll by remember { mutableStateOf(false) }
+    var expandedTransactionDraftMessageId by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(visibleState.conversationId) {
         canLoadOlderAfterInitialScroll = false
+        expandedTransactionDraftMessageId = null
+    }
+
+    LaunchedEffect(visibleState.messages) {
+        val expandedId = expandedTransactionDraftMessageId
+        if (expandedId != null && visibleState.messages.none { it.id == expandedId }) {
+            expandedTransactionDraftMessageId = null
+        }
     }
 
     LaunchedEffect(visibleState.scrollToBottomRequest) {
@@ -212,6 +222,10 @@ fun AiChatScreen(
                         val draftId = message.draftId
                         val isRestoredConfirmed = message.status == AiDraftStatusUiModel.Confirmed
                         val isRestoredRejected = message.status == AiDraftStatusUiModel.Rejected
+                        val canExpandTransactionDraft = message.type == AiChatMessageUiType.TransactionDraft ||
+                            message.type == AiChatMessageUiType.TransactionDraftLocation ||
+                            message.type == AiChatMessageUiType.BillScan ||
+                            message.type == AiChatMessageUiType.BillScanDraft
                         AiMessageBubble(
                             message = message,
                             isConfirming = draftId != null && visibleState.confirmingDraftIds.contains(draftId),
@@ -244,7 +258,12 @@ fun AiChatScreen(
                             onRetryMessageClick = {
                                 onEvent(AiChatUiEvent.OnRetryMessage(it))
                             },
-                            isLastestMessage = index == visibleState.messages.size - 1
+                            isLastestMessage = index == visibleState.messages.size - 1,
+                            isTransactionDraftExpanded = canExpandTransactionDraft &&
+                                expandedTransactionDraftMessageId == message.id,
+                            onTransactionDraftExpandedChange = { expanded ->
+                                expandedTransactionDraftMessageId = if (expanded) message.id else null
+                            },
                         )
                     }
                 }

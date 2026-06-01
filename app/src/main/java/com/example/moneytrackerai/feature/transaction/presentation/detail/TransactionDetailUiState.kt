@@ -37,8 +37,18 @@ data class TransactionDetailUiModel(
     val items: List<TransactionItemDetailUiModel>,
     val itemsTotalText: String,
     val isItemsTotalMismatch: Boolean,
+    val location: TransactionDetailLocationUiModel?,
     val createdAtText: String,
     val updatedAtText: String?,
+)
+
+data class TransactionDetailLocationUiModel(
+    val id: String?,
+    val placeId: String?,
+    val name: String?,
+    val address: String?,
+    val latitude: Double?,
+    val longitude: Double?,
 )
 
 data class TransactionItemDetailUiModel(

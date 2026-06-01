@@ -462,6 +462,8 @@
     </plurals>
     <string name="ai_transaction_items_more">+%1$d món nữa</string>
     <string name="ai_location_detected">Đã nhận diện địa điểm</string>
+    <string name="ai_map_preview_unavailable">Không tải được bản đồ xem trước</string>
+    <string name="ai_transaction_location_marker">Điểm vị trí giao dịch</string>
     <string name="ai_draft_confirmed">Đã xác nhận nháp AI và tạo giao dịch.</string>
     <string name="ai_draft_rejected">Đã từ chối nháp AI.</string>
     <string name="ai_draft_confirm_failed">Không thể xác nhận nháp AI này.</string>

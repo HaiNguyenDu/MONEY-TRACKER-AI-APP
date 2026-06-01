@@ -3,8 +3,10 @@ package com.example.moneytrackerai.feature.transaction.data.mapper
 import com.example.moneytrackerai.feature.transaction.data.remote.dto.CreateTransactionItemRequestDto
 import com.example.moneytrackerai.feature.transaction.data.remote.dto.CreateTransactionRequestDto
 import com.example.moneytrackerai.feature.transaction.data.remote.dto.TransactionItemResponseDto
+import com.example.moneytrackerai.feature.transaction.data.remote.dto.TransactionLocationResponseDto
 import com.example.moneytrackerai.feature.transaction.data.remote.dto.TransactionResponseDto
 import com.example.moneytrackerai.feature.transaction.data.remote.dto.UpdateTransactionRequestDto
+import com.example.moneytrackerai.core.model.LocationInfo
 import com.example.moneytrackerai.feature.transaction.domain.model.CreateTransactionDraft
 import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionItem
@@ -35,10 +37,40 @@ fun TransactionResponseDto.toDomain(): Transaction {
         updatedAt = updatedAt,
         imageUrls = imageUrls,
         items = items.map { it.toDomain(currencyCode ?: "VND") },
-        hasLocation = hasLocation == true,
+        locationId = locationId,
+        placeId = placeId,
+        location = toLocationInfo(),
+        hasLocation = hasLocation == true || toLocationInfo() != null,
         hasAttachment = hasAttachment == true || imageUrls.isNotEmpty(),
         isExcludedFromReport = isExcludedFromReport == true,
         isAiDetection = isAiDetection == true,
+    )
+}
+
+private fun TransactionResponseDto.toLocationInfo(): LocationInfo? {
+    val nested = location
+    val resolvedId = locationId.takeIfNotBlank() ?: nested?.id.takeIfNotBlank()
+    val resolvedPlaceId = placeId.takeIfNotBlank() ?: nested?.placeId.takeIfNotBlank()
+    val resolvedName = placeName.takeIfNotBlank()
+        ?: nested?.placeName.takeIfNotBlank()
+        ?: nested?.name.takeIfNotBlank()
+    val resolvedAddress = address.takeIfNotBlank() ?: nested?.address.takeIfNotBlank()
+    val resolvedLatitude = latitude ?: nested?.latitude
+    val resolvedLongitude = longitude ?: nested?.longitude
+    val hasAnyLocationData = resolvedId != null ||
+        resolvedPlaceId != null ||
+        resolvedName != null ||
+        resolvedAddress != null ||
+        (resolvedLatitude != null && resolvedLongitude != null)
+
+    if (!hasAnyLocationData) return null
+
+    return LocationInfo(
+        id = resolvedId ?: resolvedPlaceId.orEmpty(),
+        name = resolvedName,
+        address = resolvedAddress,
+        latitude = resolvedLatitude,
+        longitude = resolvedLongitude,
     )
 }
 
@@ -195,6 +227,7 @@ private fun JsonElement.asTransactionDtoOrNull(): TransactionResponseDto? {
     val objectValue = takeIf { it.isJsonObject }?.asJsonObject ?: return null
     val category = objectValue.objectMember("category")
     val wallet = objectValue.objectMember("wallet")
+    val location = objectValue.objectMember("location")
     return TransactionResponseDto(
         id = objectValue.stringMember("id"),
         title = objectValue.stringMember("title")
@@ -229,8 +262,18 @@ private fun JsonElement.asTransactionDtoOrNull(): TransactionResponseDto? {
             .ifEmpty { objectValue.arrayMemberRaw("attachments")?.mapNotNull { it.asAttachmentUrlOrNull() }.orEmpty() }
             .ifEmpty { objectValue.arrayMemberRaw("uploads")?.mapNotNull { it.asAttachmentUrlOrNull() }.orEmpty() },
         items = objectValue.arrayMemberRaw("items")?.mapNotNull { it.asTransactionItemDtoOrNull() }.orEmpty(),
+        locationId = objectValue.stringMember("locationId") ?: location?.stringMember("id"),
+        placeId = objectValue.stringMember("placeId") ?: location?.stringMember("placeId"),
+        placeName = objectValue.stringMember("placeName")
+            ?: objectValue.stringMember("merchantName")
+            ?: location?.stringMember("placeName")
+            ?: location?.stringMember("name"),
+        address = objectValue.stringMember("address") ?: location?.stringMember("address"),
+        latitude = objectValue.doubleMember("latitude") ?: location?.doubleMember("latitude"),
+        longitude = objectValue.doubleMember("longitude") ?: location?.doubleMember("longitude"),
+        location = location?.asTransactionLocationDtoOrNull(),
         hasLocation = objectValue.booleanMember("hasLocation")
-            ?: objectValue.objectMember("location")?.let { true },
+            ?: location?.let { true },
         hasAttachment = objectValue.booleanMember("hasAttachment")
             ?: objectValue.arrayMemberRaw("attachments")?.let { it.size() > 0 }
             ?: objectValue.arrayMemberRaw("uploads")?.let { it.size() > 0 }
@@ -239,6 +282,21 @@ private fun JsonElement.asTransactionDtoOrNull(): TransactionResponseDto? {
             ?: objectValue.booleanMember("excludedFromReport"),
         isAiDetection = objectValue.booleanMember("isAiDetection")
             ?: objectValue.booleanMember("isAiDetected"),
+    )
+}
+
+private fun JsonElement.asTransactionLocationDtoOrNull(): TransactionLocationResponseDto? {
+    val objectValue = takeIf { it.isJsonObject }?.asJsonObject ?: return null
+    return TransactionLocationResponseDto(
+        id = objectValue.stringMember("id") ?: objectValue.stringMember("locationId"),
+        placeId = objectValue.stringMember("placeId") ?: objectValue.stringMember("externalPlaceId"),
+        name = objectValue.stringMember("name"),
+        placeName = objectValue.stringMember("placeName")
+            ?: objectValue.stringMember("merchantName")
+            ?: objectValue.stringMember("title"),
+        address = objectValue.stringMember("address"),
+        latitude = objectValue.doubleMember("latitude") ?: objectValue.doubleMember("lat"),
+        longitude = objectValue.doubleMember("longitude") ?: objectValue.doubleMember("lng"),
     )
 }
 
@@ -318,6 +376,11 @@ private fun JsonObject.booleanMember(name: String): Boolean? {
 private fun JsonObject.intMember(name: String): Int? {
     val member = get(name) ?: return null
     return runCatching { member.asInt }.getOrNull()
+}
+
+private fun JsonObject.doubleMember(name: String): Double? {
+    val member = get(name) ?: return null
+    return runCatching { member.asDouble }.getOrNull()
 }
 
 private fun String?.toMoneyOrZero(): BigDecimal {

@@ -132,6 +132,8 @@ data class TransactionLocationUiModel(
     val placeId: String?,
     val name: String,
     val address: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 )
 
 data class TransactionItemEditorUiState(

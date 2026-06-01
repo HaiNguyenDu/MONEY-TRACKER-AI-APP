@@ -32,6 +32,12 @@ val apiBaseUrl = localProperties
         }
     }
 
+val goongMapTilesKey = localProperties
+    .getProperty("GOONG_MAPTILES_KEY")
+    .orEmpty()
+    .trim()
+    .trim('"', '\'')
+
 android {
     namespace = "com.example.moneytrackerai"
     compileSdk {
@@ -47,6 +53,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", apiBaseUrl.asBuildConfigString())
+        buildConfigField("String", "GOONG_MAPTILES_KEY", goongMapTilesKey.asBuildConfigString())
     }
 
     buildTypes {
@@ -64,6 +71,7 @@ android {
     }
     kotlinOptions {
         jvmTarget = "11"
+        freeCompilerArgs += "-Xskip-metadata-version-check"
     }
     buildFeatures {
         viewBinding = true

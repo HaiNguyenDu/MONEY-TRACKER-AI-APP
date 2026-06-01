@@ -518,6 +518,8 @@
     </plurals>
     <string name="ai_transaction_items_more">+%1$d more</string>
     <string name="ai_location_detected">Location detected</string>
+    <string name="ai_map_preview_unavailable">Map preview unavailable</string>
+    <string name="ai_transaction_location_marker">Transaction location marker</string>
     <string name="ai_draft_confirmed">AI draft confirmed and transaction created.</string>
     <string name="ai_draft_rejected">AI draft rejected.</string>
     <string name="ai_draft_confirm_failed">Unable to confirm this AI draft.</string>

@@ -190,6 +190,16 @@ private fun Transaction.toUiModel(): TransactionDetailUiModel {
         items = items.map { it.toUiModel(currency) },
         itemsTotalText = itemsTotal.formatMoney(currency),
         isItemsTotalMismatch = items.isNotEmpty() && itemsTotal.compareTo(absoluteAmount) != 0,
+        location = location?.let {
+            TransactionDetailLocationUiModel(
+                id = locationId ?: it.id,
+                placeId = placeId,
+                name = it.name,
+                address = it.address,
+                latitude = it.latitude,
+                longitude = it.longitude,
+            )
+        },
         createdAtText = createdParts.dateTimeText,
         updatedAtText = updatedParts.dateTimeText.takeIf { updatedAt != null },
     )

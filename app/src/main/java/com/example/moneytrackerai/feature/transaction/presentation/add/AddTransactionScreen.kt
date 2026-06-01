@@ -100,6 +100,9 @@ import com.example.moneytrackerai.shared.component.category.CategoryPickerBottom
 import com.example.moneytrackerai.shared.component.category.CategoryPickerType
 import com.example.moneytrackerai.shared.component.category.CategoryPickerUiModel
 import com.example.moneytrackerai.shared.component.CategoryIconView
+import com.example.moneytrackerai.shared.component.location.LocationMapPreview
+import com.example.moneytrackerai.shared.component.location.LocationMapPreviewUiModel
+import com.example.moneytrackerai.shared.component.location.hasValidCoordinates
 import com.example.moneytrackerai.shared.component.localizedMessage
 
 @Composable
@@ -1074,27 +1077,53 @@ private fun TransactionLocationSection(
         shape = MtShapes.large,
         color = MtColors.SurfaceCard.copy(alpha = 0.52f),
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(MtSpacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
         ) {
-            CircleIcon(Icons.Rounded.LocationOn, MtColors.AccentBlue)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = uiState.selectedLocation?.name ?: stringResource(id = R.string.add_transaction_add_location),
-                    color = MtColors.TextPrimary,
-                    style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                )
-                Text(
-                    text = uiState.selectedLocation?.address ?: stringResource(id = R.string.add_transaction_location_hint),
-                    color = MtColors.TextSecondary,
-                    style = MoneyTrackerTypography.caption,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+            ) {
+                CircleIcon(Icons.Rounded.LocationOn, MtColors.AccentBlue)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = uiState.selectedLocation?.name ?: stringResource(id = R.string.add_transaction_add_location),
+                        color = MtColors.TextPrimary,
+                        style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = uiState.selectedLocation?.address ?: stringResource(id = R.string.add_transaction_location_hint),
+                        color = MtColors.TextSecondary,
+                        style = MoneyTrackerTypography.caption,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = MtColors.TextSecondary)
+            }
+            val mapLocation = uiState.selectedLocation?.toLocationMapPreview()
+            if (mapLocation?.hasValidCoordinates() == true) {
+                LocationMapPreview(
+                    location = mapLocation,
+                    height = 148.dp,
+                    mapPreviewTestTag = "TransactionFormMapPreview",
+                    markerTestTag = "TransactionFormMapMarker",
                 )
             }
-            Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = MtColors.TextSecondary)
         }
     }
+}
+
+private fun TransactionLocationUiModel.toLocationMapPreview(): LocationMapPreviewUiModel {
+    return LocationMapPreviewUiModel(
+        name = name,
+        address = address,
+        latitude = latitude,
+        longitude = longitude,
+    )
 }
 
 @Composable

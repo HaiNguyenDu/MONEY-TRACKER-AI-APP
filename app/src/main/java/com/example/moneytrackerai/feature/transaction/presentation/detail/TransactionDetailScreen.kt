@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -77,6 +78,9 @@ import com.example.moneytrackerai.feature.wallet.presentation.component.drawable
 import com.example.moneytrackerai.feature.wallet.presentation.component.labelRes
 import com.example.moneytrackerai.shared.component.CategoryIconView
 import com.example.moneytrackerai.shared.component.SquareIconButton
+import com.example.moneytrackerai.shared.component.location.LocationMapPreview
+import com.example.moneytrackerai.shared.component.location.LocationMapPreviewUiModel
+import com.example.moneytrackerai.shared.component.location.hasValidCoordinates
 import com.example.moneytrackerai.shared.component.localizedMessage
 
 @Composable
@@ -214,6 +218,13 @@ private fun TransactionDetailContent(
         }
         item {
             TransactionQuickInfoCards(transaction = transaction)
+        }
+        transaction.location?.let { location ->
+            item {
+                SectionLabel(text = stringResource(id = R.string.add_transaction_location))
+                Spacer(modifier = Modifier.height(MtSpacing.sm))
+                TransactionLocationCard(location = location)
+            }
         }
         item {
             AnimatedVisibility(visible = transaction.isAiDetection) {
@@ -553,6 +564,82 @@ private fun TransactionAiDetectedCard(
             }
         }
     }
+}
+
+@Composable
+private fun TransactionLocationCard(
+    location: TransactionDetailLocationUiModel,
+    modifier: Modifier = Modifier,
+) {
+    val mapLocation = location.toLocationMapPreview()
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MtShapes.card,
+        color = MtColors.SurfaceCard.copy(alpha = 0.64f),
+        border = BorderStroke(1.dp, MtColors.TextPrimary.copy(alpha = 0.10f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(MtSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(MtShapes.pill)
+                        .background(MtColors.AccentBlue.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocationOn,
+                        contentDescription = null,
+                        tint = MtColors.AccentBlue,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = location.name
+                            ?: location.address
+                            ?: stringResource(id = R.string.ai_location_detected),
+                        color = MtColors.TextPrimary,
+                        style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    location.address?.takeIf { it.isNotBlank() }?.let { address ->
+                        Text(
+                            text = address,
+                            color = MtColors.TextSecondary,
+                            style = MtTypography.caption,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            if (mapLocation.hasValidCoordinates()) {
+                LocationMapPreview(
+                    location = mapLocation,
+                    height = 164.dp,
+                    mapPreviewTestTag = "TransactionDetailMapPreview",
+                    markerTestTag = "TransactionDetailMapMarker",
+                )
+            }
+        }
+    }
+}
+
+private fun TransactionDetailLocationUiModel.toLocationMapPreview(): LocationMapPreviewUiModel {
+    return LocationMapPreviewUiModel(
+        name = name,
+        address = address,
+        latitude = latitude,
+        longitude = longitude,
+    )
 }
 
 @Composable

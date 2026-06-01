@@ -146,10 +146,66 @@ data class AiTransactionDraftLocationUiModel(
     val address: String?,
     val latitude: Double?,
     val longitude: Double?,
+    val externalPlaceId: String? = null,
+    val provider: String? = null,
+    val source: TransactionLocationSourceUi? = null,
 )
 
 val AiTransactionDraftUiModel.hasLocation: Boolean
-    get() = !placeName.isNullOrBlank() || !address.isNullOrBlank()
+    get() = !placeName.isNullOrBlank() ||
+        !address.isNullOrBlank() ||
+        location?.hasValidCoordinates() == true
+
+enum class TransactionLocationSourceUi {
+    MANUAL_SEARCH,
+    AI_TEXT_EXTRACTED,
+    BILL_EXTRACTED,
+    CURRENT_LOCATION,
+    MANUAL_PICK,
+    MERCHANT_INFERRED,
+    UNKNOWN,
+}
+
+data class TransactionDraftLocationVisibility(
+    val showCollapsedLine: Boolean,
+    val showExpandedSection: Boolean,
+    val showMapPreview: Boolean,
+)
+
+fun AiTransactionDraftLocationUiModel.hasValidCoordinates(): Boolean {
+    return latitude != null &&
+        longitude != null &&
+        latitude in -90.0..90.0 &&
+        longitude in -180.0..180.0
+}
+
+fun TransactionLocationSourceUi?.displayLabel(): String {
+    return when (this) {
+        TransactionLocationSourceUi.MANUAL_SEARCH -> "Selected manually"
+        TransactionLocationSourceUi.AI_TEXT_EXTRACTED -> "From AI message"
+        TransactionLocationSourceUi.BILL_EXTRACTED -> "From bill"
+        TransactionLocationSourceUi.CURRENT_LOCATION -> "Current location"
+        TransactionLocationSourceUi.MANUAL_PICK -> "Picked on map"
+        TransactionLocationSourceUi.MERCHANT_INFERRED -> "Merchant inferred"
+        TransactionLocationSourceUi.UNKNOWN,
+        null,
+            -> "Location"
+    }
+}
+
+fun transactionDraftLocationVisibility(
+    expanded: Boolean,
+    draft: AiTransactionDraftUiModel?,
+    showLocation: Boolean,
+): TransactionDraftLocationVisibility {
+    val hasTextLocation = draft?.hasLocation == true
+    val hasMapLocation = draft?.location?.hasValidCoordinates() == true
+    return TransactionDraftLocationVisibility(
+        showCollapsedLine = showLocation && !expanded && hasTextLocation,
+        showExpandedSection = showLocation && expanded && hasTextLocation,
+        showMapPreview = showLocation && expanded && hasMapLocation,
+    )
+}
 
 enum class AiChatMessageUiRole {
     User,

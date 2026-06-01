@@ -1,5 +1,6 @@
 package com.example.moneytrackerai.feature.transaction.domain.model
 
+import com.example.moneytrackerai.core.model.LocationInfo
 import java.math.BigDecimal
 
 data class Transaction(
@@ -21,6 +22,9 @@ data class Transaction(
     val updatedAt: String?,
     val imageUrls: List<String>,
     val items: List<TransactionItem>,
+    val locationId: String?,
+    val placeId: String?,
+    val location: LocationInfo?,
     val hasLocation: Boolean,
     val hasAttachment: Boolean,
     val isExcludedFromReport: Boolean,

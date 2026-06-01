@@ -547,6 +547,16 @@ class AddTransactionViewModel @Inject constructor(
                     label = "Image ${index + 1}",
                 )
             },
+            selectedLocation = transaction.location?.let { location ->
+                TransactionLocationUiModel(
+                    id = transaction.locationId ?: location.id.takeIf { it.isNotBlank() },
+                    placeId = transaction.placeId,
+                    name = location.name ?: location.address ?: "Selected location",
+                    address = location.address.orEmpty(),
+                    latitude = location.latitude,
+                    longitude = location.longitude,
+                )
+            },
             isExcludedFromReport = transaction.isExcludedFromReport,
             aiSuggestionVisible = false,
             isAiDetection = transaction.isAiDetection,

@@ -145,6 +145,7 @@
     <string name="home_monthly_budget">Ngân sách tháng</string>
     <string name="home_recent_transactions">Giao dịch gần đây</string>
     <string name="home_spending_locations">Địa điểm chi tiêu</string>
+    <string name="home_no_transaction_locations">Tháng này chưa có giao dịch có địa điểm</string>
     <string name="home_view_full_map">Xem bản đồ</string>
     <string name="home_cd_avatar">Ảnh đại diện hồ sơ</string>
     <string name="home_cd_notifications">Mở thông báo</string>

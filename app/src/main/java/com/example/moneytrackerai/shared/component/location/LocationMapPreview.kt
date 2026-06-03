@@ -72,9 +72,9 @@ fun LocationMapPreviewUiModel.hasValidCoordinates(): Boolean {
 fun LocationMapPreview(
     location: LocationMapPreviewUiModel,
     modifier: Modifier = Modifier,
-    mapStyleUrl: String = defaultMapStyleUrl(),
+    mapStyleUrl: String = defaultLocationMapStyleUrl(),
     @DrawableRes markerResId: Int = R.drawable.ic_marker_new,
-    height: Dp = 156.dp,
+    height: Dp = 250.dp,
     mapPreviewTestTag: String = "LocationMapPreview",
     markerTestTag: String = "LocationMapMarker",
 ) {
@@ -86,7 +86,7 @@ fun LocationMapPreview(
         Position(longitude = longitude, latitude = latitude)
     }
     val cameraPosition = remember(position) {
-        CameraPosition(target = position, zoom = 15.5, padding = PaddingValues(0.dp))
+        CameraPosition(target = position, zoom = 14.0, padding = PaddingValues(0.dp))
     }
     val cameraState = rememberCameraState(firstPosition = cameraPosition)
     var mapLoadFailed by remember(mapStyleUrl, latitude, longitude) { mutableStateOf(false) }
@@ -141,7 +141,7 @@ fun LocationMapPreview(
     }
 }
 
-private fun defaultMapStyleUrl(): String {
+fun defaultLocationMapStyleUrl(): String {
     val key = BuildConfig.GOONG_MAPTILES_KEY.trim()
     return if (key.isNotBlank()) {
         "$GOONG_MAP_STYLE_BASE_URL?api_key=$key"

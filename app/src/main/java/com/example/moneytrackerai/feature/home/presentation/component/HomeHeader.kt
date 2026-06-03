@@ -40,17 +40,17 @@ fun HomeHeader(
     ) {
         Box(
             modifier = Modifier
-                .size(46.dp)
+                .size(44.dp)
                 .clip(MtShapes.pill)
-                .background(MtColors.SurfaceCard)
-                .border(1.dp, MtColors.White.copy(alpha = 0.16f), MtShapes.pill),
+                .background(MtColors.SurfaceCard.copy(alpha = 0.86f))
+                .border(1.dp, MtColors.White.copy(alpha = 0.12f), MtShapes.pill),
             contentAlignment = Alignment.Center,
         ) {
             Image(
                 painter = painterResource(id = R.drawable.img_mascot_sitdown),
                 contentDescription = stringResource(id = R.string.home_cd_avatar),
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(38.dp),
             )
         }
         Spacer(modifier = Modifier.width(MtSpacing.md))
@@ -68,26 +68,26 @@ fun HomeHeader(
         }
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(40.dp)
                 .clip(MtShapes.large)
-                .background(MtColors.SurfaceCardAlt)
-                .border(1.dp, MtColors.Stroke.copy(alpha = 0.8f), MtShapes.large)
+                .background(MtColors.SurfaceCardAlt.copy(alpha = 0.86f))
+                .border(1.dp, MtColors.Stroke.copy(alpha = 0.58f), MtShapes.large)
                 .clickable(onClick = onNotificationClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_home_bell),
                 contentDescription = stringResource(id = R.string.home_cd_notifications),
-                tint = MtColors.TextPrimary,
-                modifier = Modifier.size(20.dp),
+                tint = MtColors.TextPrimary.copy(alpha = 0.9f),
+                modifier = Modifier.size(19.dp),
             )
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(10.dp)
+                    .size(8.dp)
                     .clip(MtShapes.pill)
                     .background(MtColors.SecondaryAccent)
-                    .border(2.dp, MtColors.SurfaceCardAlt, MtShapes.pill),
+                    .border(1.5.dp, MtColors.SurfaceCardAlt, MtShapes.pill),
             )
         }
     }

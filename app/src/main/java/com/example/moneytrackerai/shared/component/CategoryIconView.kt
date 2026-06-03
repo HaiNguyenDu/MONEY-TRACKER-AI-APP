@@ -30,6 +30,7 @@ fun CategoryIconView(
     size: Dp = 44.dp,
     backgroundColor: Color? = null,
     accentColor: Color? = null,
+    useOriginalIconColors: Boolean = true,
     contentDescription: String? = null,
 ) {
     CategoryIconView(
@@ -39,6 +40,7 @@ fun CategoryIconView(
         size = size,
         backgroundColor = backgroundColor,
         accentColor = accentColor,
+        useOriginalIconColors = useOriginalIconColors,
         contentDescription = contentDescription,
     )
 }
@@ -51,6 +53,7 @@ fun CategoryIconView(
     size: Dp = 44.dp,
     backgroundColor: Color? = null,
     accentColor: Color? = null,
+    useOriginalIconColors: Boolean = true,
     contentDescription: String? = null,
 ) {
     val animatedScale by animateFloatAsState(
@@ -62,12 +65,17 @@ fun CategoryIconView(
             ?: if (selected) MtColors.Primary.copy(alpha = 0.24f) else MtColors.SurfaceCardAlt,
         label = "categoryIconContainerColor",
     )
-    val iconTint by animateColorAsState(
+    val animatedIconTint by animateColorAsState(
         targetValue = accentColor ?: if (selected) MtColors.TextPrimary else MtColors.TextSecondary,
         label = "categoryIconTint",
     )
+    val iconTint = if (useOriginalIconColors) Color.Unspecified else animatedIconTint
     val borderColor by animateColorAsState(
-        targetValue = if (selected) MtColors.Primary else MtColors.Stroke,
+        targetValue = if (selected) {
+            accentColor ?: MtColors.Primary
+        } else {
+            MtColors.Stroke.copy(alpha = 0.62f)
+        },
         label = "categoryIconBorderColor",
     )
 
@@ -91,7 +99,7 @@ fun CategoryIconView(
             painter = painterResource(id = icon.drawableRes),
             contentDescription = contentDescription ?: stringResource(id = icon.labelRes),
             tint = iconTint,
-            modifier = Modifier.size(size * 0.56f),
+            modifier = Modifier.size(size * 0.50f),
         )
     }
 }

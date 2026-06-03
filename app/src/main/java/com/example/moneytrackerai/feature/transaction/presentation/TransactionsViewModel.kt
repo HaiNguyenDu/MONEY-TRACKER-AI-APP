@@ -30,6 +30,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
@@ -58,6 +60,7 @@ class TransactionsViewModel @Inject constructor(
     private var currentPage: Int = 1
     private var canLoadMore: Boolean = false
     private var isPageRequestInFlight: Boolean = false
+    private var pendingRefreshAfterInFlight: Boolean = false
     private var searchJob: Job? = null
 
     init {
@@ -256,7 +259,12 @@ class TransactionsViewModel @Inject constructor(
         append: Boolean = false,
         refresh: Boolean = false,
     ) {
-        if (isPageRequestInFlight) return
+        if (isPageRequestInFlight) {
+            if (!append) {
+                pendingRefreshAfterInFlight = true
+            }
+            return
+        }
         val state = uiState.value
         val initialLoad = loadedTransactions.isEmpty() && !append
         viewModelScope.launch {
@@ -319,23 +327,24 @@ class TransactionsViewModel @Inject constructor(
                 }
             }
             isPageRequestInFlight = false
+            if (pendingRefreshAfterInFlight) {
+                pendingRefreshAfterInFlight = false
+                loadTransactions(refresh = true)
+            }
         }
     }
 
-    private fun rebuildUi(
+    private suspend fun rebuildUi(
         isLoading: Boolean = uiState.value.isLoading,
         isRefreshing: Boolean = uiState.value.isRefreshing,
         isLoadingMore: Boolean = uiState.value.isLoadingMore,
         canLoadMore: Boolean = uiState.value.canLoadMore,
     ) {
-        val income = loadedTransactions
-            .filter { it.type == TransactionType.Income }
-            .fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() }
-        val expense = loadedTransactions
-            .filter { it.type == TransactionType.Expense || it.type == TransactionType.Transfer }
-            .fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() }
-        val net = income - expense
-        val currencyCode = loadedTransactions.firstOrNull()?.currencyCode ?: "VND"
+        val state = uiState.value
+        val transactions = loadedTransactions
+        val snapshot = withContext(Dispatchers.Default) {
+            transactions.toUiSnapshot(state.selectedSortOption)
+        }
 
         _uiState.update {
             it.copy(
@@ -344,15 +353,32 @@ class TransactionsViewModel @Inject constructor(
                 isLoadingMore = isLoadingMore,
                 canLoadMore = canLoadMore,
                 error = null,
-                incomeTotal = income.formatMoney(currencyCode, signed = true),
-                expenseTotal = "-${expense.formatMoney(currencyCode)}",
-                netBalance = net.formatMoney(currencyCode, signed = true),
-                isNetPositive = net >= BigDecimal.ZERO,
-                aiInsight = loadedTransactions.topExpenseCategoryInsight(),
-                groups = loadedTransactions.sortedForUi(it.selectedSortOption).toDateGroups(),
+                incomeTotal = snapshot.incomeTotal,
+                expenseTotal = snapshot.expenseTotal,
+                netBalance = snapshot.netBalance,
+                isNetPositive = snapshot.isNetPositive,
+                aiInsight = snapshot.aiInsight,
+                groups = snapshot.groups,
                 activeFilterCount = activeFilterCount(it),
             )
         }
+    }
+
+    private fun List<Transaction>.toUiSnapshot(sortOption: TransactionSortOption): TransactionsUiSnapshot {
+        val income = filter { it.type == TransactionType.Income }
+            .fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() }
+        val expense = filter { it.type == TransactionType.Expense || it.type == TransactionType.Transfer }
+            .fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() }
+        val net = income - expense
+        val currencyCode = firstOrNull()?.currencyCode ?: "VND"
+        return TransactionsUiSnapshot(
+            incomeTotal = income.formatMoney(currencyCode, signed = true),
+            expenseTotal = "-${expense.formatMoney(currencyCode)}",
+            netBalance = net.formatMoney(currencyCode, signed = true),
+            isNetPositive = net >= BigDecimal.ZERO,
+            aiInsight = topExpenseCategoryInsight(),
+            groups = sortedForUi(sortOption).toDateGroups(),
+        )
     }
 
     private fun List<Transaction>.toDateGroups(): List<TransactionDateGroupUiModel> {
@@ -619,6 +645,15 @@ class TransactionsViewModel @Inject constructor(
             _effect.send(effect)
         }
     }
+
+    private data class TransactionsUiSnapshot(
+        val incomeTotal: String,
+        val expenseTotal: String,
+        val netBalance: String,
+        val isNetPositive: Boolean,
+        val aiInsight: String,
+        val groups: List<TransactionDateGroupUiModel>,
+    )
 
     private companion object {
         const val PageLimit = 30

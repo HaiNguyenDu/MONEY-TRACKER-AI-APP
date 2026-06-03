@@ -318,26 +318,39 @@ private fun HeaderIconButton(
     hasDot: Boolean = false,
     transparent: Boolean = false,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = tween(120),
+        label = "transactionHeaderIconScale",
+    )
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(44.dp),
+        modifier = Modifier
+            .size(40.dp)
+            .scale(scale),
         shape = MtShapes.pill,
-        color = if (transparent) Color.Transparent else MtColors.SurfaceCardAlt.copy(alpha = 0.9f),
-        border = if (transparent) null else BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.4f)),
+        color = if (transparent) MtColors.Primary.copy(alpha = 0.18f) else MtColors.SurfaceCardAlt.copy(alpha = 0.82f),
+        border = BorderStroke(
+            1.dp,
+            if (transparent) MtColors.Primary.copy(alpha = 0.34f) else MtColors.Stroke.copy(alpha = 0.34f),
+        ),
+        interactionSource = interactionSource,
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = MtColors.TextPrimary,
-                modifier = Modifier.size(22.dp),
+                tint = if (transparent) MtColors.Primary else MtColors.TextPrimary.copy(alpha = 0.9f),
+                modifier = Modifier.size(20.dp),
             )
             if (hasDot) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 11.dp, end = 11.dp)
-                        .size(10.dp)
+                        .padding(top = 9.dp, end = 9.dp)
+                        .size(8.dp)
                         .clip(MtShapes.pill)
                         .background(MtColors.SecondaryAccent),
                 )
@@ -691,20 +704,24 @@ private fun TransactionRowCard(transaction: TransactionUiModel, onClick: () -> U
             .fillMaxWidth()
             .scale(scale),
         shape = MtShapes.xLarge,
-        color = MtColors.SurfaceCard.copy(alpha = 0.58f),
-        border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.26f)),
+        color = MtColors.SurfaceCard.copy(alpha = 0.54f),
+        border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.22f)),
         interactionSource = interactionSource,
     ) {
         Row(
-            modifier = Modifier.padding(MtSpacing.md),
+            modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
             CategoryIconView(
                 iconKey = transaction.categoryIconKey,
-                size = 52.dp,
-                backgroundColor = if (transaction.isIncome) MtColors.Success.copy(alpha = 0.16f) else MtColors.Warning.copy(alpha = 0.18f),
-                accentColor = if (transaction.isIncome) MtColors.Success else MtColors.Warning,
+                size = 44.dp,
+                backgroundColor = if (transaction.isIncome) {
+                    MtColors.Success.copy(alpha = 0.15f)
+                } else {
+                    MtColors.Danger.copy(alpha = 0.14f)
+                },
+                accentColor = if (transaction.isIncome) MtColors.Success else MtColors.Danger,
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(

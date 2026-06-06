@@ -104,12 +104,19 @@ import com.example.moneytrackerai.shared.component.category.CategoryPickerBottom
 import com.example.moneytrackerai.shared.component.category.CategoryPickerType
 import com.example.moneytrackerai.shared.component.category.CategoryPickerUiModel
 import com.example.moneytrackerai.shared.component.CategoryIconView
+import com.example.moneytrackerai.shared.component.datetime.DateTimePickerBottomSheet
+import com.example.moneytrackerai.shared.component.datetime.DateTimePickerResult
 import com.example.moneytrackerai.shared.component.location.LocationMapPreview
 import com.example.moneytrackerai.shared.component.location.LocationMapPreviewUiModel
 import com.example.moneytrackerai.shared.component.location.PlaceSearchBottomSheet
 import com.example.moneytrackerai.shared.component.location.TransactionLocationUiModel
 import com.example.moneytrackerai.shared.component.location.hasValidCoordinates
 import com.example.moneytrackerai.shared.component.localizedMessage
+import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodDate
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 
 @Composable
 fun AddTransactionScreen(
@@ -266,6 +273,13 @@ fun AddTransactionScreen(
             onDismissRequest = { onEvent(AddTransactionUiEvent.OnDismissItemEditor) },
             onSaveItem = { onEvent(AddTransactionUiEvent.OnItemFormSaved(it)) },
             onCategoryClick = { },
+        )
+
+        DateTimePickerBottomSheet(
+            visible = uiState.showDateTimePicker,
+            initialSelection = remember(uiState.selectedDateIso) { uiState.toDateTimePickerResult() },
+            onDismissRequest = { onEvent(AddTransactionUiEvent.OnDismissDateTimePicker) },
+            onApply = { onEvent(AddTransactionUiEvent.OnDateTimeSelected(it)) },
         )
 
         PlaceSearchBottomSheet(
@@ -1480,7 +1494,37 @@ private fun CategoryPickerUiModel.toTransactionCategoryOption(
             name = name,
             iconKey = iconKey.orEmpty(),
             type = type.toTransactionType(),
-        )
+    )
+}
+
+private fun AddTransactionUiState.toDateTimePickerResult(): DateTimePickerResult {
+    val calendar = selectedDateIso.toCalendarOrNow()
+    return DateTimePickerResult(
+        date = TimePeriodDate(
+            year = calendar.get(Calendar.YEAR),
+            month = calendar.get(Calendar.MONTH) + 1,
+            day = calendar.get(Calendar.DAY_OF_MONTH),
+        ),
+        hour = calendar.get(Calendar.HOUR_OF_DAY),
+        minute = calendar.get(Calendar.MINUTE),
+    )
+}
+
+private fun String.toCalendarOrNow(): Calendar {
+    val parsed = trim()
+        .takeIf { it.isNotBlank() }
+        ?.let { value ->
+            DateTimeParsePatterns.firstNotNullOfOrNull { pattern ->
+                runCatching {
+                    SimpleDateFormat(pattern, Locale.US).apply {
+                        timeZone = TimeZone.getTimeZone("UTC")
+                    }.parse(value)
+                }.getOrNull()
+            }
+        }
+    return Calendar.getInstance().apply {
+        parsed?.let { time = it }
+    }
 }
 
 private val TransactionCategoryOptionUiModel.pickerId: String
@@ -1508,4 +1552,12 @@ private val AddTransactionBackground = Brush.verticalGradient(
         MtColors.Background,
         MtColors.AccentBlue.copy(alpha = 0.28f),
     )
+)
+
+private val DateTimeParsePatterns = listOf(
+    "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+    "yyyy-MM-dd'T'HH:mm:ss'Z'",
+    "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+    "yyyy-MM-dd'T'HH:mm:ssXXX",
+    "yyyy-MM-dd",
 )

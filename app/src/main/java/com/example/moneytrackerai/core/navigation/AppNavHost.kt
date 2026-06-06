@@ -36,7 +36,6 @@ import com.example.moneytrackerai.core.common.notification.AppNotification
 import com.example.moneytrackerai.core.common.notification.AppNotificationType
 import com.example.moneytrackerai.core.common.result.AppError
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiChatRoute
-import com.example.moneytrackerai.feature.ai_chat.presentation.draft_edit.AiBudgetDraftEditRoute
 import com.example.moneytrackerai.feature.budget_report.presentation.add.AddBudgetRoute
 import com.example.moneytrackerai.feature.budget_report.presentation.detail.BudgetDetailRoute
 import com.example.moneytrackerai.feature.auth.presentation.signin.SignInRoute
@@ -549,9 +548,6 @@ fun AppNavHost(
                 onOpenCurrencyPicker = {
                     // Currency picker can be upgraded when multi-currency selection is implemented.
                 },
-                onOpenDateTimePicker = {
-                    // Date/time picker will be wired when the shared date-time selector exists.
-                },
                 onOpenAttachmentOptions = {
                     pickBillImageLauncher.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -668,9 +664,6 @@ fun AppNavHost(
                 },
                 onOpenCurrencyPicker = {
                     // Currency picker can be upgraded when multi-currency selection is implemented.
-                },
-                onOpenDateTimePicker = {
-                    // Date/time picker will be wired when the shared date-time selector exists.
                 },
                 onOpenAttachmentOptions = {
                     pickBillImageLauncher.launch(
@@ -1028,9 +1021,6 @@ fun AppNavHost(
                 onOpenCurrencyPicker = {
                     // Currency picker can be upgraded when multi-currency selection is implemented.
                 },
-                onOpenDateTimePicker = {
-                    // Date/time picker will be wired when the shared date-time selector exists.
-                },
                 onOpenAttachmentOptions = {
                     pickBillImageLauncher.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -1080,20 +1070,15 @@ fun AppNavHost(
                         animationSpec = tween(240),
                     )
             },
-        ) {
-            AiBudgetDraftEditRoute(
+        ) { backStackEntry ->
+            val draftId = backStackEntry.arguments
+                ?.getString(AppRoute.AiBudgetDraftEdit.DraftIdArg)
+                .orEmpty()
+            AddBudgetRoute(
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onNavigateToBudgetDetail = { budgetId ->
-                    navController.navigate(AppRoute.BudgetDetail.createRoute(budgetId)) {
-                        popUpTo(AppRoute.AiBudgetDraftEdit.route) {
-                            inclusive = true
-                        }
-                        launchSingleTop = true
-                    }
-                },
-                onDraftSaved = { draftId ->
+                onBudgetSaved = {
                     navController.previousBackStackEntry
                         ?.savedStateHandle
                         ?.set(

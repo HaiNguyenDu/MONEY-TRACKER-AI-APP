@@ -29,6 +29,7 @@ import com.example.moneytrackerai.feature.wallet.domain.model.WalletType
 import com.example.moneytrackerai.feature.wallet.domain.usecase.GetWalletsUseCase
 import com.example.moneytrackerai.shared.component.category.CategoryPickerType
 import com.example.moneytrackerai.shared.component.category.CategoryPickerUiModel
+import com.example.moneytrackerai.shared.component.datetime.DateTimePickerResult
 import com.example.moneytrackerai.shared.component.location.TransactionLocationSourceUi
 import com.example.moneytrackerai.shared.component.location.TransactionLocationUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -130,7 +131,9 @@ class AddTransactionViewModel @Inject constructor(
                 }
             }
             AddTransactionUiEvent.OnDismissCategoryPicker -> _uiState.update { it.copy(showCategoryPicker = false) }
-            AddTransactionUiEvent.OnDateTimeClick -> sendEffect(AddTransactionUiEffect.OpenDateTimePicker)
+            AddTransactionUiEvent.OnDateTimeClick -> _uiState.update { it.copy(showDateTimePicker = true) }
+            is AddTransactionUiEvent.OnDateTimeSelected -> updateDateTime(event.result)
+            AddTransactionUiEvent.OnDismissDateTimePicker -> _uiState.update { it.copy(showDateTimePicker = false) }
             is AddTransactionUiEvent.OnNoteChanged -> _uiState.update { it.copy(note = event.note, hasUnsavedChanges = true) }
             AddTransactionUiEvent.OnConfirmAiSuggestion -> {
                 _uiState.update {
@@ -560,6 +563,21 @@ class AddTransactionViewModel @Inject constructor(
         }
     }
 
+    private fun updateDateTime(result: DateTimePickerResult) {
+        val iso = result.toUtcIsoString()
+        val dateLabels = iso.toDateLabels()
+        _uiState.update {
+            it.copy(
+                selectedDateIso = iso,
+                selectedDateLabel = dateLabels.first,
+                selectedTimeLabel = dateLabels.second,
+                showDateTimePicker = false,
+                fieldErrors = it.fieldErrors - AddTransactionField.Date,
+                hasUnsavedChanges = true,
+            )
+        }
+    }
+
     private fun AddTransactionUiState.toUpdateDraft(
         transactionId: String,
         wallet: TransactionWalletOptionUiModel,
@@ -846,6 +864,22 @@ class AddTransactionViewModel @Inject constructor(
         val dateText = java.text.SimpleDateFormat("MMM dd, yyyy", java.util.Locale.US).format(parsed)
         val timeText = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.US).format(parsed)
         return dateText to timeText
+    }
+
+    private fun DateTimePickerResult.toUtcIsoString(): String {
+        val localCalendar = java.util.Calendar.getInstance().apply {
+            clear()
+            set(java.util.Calendar.YEAR, date.year)
+            set(java.util.Calendar.MONTH, date.month - 1)
+            set(java.util.Calendar.DAY_OF_MONTH, date.day)
+            set(java.util.Calendar.HOUR_OF_DAY, hour.coerceIn(0, 23))
+            set(java.util.Calendar.MINUTE, minute.coerceIn(0, 59))
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        return java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+        }.format(localCalendar.time)
     }
 
     private fun BigDecimal.toIntOrSafe(): Int {

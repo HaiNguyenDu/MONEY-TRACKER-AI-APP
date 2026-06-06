@@ -2,6 +2,7 @@ package com.example.moneytrackerai.feature.transaction.presentation.add
 
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionType
 import com.example.moneytrackerai.feature.transaction.presentation.add.component.TransactionItemFormResult
+import com.example.moneytrackerai.shared.component.datetime.DateTimePickerResult
 import com.example.moneytrackerai.shared.component.location.TransactionLocationUiModel
 
 sealed interface AddTransactionUiEvent {
@@ -20,6 +21,8 @@ sealed interface AddTransactionUiEvent {
     data class OnCategorySelected(val category: TransactionCategoryOptionUiModel) : AddTransactionUiEvent
     data object OnDismissCategoryPicker : AddTransactionUiEvent
     data object OnDateTimeClick : AddTransactionUiEvent
+    data class OnDateTimeSelected(val result: DateTimePickerResult) : AddTransactionUiEvent
+    data object OnDismissDateTimePicker : AddTransactionUiEvent
     data class OnNoteChanged(val note: String) : AddTransactionUiEvent
     data object OnConfirmAiSuggestion : AddTransactionUiEvent
     data object OnAddItemClick : AddTransactionUiEvent

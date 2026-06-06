@@ -309,7 +309,7 @@ private fun AddBudgetHeader(
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = if (mode == BudgetFormMode.Edit) {
+                text = if (mode.isEditLike()) {
                     stringResourceCompat(R.string.edit_budget_title)
                 } else {
                     stringResourceCompat(R.string.add_budget_title)
@@ -318,7 +318,7 @@ private fun AddBudgetHeader(
                 style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
             )
             Text(
-                text = if (mode == BudgetFormMode.Edit) {
+                text = if (mode.isEditLike()) {
                     stringResourceCompat(R.string.edit_budget_subtitle)
                 } else {
                     stringResourceCompat(R.string.add_budget_subtitle)
@@ -851,7 +851,7 @@ private fun AddBudgetBottomActions(
             enabled = !isLoading,
         )
         MtPrimaryButton(
-            text = if (mode == BudgetFormMode.Edit) {
+            text = if (mode.isEditLike()) {
                 stringResourceCompat(R.string.edit_budget_save_changes)
             } else {
                 stringResourceCompat(R.string.add_budget_create_budget)

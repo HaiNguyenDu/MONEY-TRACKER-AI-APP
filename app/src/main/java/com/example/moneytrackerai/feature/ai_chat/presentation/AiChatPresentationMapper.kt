@@ -26,8 +26,12 @@ internal fun AiChatResponse.toUiModel(): AiChatMessageUiModel {
     val draft = draftDomain?.toUiModel(source = source ?: draftDomain.source)
     val budgetDraft = draftBudget?.toUiModel()
     val type = when {
-        intent == AiIntent.Clarification -> AiChatMessageUiType.Clarification
-        intent == AiIntent.CreateBudgetFromText && budgetDraft != null -> AiChatMessageUiType.BudgetDraft
+        intent == AiIntent.Clarification || isClarificationPrompt(
+            suggestedOptions = suggestedOptions,
+            requiresConfirmation = requiresConfirmation,
+            draftState = draftState,
+        ) -> AiChatMessageUiType.Clarification
+        budgetDraft != null || !draftBudgetId.isNullOrBlank() -> AiChatMessageUiType.BudgetDraft
         intent == AiIntent.ScanBill && draft != null -> AiChatMessageUiType.BillScanDraft
         draft?.hasLocation == true -> AiChatMessageUiType.TransactionDraftLocation
         draft != null -> AiChatMessageUiType.TransactionDraft
@@ -76,7 +80,11 @@ internal fun AiConversationMessage.toUiModel(): AiChatMessageUiModel {
     val draft = draftDomain?.toUiModel(source = source ?: draftDomain.source)
     val budgetDraft = draftBudget?.toUiModel()
     val type = when {
-        intent == AiIntent.Clarification -> AiChatMessageUiType.Clarification
+        intent == AiIntent.Clarification || isClarificationPrompt(
+            suggestedOptions = suggestedOptions,
+            requiresConfirmation = requiresConfirmation,
+            draftState = draftState,
+        ) -> AiChatMessageUiType.Clarification
         intent == AiIntent.CreateBudgetFromText && (budgetDraft != null || !draftId.isNullOrBlank()) -> {
             AiChatMessageUiType.BudgetDraft
         }
@@ -185,6 +193,17 @@ private fun AiTransactionDraft.toUiModel(source: String?): AiTransactionDraftUiM
         .fold(BigDecimal.ZERO, BigDecimal::add)
         .takeIf { it > BigDecimal.ZERO }
         ?.let { formatMoney(it, currencyCode, type) }
+    val draftLocation = location?.let {
+        AiTransactionDraftLocationUiModel(
+            placeName = it.placeName,
+            address = it.address,
+            latitude = it.latitude,
+            longitude = it.longitude,
+            externalPlaceId = it.externalPlaceId,
+            provider = it.provider,
+            source = it.source.toTransactionLocationSourceUi(),
+        )
+    } ?: fallbackLocationUiModel(source = source)
     return AiTransactionDraftUiModel(
         id = id,
         title = title?.takeIf { it.isNotBlank() } ?: "AI transaction draft",
@@ -215,17 +234,24 @@ private fun AiTransactionDraft.toUiModel(source: String?): AiTransactionDraftUiM
         source = source,
         uploadId = uploadId,
         imageUrl = imageUrl,
-        location = location?.let {
-            AiTransactionDraftLocationUiModel(
-                placeName = it.placeName,
-                address = it.address,
-                latitude = it.latitude,
-                longitude = it.longitude,
-                externalPlaceId = it.externalPlaceId,
-                provider = it.provider,
-                source = it.source.toTransactionLocationSourceUi(),
-            )
-        },
+        location = draftLocation,
+    )
+}
+
+private fun AiTransactionDraft.fallbackLocationUiModel(source: String?): AiTransactionDraftLocationUiModel? {
+    val hasLocationData = !placeName.isNullOrBlank() ||
+        !address.isNullOrBlank() ||
+        latitude != null ||
+        longitude != null
+    if (!hasLocationData) return null
+    return AiTransactionDraftLocationUiModel(
+        placeName = placeName,
+        address = address,
+        latitude = latitude,
+        longitude = longitude,
+        externalPlaceId = null,
+        provider = null,
+        source = source.toTransactionLocationSourceUi(),
     )
 }
 
@@ -294,6 +320,16 @@ internal fun AiSuggestedOption.toUiModel(): AiSuggestedOptionUiModel {
         type = type,
         kind = kind,
     )
+}
+
+private fun isClarificationPrompt(
+    suggestedOptions: List<AiSuggestedOption>,
+    requiresConfirmation: Boolean,
+    draftState: AiDraftState?,
+): Boolean {
+    return suggestedOptions.isNotEmpty() &&
+        !requiresConfirmation &&
+        draftState == null
 }
 
 private fun AiReportCard.toUiModel(): AiReportCardUiModel {

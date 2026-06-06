@@ -18,32 +18,12 @@ sealed interface AiChatUiEvent {
     data class OnRejectDraftClick(val draftId: String) : AiChatUiEvent
     data class OnEditDraftClick(val draftId: String) : AiChatUiEvent
     data class OnViewTransactionClick(val transactionId: String) : AiChatUiEvent
-    data class OnTransactionDraftReviewSave(
-        val draftId: String,
-        val title: String,
-        val amount: String,
-        val walletId: String?,
-        val categoryId: String?,
-        val transactionDate: String?,
-        val note: String?,
-        val currencyCode: String?,
-    ) : AiChatUiEvent
-    data object OnDismissTransactionDraftReview : AiChatUiEvent
     data class OnConfirmBudgetDraftClick(val draftId: String) : AiChatUiEvent
     data class OnRejectBudgetDraftClick(val draftId: String) : AiChatUiEvent
     data class OnEditBudgetDraftClick(val draftId: String) : AiChatUiEvent
     data class OnViewBudgetClick(val budgetId: String) : AiChatUiEvent
-    data class OnBudgetDraftReviewSave(
-        val draftId: String,
-        val name: String,
-        val amount: String,
-        val categoryId: String?,
-        val startDate: String?,
-        val endDate: String?,
-        val periodType: String?,
-        val currencyCode: String?,
-    ) : AiChatUiEvent
-    data object OnDismissBudgetDraftReview : AiChatUiEvent
+    data class OnTransactionDraftEditReturned(val draftId: String) : AiChatUiEvent
+    data class OnBudgetDraftEditReturned(val draftId: String) : AiChatUiEvent
     data object OnNewChatClick : AiChatUiEvent
     data object OnHistoryClick : AiChatUiEvent
     data object OnRetryRestoreHistory : AiChatUiEvent

@@ -8,6 +8,13 @@ import com.example.moneytrackerai.core.navigation.AppRoute
 import com.example.moneytrackerai.core.model.Category
 import com.example.moneytrackerai.core.model.CategoryType
 import com.example.moneytrackerai.feature.category.domain.usecase.GetCategoriesUseCase
+import com.example.moneytrackerai.feature.location.domain.model.TransactionLocation
+import com.example.moneytrackerai.feature.location.domain.model.TransactionLocationSource
+import com.example.moneytrackerai.feature.ai_chat.domain.model.AiTransactionDraft
+import com.example.moneytrackerai.feature.ai_chat.domain.model.AiTransactionDraftLocation
+import com.example.moneytrackerai.feature.ai_chat.domain.model.UpdateAiTransactionDraftOverride
+import com.example.moneytrackerai.feature.ai_chat.domain.usecase.GetAiTransactionDraftUseCase
+import com.example.moneytrackerai.feature.ai_chat.domain.usecase.UpdateAiTransactionDraftUseCase
 import com.example.moneytrackerai.feature.transaction.domain.model.CreateTransactionDraft
 import com.example.moneytrackerai.feature.transaction.domain.model.CreateTransactionItemDraft
 import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
@@ -22,6 +29,8 @@ import com.example.moneytrackerai.feature.wallet.domain.model.WalletType
 import com.example.moneytrackerai.feature.wallet.domain.usecase.GetWalletsUseCase
 import com.example.moneytrackerai.shared.component.category.CategoryPickerType
 import com.example.moneytrackerai.shared.component.category.CategoryPickerUiModel
+import com.example.moneytrackerai.shared.component.location.TransactionLocationSourceUi
+import com.example.moneytrackerai.shared.component.location.TransactionLocationUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -39,23 +48,29 @@ class AddTransactionViewModel @Inject constructor(
     private val getTransactionDetailUseCase: GetTransactionDetailUseCase,
     private val getWalletsUseCase: GetWalletsUseCase,
     private val getCategoriesUseCase: GetCategoriesUseCase,
+    private val getAiTransactionDraftUseCase: GetAiTransactionDraftUseCase,
+    private val updateAiTransactionDraftUseCase: UpdateAiTransactionDraftUseCase,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val editTransactionId: String = savedStateHandle
         .get<String>(AppRoute.EditTransaction.TransactionIdArg)
         .orEmpty()
-    private val mode: TransactionFormMode = editTransactionId
-        .takeIf { it.isNotBlank() }
-        ?.let(TransactionFormMode::Edit)
-        ?: TransactionFormMode.Create
+    private val aiDraftId: String = savedStateHandle
+        .get<String>(AppRoute.AiTransactionDraftEdit.DraftIdArg)
+        .orEmpty()
+    private val mode: TransactionFormMode = when {
+        aiDraftId.isNotBlank() -> TransactionFormMode.DraftEdit(aiDraftId)
+        editTransactionId.isNotBlank() -> TransactionFormMode.Edit(editTransactionId)
+        else -> TransactionFormMode.Create
+    }
     private val initialType = TransactionType.fromKey(savedStateHandle[AddTransactionTypeArg])
 
     private val _uiState = MutableStateFlow(
         AddTransactionUiState(
             mode = mode,
             transactionId = editTransactionId.takeIf { it.isNotBlank() },
-            isInitialLoading = mode is TransactionFormMode.Edit,
+            isInitialLoading = mode is TransactionFormMode.Edit || mode is TransactionFormMode.DraftEdit,
             type = initialType,
             aiSuggestionVisible = mode == TransactionFormMode.Create,
         )
@@ -70,6 +85,8 @@ class AddTransactionViewModel @Inject constructor(
         loadCategories()
         if (mode is TransactionFormMode.Edit) {
             loadTransaction()
+        } else if (mode is TransactionFormMode.DraftEdit) {
+            loadAiTransactionDraft()
         }
     }
 
@@ -149,17 +166,42 @@ class AddTransactionViewModel @Inject constructor(
                     )
                 }
             }
-            AddTransactionUiEvent.OnLocationClick -> sendEffect(AddTransactionUiEffect.OpenLocationPicker)
+            AddTransactionUiEvent.OnLocationClick -> _uiState.update { it.copy(showPlaceSearchSheet = true) }
+            is AddTransactionUiEvent.OnLocationSelected -> {
+                _uiState.update {
+                    it.copy(
+                        selectedLocation = event.location,
+                        showPlaceSearchSheet = false,
+                        isLocationTouched = true,
+                        hasUnsavedChanges = true,
+                    )
+                }
+            }
+            AddTransactionUiEvent.OnLocationCleared -> {
+                _uiState.update {
+                    it.copy(
+                        selectedLocation = null,
+                        showPlaceSearchSheet = false,
+                        isLocationTouched = true,
+                        hasUnsavedChanges = true,
+                    )
+                }
+            }
+            AddTransactionUiEvent.OnDismissLocationPicker -> {
+                _uiState.update { it.copy(showPlaceSearchSheet = false) }
+            }
             is AddTransactionUiEvent.OnExcludeFromReportChanged -> {
                 _uiState.update { it.copy(isExcludedFromReport = event.excluded, hasUnsavedChanges = true) }
             }
             AddTransactionUiEvent.OnSaveClick -> saveTransaction()
             AddTransactionUiEvent.OnRetryClick -> {
-                if (mode is TransactionFormMode.Edit) {
-                    loadTransaction()
-                } else {
-                    loadWallets()
-                    loadCategories(force = true)
+                when (mode) {
+                    is TransactionFormMode.Edit -> loadTransaction()
+                    is TransactionFormMode.DraftEdit -> loadAiTransactionDraft()
+                    TransactionFormMode.Create -> {
+                        loadWallets()
+                        loadCategories(force = true)
+                    }
                 }
             }
             AddTransactionUiEvent.OnDismissDiscardDialog -> _uiState.update { it.copy(showDiscardDialog = false) }
@@ -173,7 +215,7 @@ class AddTransactionViewModel @Inject constructor(
 
     private fun handleExitRequest() {
         val state = uiState.value
-        if (state.mode is TransactionFormMode.Edit && state.hasUnsavedChanges) {
+        if ((state.mode is TransactionFormMode.Edit || state.mode is TransactionFormMode.DraftEdit) && state.hasUnsavedChanges) {
             _uiState.update { it.copy(showDiscardDialog = true) }
         } else {
             sendEffect(AddTransactionUiEffect.NavigateBack)
@@ -264,6 +306,49 @@ class AddTransactionViewModel @Inject constructor(
                 is AppResult.Success -> {
                     _uiState.update { current ->
                         current.prefillFromTransaction(result.data)
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isInitialLoading = false,
+                            isLoading = false,
+                            generalError = result.error,
+                        )
+                    }
+                    sendEffect(AddTransactionUiEffect.ShowError(result.error))
+                }
+            }
+        }
+    }
+
+    private fun loadAiTransactionDraft() {
+        if (aiDraftId.isBlank()) {
+            _uiState.update {
+                it.copy(
+                    isInitialLoading = false,
+                    isLoading = false,
+                    generalError = com.example.moneytrackerai.core.common.result.AppError.NotFound(),
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isInitialLoading = true, generalError = null) }
+            when (val result = getAiTransactionDraftUseCase(aiDraftId)) {
+                is AppResult.Success -> {
+                    val draft = result.data.draftTransaction
+                    if (draft == null) {
+                        _uiState.update {
+                            it.copy(
+                                isInitialLoading = false,
+                                isLoading = false,
+                                generalError = com.example.moneytrackerai.core.common.result.AppError.NotFound(),
+                            )
+                        }
+                    } else {
+                        _uiState.update { current -> current.prefillFromAiDraft(draft) }
                     }
                 }
                 is AppResult.Error -> {
@@ -391,6 +476,10 @@ class AddTransactionViewModel @Inject constructor(
             val result = when (val currentMode = state.mode) {
                 TransactionFormMode.Create -> createTransactionUseCase(state.toCreateDraft(wallet, amount))
                 is TransactionFormMode.Edit -> updateTransactionUseCase(state.toUpdateDraft(currentMode.transactionId, wallet, amount))
+                is TransactionFormMode.DraftEdit -> {
+                    saveAiTransactionDraft(currentMode.draftId, state)
+                    return@launch
+                }
             }
             when (result) {
                 is AppResult.Success -> {
@@ -399,6 +488,7 @@ class AddTransactionViewModel @Inject constructor(
                     when (state.mode) {
                         TransactionFormMode.Create -> sendEffect(AddTransactionUiEffect.NavigateAfterSave)
                         is TransactionFormMode.Edit -> sendEffect(AddTransactionUiEffect.NavigateToTransactionDetail(result.data.id.ifBlank { state.transactionId.orEmpty() }))
+                        is TransactionFormMode.DraftEdit -> sendEffect(AddTransactionUiEffect.NavigateAfterSave)
                     }
                 }
                 is AppResult.Error -> {
@@ -431,8 +521,43 @@ class AddTransactionViewModel @Inject constructor(
             categoryId = selectedCategory?.id,
             locationId = selectedLocation?.id,
             placeId = selectedLocation?.placeId,
+            location = selectedLocation?.toDomainLocation(),
             items = toItemDrafts(wallet.id),
         )
+    }
+
+    private suspend fun saveAiTransactionDraft(
+        draftId: String,
+        state: AddTransactionUiState,
+    ) {
+        val location = if (state.isLocationTouched) state.selectedLocation else null
+        when (
+            val result = updateAiTransactionDraftUseCase(
+                draftId = draftId,
+                override = UpdateAiTransactionDraftOverride(
+                    walletId = state.selectedWallet?.id,
+                    categoryId = state.selectedCategory?.id,
+                    title = state.title.cleanOrNull(),
+                    merchantName = state.title.cleanOrNull(),
+                    amount = state.amountText.cleanOrNull(),
+                    currencyCode = state.currencyCode.cleanOrNull(),
+                    transactionDate = state.selectedDateIso.cleanOrNull(),
+                    note = state.note.cleanOrNull(),
+                    location = location?.toAiDraftLocation(),
+                    clearLocation = state.isLocationTouched && state.selectedLocation == null,
+                ),
+            )
+        ) {
+            is AppResult.Success -> {
+                _uiState.update { it.copy(isSaving = false, hasUnsavedChanges = false) }
+                sendEffect(AddTransactionUiEffect.ShowSuccess)
+                sendEffect(AddTransactionUiEffect.NavigateAfterSave)
+            }
+            is AppResult.Error -> {
+                _uiState.update { it.copy(isSaving = false, generalError = result.error) }
+                sendEffect(AddTransactionUiEffect.ShowError(result.error))
+            }
+        }
     }
 
     private fun AddTransactionUiState.toUpdateDraft(
@@ -455,8 +580,10 @@ class AddTransactionViewModel @Inject constructor(
             isExcludedFromReport = isExcludedFromReport,
             walletId = wallet.id,
             categoryId = selectedCategory?.id,
-            locationId = selectedLocation?.id,
-            placeId = selectedLocation?.placeId,
+            locationId = if (isLocationTouched) selectedLocation?.id else null,
+            placeId = if (isLocationTouched) selectedLocation?.placeId else null,
+            location = if (isLocationTouched) selectedLocation?.toDomainLocation() else null,
+            isLocationTouched = isLocationTouched,
             items = toItemDrafts(wallet.id),
         )
     }
@@ -555,8 +682,21 @@ class AddTransactionViewModel @Inject constructor(
                     address = location.address.orEmpty(),
                     latitude = location.latitude,
                     longitude = location.longitude,
+                    source = TransactionLocationSourceUi.UNKNOWN,
                 )
             },
+            originalLocation = transaction.location?.let { location ->
+                TransactionLocationUiModel(
+                    id = transaction.locationId ?: location.id.takeIf { it.isNotBlank() },
+                    placeId = transaction.placeId,
+                    name = location.name ?: location.address ?: "Selected location",
+                    address = location.address.orEmpty(),
+                    latitude = location.latitude,
+                    longitude = location.longitude,
+                    source = TransactionLocationSourceUi.UNKNOWN,
+                )
+            },
+            isLocationTouched = false,
             isExcludedFromReport = transaction.isExcludedFromReport,
             aiSuggestionVisible = false,
             isAiDetection = transaction.isAiDetection,
@@ -710,6 +850,166 @@ class AddTransactionViewModel @Inject constructor(
 
     private fun BigDecimal.toIntOrSafe(): Int {
         return runCatching { toInt() }.getOrDefault(1).coerceAtLeast(1)
+    }
+
+    private fun TransactionLocationUiModel.toDomainLocation(): TransactionLocation? {
+        val lat = latitude ?: return null
+        val lng = longitude ?: return null
+        if (lat !in -90.0..90.0 || lng !in -180.0..180.0) return null
+        return TransactionLocation(
+            latitude = lat,
+            longitude = lng,
+            placeName = name.cleanOrNull(),
+            address = address.cleanOrNull(),
+            externalPlaceId = externalPlaceId.cleanOrNull() ?: placeId.cleanOrNull(),
+            provider = provider.cleanOrNull(),
+            source = when (source) {
+                TransactionLocationSourceUi.MANUAL_SEARCH -> TransactionLocationSource.MANUAL_SEARCH
+                TransactionLocationSourceUi.AI_TEXT_EXTRACTED -> TransactionLocationSource.AI_TEXT_EXTRACTED
+                TransactionLocationSourceUi.BILL_EXTRACTED -> TransactionLocationSource.BILL_EXTRACTED
+                TransactionLocationSourceUi.CURRENT_LOCATION -> TransactionLocationSource.CURRENT_LOCATION
+                TransactionLocationSourceUi.MANUAL_PICK -> TransactionLocationSource.MANUAL_PICK
+                TransactionLocationSourceUi.MERCHANT_INFERRED -> TransactionLocationSource.MERCHANT_INFERRED
+                TransactionLocationSourceUi.UNKNOWN -> TransactionLocationSource.UNKNOWN
+            },
+        )
+    }
+
+    private fun TransactionLocationUiModel.toAiDraftLocation(): AiTransactionDraftLocation? {
+        return AiTransactionDraftLocation(
+            placeName = name.cleanOrNull(),
+            address = address.cleanOrNull(),
+            latitude = latitude,
+            longitude = longitude,
+            externalPlaceId = externalPlaceId.cleanOrNull() ?: placeId.cleanOrNull(),
+            provider = provider.cleanOrNull(),
+            source = when (source) {
+                TransactionLocationSourceUi.MANUAL_SEARCH -> "MANUAL_SEARCH"
+                TransactionLocationSourceUi.AI_TEXT_EXTRACTED -> "AI_TEXT_EXTRACTED"
+                TransactionLocationSourceUi.BILL_EXTRACTED -> "BILL_EXTRACTED"
+                TransactionLocationSourceUi.CURRENT_LOCATION -> "CURRENT_LOCATION"
+                TransactionLocationSourceUi.MANUAL_PICK -> "MANUAL_PICK"
+                TransactionLocationSourceUi.MERCHANT_INFERRED -> "MERCHANT_INFERRED"
+                TransactionLocationSourceUi.UNKNOWN -> "MANUAL_SEARCH"
+            },
+        )
+    }
+
+    private fun String?.toBigDecimalOrNullSafe(): BigDecimal? {
+        return this
+            ?.replace(",", "")
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?.let { runCatching { BigDecimal(it) }.getOrNull() }
+    }
+
+    private fun AddTransactionUiState.prefillFromAiDraft(draft: AiTransactionDraft): AddTransactionUiState {
+        val dateLabels = draft.date.toDateLabels()
+        val draftType = TransactionType.fromKey(draft.type)
+        val matchingWallet = draft.walletId?.let { walletId ->
+            wallets.firstOrNull { it.id == walletId }
+        }
+        val fallbackWallet = draft.walletId?.let { walletId ->
+            TransactionWalletOptionUiModel(
+                id = walletId,
+                name = draft.walletName ?: "Selected wallet",
+                currencyCode = draft.currencyCode.ifBlank { "VND" },
+                typeLabel = "Wallet",
+                iconKey = null,
+                isDefault = false,
+            )
+        }
+        val matchingCategory = draft.categoryId?.let { categoryId ->
+            categoryTree.selectableChildrenFor(draftType).firstOrNull { it.id == categoryId }
+        }
+        val fallbackCategory = draft.categoryId?.let { categoryId ->
+            TransactionCategoryOptionUiModel(
+                id = categoryId,
+                name = draft.categoryDisplayName ?: draft.categoryName ?: "Selected category",
+                iconKey = "",
+                type = draftType,
+            )
+        }
+        val draftLocation = draft.toTransactionLocationUiModel()
+        return copy(
+            isInitialLoading = false,
+            isLoading = false,
+            generalError = null,
+            type = draftType,
+            amountText = draft.amount,
+            currencyCode = draft.currencyCode.ifBlank { "VND" },
+            selectedWallet = matchingWallet ?: fallbackWallet ?: selectedWallet,
+            categories = categoryTree.selectableChildrenFor(draftType),
+            selectedCategory = matchingCategory ?: fallbackCategory ?: selectedCategory,
+            selectedDateIso = draft.date.cleanOrNull() ?: selectedDateIso,
+            selectedDateLabel = dateLabels.first,
+            selectedTimeLabel = dateLabels.second,
+            title = draft.title ?: draft.merchantName ?: "",
+            description = "",
+            note = draft.note.orEmpty(),
+            items = draft.items.map { item ->
+                val quantity = item.quantity.toBigDecimalOrNullSafe()?.toIntOrSafe() ?: 1
+                val amount = item.amount?.toMoneyOrNull() ?: BigDecimal.ZERO
+                TransactionItemUiModel(
+                    id = "draft-item-${item.name}-${item.amount}",
+                    name = item.name ?: "Item",
+                    quantity = quantity,
+                    unitPriceText = item.unitPrice?.toMoneyOrNull()
+                        ?.stripTrailingZeros()
+                        ?.toPlainString()
+                        .orEmpty(),
+                    amount = amount.abs(),
+                    currencyCode = draft.currencyCode.ifBlank { "VND" },
+                    categoryId = item.categoryId,
+                    categoryName = item.categoryDisplayName ?: item.categoryName,
+                    categoryIconKey = null,
+                    note = null,
+                    isExcludedFromReport = false,
+                    isAutoGenerated = item.isAutoGenerated,
+                    isAiDetection = item.isAiDetection,
+                )
+            },
+            attachments = draft.imageUrls.mapIndexed { index, url ->
+                TransactionAttachmentUiModel(
+                    url = url,
+                    label = "Image ${index + 1}",
+                )
+            },
+            selectedLocation = draftLocation,
+            originalLocation = draftLocation,
+            isLocationTouched = false,
+            isExcludedFromReport = false,
+            aiSuggestionVisible = false,
+            isAiDetection = draft.isAiDetection,
+            fieldErrors = emptyMap(),
+            itemEditor = null,
+            showWalletPicker = false,
+            showCategoryPicker = false,
+            showPlaceSearchSheet = false,
+            showDiscardDialog = false,
+            hasUnsavedChanges = false,
+        )
+    }
+
+    private fun AiTransactionDraft.toTransactionLocationUiModel(): TransactionLocationUiModel? {
+        val resolvedLatitude = location?.latitude ?: latitude
+        val resolvedLongitude = location?.longitude ?: longitude
+        val resolvedName = location?.placeName ?: placeName ?: merchantName
+        val resolvedAddress = location?.address ?: address
+        if (resolvedName.isNullOrBlank() && resolvedAddress.isNullOrBlank() && resolvedLatitude == null && resolvedLongitude == null) {
+            return null
+        }
+        return TransactionLocationUiModel(
+            id = null,
+            placeId = null,
+            name = resolvedName ?: resolvedAddress ?: "Selected location",
+            address = resolvedAddress.orEmpty(),
+            latitude = resolvedLatitude,
+            longitude = resolvedLongitude,
+            externalPlaceId = location?.externalPlaceId,
+            provider = location?.provider,
+            source = TransactionLocationSourceUi.AI_TEXT_EXTRACTED,
+        )
     }
 
     private fun sendEffect(effect: AddTransactionUiEffect) {

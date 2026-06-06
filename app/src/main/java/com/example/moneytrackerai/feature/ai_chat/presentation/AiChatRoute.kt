@@ -13,11 +13,16 @@ import com.example.moneytrackerai.core.common.notification.AppNotificationType
 @Composable
 fun AiChatRoute(
     pendingImageUri: String?,
+    editedTransactionDraftResult: String? = null,
+    editedBudgetDraftResult: String? = null,
     onBackClick: () -> Unit,
     onOpenImagePicker: () -> Unit,
     onNavigateToTransactionDetail: (String) -> Unit,
     onNavigateToBudgetDetail: (String) -> Unit,
-    onNavigateToAddTransactionWithDraft: (String) -> Unit,
+    onNavigateToTransactionDraftEdit: (String) -> Unit,
+    onNavigateToBudgetDraftEdit: (String) -> Unit,
+    onTransactionDraftEditResultConsumed: () -> Unit = {},
+    onBudgetDraftEditResultConsumed: () -> Unit = {},
     onShowNotification: (AppNotification) -> Unit,
     viewModel: AiChatViewModel = hiltViewModel(),
 ) {
@@ -28,6 +33,26 @@ fun AiChatRoute(
         pendingImageUri
             ?.takeIf { it.isNotBlank() }
             ?.let { viewModel.onEvent(AiChatUiEvent.PendingBillImageReceived(it)) }
+    }
+
+    LaunchedEffect(editedTransactionDraftResult) {
+        editedTransactionDraftResult
+            ?.substringBefore(DraftEditResultSeparator)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { draftId ->
+                viewModel.onEvent(AiChatUiEvent.OnTransactionDraftEditReturned(draftId))
+                onTransactionDraftEditResultConsumed()
+            }
+    }
+
+    LaunchedEffect(editedBudgetDraftResult) {
+        editedBudgetDraftResult
+            ?.substringBefore(DraftEditResultSeparator)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { draftId ->
+                viewModel.onEvent(AiChatUiEvent.OnBudgetDraftEditReturned(draftId))
+                onBudgetDraftEditResultConsumed()
+            }
     }
 
     LaunchedEffect(viewModel) {
@@ -41,13 +66,12 @@ fun AiChatRoute(
                 is AiChatUiEffect.NavigateToBudgetDetail -> {
                     onNavigateToBudgetDetail(effect.budgetId)
                 }
-                is AiChatUiEffect.NavigateToAddTransactionWithDraft -> {
-                    onNavigateToAddTransactionWithDraft(effect.draftId)
+                is AiChatUiEffect.NavigateToTransactionDraftEdit -> {
+                    onNavigateToTransactionDraftEdit(effect.draftId)
                 }
-                is AiChatUiEffect.OpenDraftReview -> {
-                    onNavigateToAddTransactionWithDraft(effect.draftId)
+                is AiChatUiEffect.NavigateToBudgetDraftEdit -> {
+                    onNavigateToBudgetDraftEdit(effect.draftId)
                 }
-                is AiChatUiEffect.OpenBudgetDraftReview -> Unit
                 is AiChatUiEffect.ShowMessage -> {
                     onShowNotification(
                         AppNotification(
@@ -76,3 +100,5 @@ private fun android.content.Context.getNotificationTitle(type: AppNotificationTy
     }
     return getString(titleRes)
 }
+
+private const val DraftEditResultSeparator = ":"

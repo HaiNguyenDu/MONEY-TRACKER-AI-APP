@@ -4,6 +4,7 @@ import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiBillScanRequ
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiChatRequestDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.ConfirmAiBudgetDraftRequestDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.ConfirmAiDraftRequestDto
+import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.UpdateAiBudgetDraftRequestDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.UpdateAiTransactionDraftRequestDto
 import com.google.gson.JsonElement
 import retrofit2.Response
@@ -43,6 +44,9 @@ interface AiApi {
     @POST("ai/transaction-drafts/{id}/reject")
     suspend fun rejectDraft(@Path("id") draftId: String): Response<JsonElement>
 
+    @GET("ai/transaction-drafts/{id}")
+    suspend fun getTransactionDraft(@Path("id") draftId: String): Response<JsonElement>
+
     @PATCH("ai/transaction-drafts/{id}")
     suspend fun updateDraft(
         @Path("id") draftId: String,
@@ -57,4 +61,13 @@ interface AiApi {
 
     @POST("ai/budget-drafts/{id}/reject")
     suspend fun rejectBudgetDraft(@Path("id") draftId: String): Response<JsonElement>
+
+    @GET("ai/budget-drafts/{id}")
+    suspend fun getBudgetDraft(@Path("id") draftId: String): Response<JsonElement>
+
+    @PATCH("ai/budget-drafts/{id}")
+    suspend fun updateBudgetDraft(
+        @Path("id") draftId: String,
+        @Body request: UpdateAiBudgetDraftRequestDto,
+    ): Response<JsonElement>
 }

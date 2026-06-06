@@ -5,6 +5,7 @@ import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.common.result.AppError
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionType
 import com.example.moneytrackerai.shared.component.category.CategoryPickerUiModel
+import com.example.moneytrackerai.shared.component.location.TransactionLocationUiModel
 import java.math.BigDecimal
 
 data class AddTransactionUiState(
@@ -32,6 +33,9 @@ data class AddTransactionUiState(
     val items: List<TransactionItemUiModel> = emptyList(),
     val attachments: List<TransactionAttachmentUiModel> = emptyList(),
     val selectedLocation: TransactionLocationUiModel? = null,
+    val originalLocation: TransactionLocationUiModel? = null,
+    val isLocationTouched: Boolean = false,
+    val showPlaceSearchSheet: Boolean = false,
     val isExcludedFromReport: Boolean = false,
     val uploadIds: List<String> = emptyList(),
     val isAiDetection: Boolean = false,
@@ -125,15 +129,6 @@ data class TransactionItemUiModel(
 data class TransactionAttachmentUiModel(
     val url: String,
     val label: String,
-)
-
-data class TransactionLocationUiModel(
-    val id: String?,
-    val placeId: String?,
-    val name: String,
-    val address: String,
-    val latitude: Double? = null,
-    val longitude: Double? = null,
 )
 
 data class TransactionItemEditorUiState(

@@ -24,10 +24,6 @@ data class AiChatUiState(
     val rejectingBudgetDraftIds: Set<String> = emptySet(),
     val rejectedBudgetDraftIds: Set<String> = emptySet(),
     val confirmedBudgetDraftIds: Set<String> = emptySet(),
-    val savingTransactionDraftIds: Set<String> = emptySet(),
-    val reviewingTransactionDraftId: String? = null,
-    val transactionDraftReviewError: String? = null,
-    val reviewingBudgetDraftId: String? = null,
 )
 
 data class AiChatMessageUiModel(

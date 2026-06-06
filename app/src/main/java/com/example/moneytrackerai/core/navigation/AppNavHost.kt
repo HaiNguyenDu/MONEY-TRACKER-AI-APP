@@ -16,12 +16,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -34,6 +36,7 @@ import com.example.moneytrackerai.core.common.notification.AppNotification
 import com.example.moneytrackerai.core.common.notification.AppNotificationType
 import com.example.moneytrackerai.core.common.result.AppError
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiChatRoute
+import com.example.moneytrackerai.feature.ai_chat.presentation.draft_edit.AiBudgetDraftEditRoute
 import com.example.moneytrackerai.feature.budget_report.presentation.add.AddBudgetRoute
 import com.example.moneytrackerai.feature.budget_report.presentation.detail.BudgetDetailRoute
 import com.example.moneytrackerai.feature.auth.presentation.signin.SignInRoute
@@ -925,8 +928,16 @@ fun AppNavHost(
             val pendingImageUri = backStackEntry.arguments
                 ?.getString(AppRoute.AiChat.PendingImageUriArg)
                 ?.let(Uri::decode)
+            val editedTransactionDraftResult by backStackEntry.savedStateHandle
+                .getStateFlow(AiTransactionDraftEditedResultKey, "")
+                .collectAsStateWithLifecycle()
+            val editedBudgetDraftResult by backStackEntry.savedStateHandle
+                .getStateFlow(AiBudgetDraftEditedResultKey, "")
+                .collectAsStateWithLifecycle()
             AiChatRoute(
                 pendingImageUri = pendingImageUri,
+                editedTransactionDraftResult = editedTransactionDraftResult,
+                editedBudgetDraftResult = editedBudgetDraftResult,
                 onBackClick = {
                     if (!navController.popBackStack()) {
                         navController.navigate(AppRoute.Home.route) {
@@ -949,14 +960,147 @@ fun AppNavHost(
                         launchSingleTop = true
                     }
                 },
-                onNavigateToAddTransactionWithDraft = {
+                onNavigateToTransactionDraftEdit = { draftId ->
+                    navController.navigate(AppRoute.AiTransactionDraftEdit.createRoute(draftId))
+                },
+                onNavigateToBudgetDraftEdit = { draftId ->
+                    navController.navigate(AppRoute.AiBudgetDraftEdit.createRoute(draftId))
+                },
+                onTransactionDraftEditResultConsumed = {
+                    backStackEntry.savedStateHandle[AiTransactionDraftEditedResultKey] = ""
+                },
+                onBudgetDraftEditResultConsumed = {
+                    backStackEntry.savedStateHandle[AiBudgetDraftEditedResultKey] = ""
+                },
+                onShowNotification = onShowNotification,
+            )
+        }
+        composable(
+            route = AppRoute.AiTransactionDraftEdit.route,
+            arguments = listOf(
+                navArgument(AppRoute.AiTransactionDraftEdit.DraftIdArg) {
+                    type = NavType.StringType
+                }
+            ),
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) { backStackEntry ->
+            val draftId = backStackEntry.arguments
+                ?.getString(AppRoute.AiTransactionDraftEdit.DraftIdArg)
+                .orEmpty()
+            val pickBillImageLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.PickVisualMedia(),
+            ) { uri ->
+                uri ?: return@rememberLauncherForActivityResult
+                navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
+                    launchSingleTop = true
+                }
+            }
+            val transactionUpdatedMessage = stringResource(id = R.string.notification_transaction_updated)
+            AddTransactionRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onTransactionSaved = {
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(
+                            AiTransactionDraftEditedResultKey,
+                            draftId.toDraftEditResultValue(),
+                        )
+                    navController.popBackStack()
+                },
+                onNavigateToTransactionDetail = { transactionId ->
+                    navController.navigate(AppRoute.TransactionDetail.createRoute(transactionId))
+                },
+                onOpenCurrencyPicker = {
+                    // Currency picker can be upgraded when multi-currency selection is implemented.
+                },
+                onOpenDateTimePicker = {
+                    // Date/time picker will be wired when the shared date-time selector exists.
+                },
+                onOpenAttachmentOptions = {
+                    pickBillImageLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                onOpenLocationPicker = {
+                    // Location search is handled inside Add/Edit Transaction.
+                },
+                onShowSuccess = {
                     onShowNotification(
                         AppNotification(
-                            type = AppNotificationType.Info,
-                            title = infoTitle,
-                            message = context.getString(R.string.ai_edit_draft_coming_soon),
+                            type = AppNotificationType.Success,
+                            title = successTitle,
+                            message = transactionUpdatedMessage,
                         )
                     )
+                },
+                onShowError = { error ->
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Error,
+                            title = errorTitle,
+                            message = error.toDisplayMessage(context),
+                        )
+                    )
+                },
+            )
+        }
+        composable(
+            route = AppRoute.AiBudgetDraftEdit.route,
+            arguments = listOf(
+                navArgument(AppRoute.AiBudgetDraftEdit.DraftIdArg) {
+                    type = NavType.StringType
+                }
+            ),
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(300),
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(240),
+                    )
+            },
+        ) {
+            AiBudgetDraftEditRoute(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onNavigateToBudgetDetail = { budgetId ->
+                    navController.navigate(AppRoute.BudgetDetail.createRoute(budgetId)) {
+                        popUpTo(AppRoute.AiBudgetDraftEdit.route) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                },
+                onDraftSaved = { draftId ->
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(
+                            AiBudgetDraftEditedResultKey,
+                            draftId.toDraftEditResultValue(),
+                        )
+                    navController.popBackStack()
                 },
                 onShowNotification = onShowNotification,
             )
@@ -993,6 +1137,15 @@ private fun List<String>.toDisplayMessage(): String? {
 private fun String?.cleanOrNull(): String? {
     return this?.trim()?.takeIf { it.isNotEmpty() }
 }
+
+private fun String.toDraftEditResultValue(): String {
+    return "${trim()}:${
+        System.currentTimeMillis()
+    }"
+}
+
+private const val AiTransactionDraftEditedResultKey = "ai_transaction_draft_edited_result"
+private const val AiBudgetDraftEditedResultKey = "ai_budget_draft_edited_result"
 
 @Composable
 private fun MainPlaceholder(

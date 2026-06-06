@@ -6,14 +6,17 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -78,6 +81,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -102,6 +106,8 @@ import com.example.moneytrackerai.shared.component.category.CategoryPickerUiMode
 import com.example.moneytrackerai.shared.component.CategoryIconView
 import com.example.moneytrackerai.shared.component.location.LocationMapPreview
 import com.example.moneytrackerai.shared.component.location.LocationMapPreviewUiModel
+import com.example.moneytrackerai.shared.component.location.PlaceSearchBottomSheet
+import com.example.moneytrackerai.shared.component.location.TransactionLocationUiModel
 import com.example.moneytrackerai.shared.component.location.hasValidCoordinates
 import com.example.moneytrackerai.shared.component.localizedMessage
 
@@ -129,7 +135,7 @@ fun AddTransactionScreen(
             )
         }
 
-        val showInitialError = uiState.mode is TransactionFormMode.Edit &&
+        val showInitialError = (uiState.mode is TransactionFormMode.Edit || uiState.mode is TransactionFormMode.DraftEdit) &&
             uiState.generalError != null &&
             uiState.amountText.isBlank() &&
             !uiState.hasUnsavedChanges
@@ -260,6 +266,14 @@ fun AddTransactionScreen(
             onDismissRequest = { onEvent(AddTransactionUiEvent.OnDismissItemEditor) },
             onSaveItem = { onEvent(AddTransactionUiEvent.OnItemFormSaved(it)) },
             onCategoryClick = { },
+        )
+
+        PlaceSearchBottomSheet(
+            visible = uiState.showPlaceSearchSheet,
+            currentLocation = uiState.selectedLocation,
+            onDismiss = { onEvent(AddTransactionUiEvent.OnDismissLocationPicker) },
+            onLocationSelected = { onEvent(AddTransactionUiEvent.OnLocationSelected(it)) },
+            onLocationCleared = { onEvent(AddTransactionUiEvent.OnLocationCleared) },
         )
 
         if (uiState.showDiscardDialog) {
@@ -436,6 +450,7 @@ private fun AddTransactionHeader(
                     id = when (mode) {
                         TransactionFormMode.Create -> R.string.add_transaction_title
                         is TransactionFormMode.Edit -> R.string.edit_transaction_title
+                        is TransactionFormMode.DraftEdit -> R.string.edit_transaction_title
                     }
                 ),
                 color = MtColors.TextPrimary,
@@ -447,6 +462,7 @@ private fun AddTransactionHeader(
                     id = when (mode) {
                         TransactionFormMode.Create -> R.string.add_transaction_subtitle
                         is TransactionFormMode.Edit -> R.string.edit_transaction_subtitle
+                        is TransactionFormMode.DraftEdit -> R.string.edit_transaction_subtitle
                     }
                 ),
                 color = MtColors.TextSecondary.copy(alpha = 0.78f),
@@ -1070,16 +1086,20 @@ private fun TransactionLocationSection(
     uiState: AddTransactionUiState,
     onEvent: (AddTransactionUiEvent) -> Unit,
 ) {
+    val selectedLocation = uiState.selectedLocation
     SectionTitle(title = stringResource(id = R.string.add_transaction_location))
     Surface(
         onClick = { onEvent(AddTransactionUiEvent.OnLocationClick) },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("TransactionLocationSection"),
         shape = MtShapes.large,
         color = MtColors.SurfaceCard.copy(alpha = 0.52f),
+        border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.18f)),
     ) {
         Column(
             modifier = Modifier.padding(MtSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1088,23 +1108,57 @@ private fun TransactionLocationSection(
                 CircleIcon(Icons.Rounded.LocationOn, MtColors.AccentBlue)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = uiState.selectedLocation?.name ?: stringResource(id = R.string.add_transaction_add_location),
+                        text = selectedLocation?.name ?: stringResource(id = R.string.add_transaction_add_location),
                         color = MtColors.TextPrimary,
-                        style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                        style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = uiState.selectedLocation?.address ?: stringResource(id = R.string.add_transaction_location_hint),
+                        text = selectedLocation?.address ?: stringResource(id = R.string.add_transaction_location_hint),
                         color = MtColors.TextSecondary,
                         style = MoneyTrackerTypography.caption,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = MtColors.TextSecondary)
+                if (selectedLocation == null) {
+                    Icon(
+                        Icons.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MtColors.TextSecondary,
+                        modifier = Modifier.testTag("TransactionLocationAddButton"),
+                    )
+                } else {
+                    Text(
+                        text = "Change",
+                        color = MtColors.Primary,
+                        style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
+                        modifier = Modifier
+                            .clip(MtShapes.pill)
+                            .clickable { onEvent(AddTransactionUiEvent.OnLocationClick) }
+                            .testTag("TransactionLocationChangeButton")
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                    )
+                }
             }
-            val mapLocation = uiState.selectedLocation?.toLocationMapPreview()
+            AnimatedVisibility(
+                visible = selectedLocation != null,
+                enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+                exit = fadeOut(tween(140)) + shrinkVertically(tween(180)),
+            ) {
+                Text(
+                    text = "Remove",
+                    color = MtColors.Danger.copy(alpha = 0.82f),
+                    style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.Medium),
+                    modifier = Modifier
+                        .clip(MtShapes.pill)
+                        .clickable { onEvent(AddTransactionUiEvent.OnLocationCleared) }
+                        .testTag("TransactionLocationRemoveButton")
+                        .padding(vertical = 4.dp),
+                )
+            }
+            val mapLocation = selectedLocation?.toLocationMapPreview()
             if (mapLocation?.hasValidCoordinates() == true) {
                 LocationMapPreview(
                     location = mapLocation,
@@ -1189,6 +1243,7 @@ private fun TransactionBottomActions(
                     id = when (uiState.mode) {
                         TransactionFormMode.Create -> R.string.add_transaction_save
                         is TransactionFormMode.Edit -> R.string.edit_transaction_save_changes
+                        is TransactionFormMode.DraftEdit -> R.string.edit_transaction_save_changes
                     }
                 ),
                 onClick = { onEvent(AddTransactionUiEvent.OnSaveClick) },

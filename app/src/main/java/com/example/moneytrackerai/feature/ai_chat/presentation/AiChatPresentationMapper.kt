@@ -221,6 +221,9 @@ private fun AiTransactionDraft.toUiModel(source: String?): AiTransactionDraftUiM
                 address = it.address,
                 latitude = it.latitude,
                 longitude = it.longitude,
+                externalPlaceId = it.externalPlaceId,
+                provider = it.provider,
+                source = it.source.toTransactionLocationSourceUi(),
             )
         },
     )
@@ -370,4 +373,16 @@ private fun String?.toDraftDisplayDate(): String? {
     return DateFormat
         .getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault())
         .format(parsedDate)
+}
+
+private fun String?.toTransactionLocationSourceUi(): TransactionLocationSourceUi {
+    return when (this?.trim()) {
+        "MANUAL_SEARCH" -> TransactionLocationSourceUi.MANUAL_SEARCH
+        "AI_TEXT_EXTRACTED" -> TransactionLocationSourceUi.AI_TEXT_EXTRACTED
+        "BILL_EXTRACTED" -> TransactionLocationSourceUi.BILL_EXTRACTED
+        "CURRENT_LOCATION" -> TransactionLocationSourceUi.CURRENT_LOCATION
+        "MANUAL_PICK" -> TransactionLocationSourceUi.MANUAL_PICK
+        "MERCHANT_INFERRED" -> TransactionLocationSourceUi.MERCHANT_INFERRED
+        else -> TransactionLocationSourceUi.UNKNOWN
+    }
 }

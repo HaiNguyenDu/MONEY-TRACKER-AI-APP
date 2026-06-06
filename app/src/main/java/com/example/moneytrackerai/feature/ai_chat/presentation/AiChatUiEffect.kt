@@ -12,7 +12,6 @@ sealed interface AiChatUiEffect {
     ) : AiChatUiEffect
     data class NavigateToTransactionDetail(val transactionId: String) : AiChatUiEffect
     data class NavigateToBudgetDetail(val budgetId: String) : AiChatUiEffect
-    data class NavigateToAddTransactionWithDraft(val draftId: String) : AiChatUiEffect
-    data class OpenDraftReview(val draftId: String) : AiChatUiEffect
-    data class OpenBudgetDraftReview(val draftId: String) : AiChatUiEffect
+    data class NavigateToTransactionDraftEdit(val draftId: String) : AiChatUiEffect
+    data class NavigateToBudgetDraftEdit(val draftId: String) : AiChatUiEffect
 }

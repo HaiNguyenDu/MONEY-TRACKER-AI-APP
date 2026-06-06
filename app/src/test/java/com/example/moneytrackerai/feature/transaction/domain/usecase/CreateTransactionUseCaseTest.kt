@@ -116,6 +116,7 @@ private fun createDraft(): CreateTransactionDraft {
         categoryId = "category-1",
         locationId = null,
         placeId = null,
+        location = null,
         items = emptyList(),
     )
 }

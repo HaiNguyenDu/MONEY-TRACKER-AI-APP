@@ -7,10 +7,11 @@ import com.example.moneytrackerai.core.common.notification.AppNotificationType
 import com.example.moneytrackerai.core.common.result.AppResult
 import com.example.moneytrackerai.core.datastore.AppPreferencesDataStore
 import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiBudgetDraftOverride
-import com.example.moneytrackerai.feature.ai_chat.domain.model.UpdateAiTransactionDraftOverride
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.ConfirmAiBudgetDraftUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.ConfirmAiTransactionDraftUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.GetLocalAiDraftStatesUseCase
+import com.example.moneytrackerai.feature.ai_chat.domain.usecase.GetAiBudgetDraftUseCase
+import com.example.moneytrackerai.feature.ai_chat.domain.usecase.GetAiTransactionDraftUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.GetLatestAiConversationUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.GetOlderAiConversationMessagesUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.RejectAiBudgetDraftUseCase
@@ -19,14 +20,12 @@ import com.example.moneytrackerai.feature.ai_chat.domain.usecase.SaveLocalAiDraf
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.SendAiChatUploadUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.SendAiChatMessageUseCase
 import com.example.moneytrackerai.feature.ai_chat.domain.usecase.ScanBillWithAiUseCase
-import com.example.moneytrackerai.feature.ai_chat.domain.usecase.UpdateAiTransactionDraftUseCase
 import com.example.moneytrackerai.feature.category.domain.usecase.GetCategoriesUseCase
 import com.example.moneytrackerai.feature.report.domain.usecase.GetReportByCategoryUseCase
 import com.example.moneytrackerai.feature.report.domain.usecase.GetReportOverviewUseCase
 import com.example.moneytrackerai.feature.upload.domain.usecase.UploadBillImageUseCase
 import com.example.moneytrackerai.shared.component.UiMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.math.BigDecimal
 import java.util.TimeZone
 import java.util.UUID
 import javax.inject.Inject
@@ -41,13 +40,14 @@ import kotlinx.coroutines.launch
 class AiChatViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val getLatestAiConversationUseCase: GetLatestAiConversationUseCase,
+    private val getAiTransactionDraftUseCase: GetAiTransactionDraftUseCase,
+    private val getAiBudgetDraftUseCase: GetAiBudgetDraftUseCase,
     private val getOlderAiConversationMessagesUseCase: GetOlderAiConversationMessagesUseCase,
     private val getLocalAiDraftStatesUseCase: GetLocalAiDraftStatesUseCase,
     private val saveLocalAiDraftStateUseCase: SaveLocalAiDraftStateUseCase,
     private val sendAiChatMessageUseCase: SendAiChatMessageUseCase,
     private val sendAiChatUploadUseCase: SendAiChatUploadUseCase,
     private val uploadBillImageUseCase: UploadBillImageUseCase,
-    private val updateAiTransactionDraftUseCase: UpdateAiTransactionDraftUseCase,
     private val scanBillWithAiUseCase: ScanBillWithAiUseCase,
     private val confirmAiTransactionDraftUseCase: ConfirmAiTransactionDraftUseCase,
     private val rejectAiTransactionDraftUseCase: RejectAiTransactionDraftUseCase,
@@ -106,11 +106,8 @@ class AiChatViewModel @Inject constructor(
             is AiChatUiEvent.OnConfirmDraftClick -> confirmDraft(event.draftId)
             is AiChatUiEvent.OnRejectDraftClick -> rejectDraft(event.draftId)
             is AiChatUiEvent.OnEditDraftClick -> {
-                _uiState.update {
-                    it.copy(
-                        reviewingTransactionDraftId = event.draftId,
-                        transactionDraftReviewError = null,
-                    )
+                if (event.draftId.isNotBlank()) {
+                    sendEffect(AiChatUiEffect.NavigateToTransactionDraftEdit(event.draftId))
                 }
             }
             is AiChatUiEvent.OnViewTransactionClick -> {
@@ -118,44 +115,20 @@ class AiChatViewModel @Inject constructor(
                     sendEffect(AiChatUiEffect.NavigateToTransactionDetail(event.transactionId))
                 }
             }
-            is AiChatUiEvent.OnTransactionDraftReviewSave -> updateTransactionDraft(event)
-            AiChatUiEvent.OnDismissTransactionDraftReview -> {
-                _uiState.update {
-                    it.copy(
-                        reviewingTransactionDraftId = null,
-                        transactionDraftReviewError = null,
-                    )
-                }
-            }
             is AiChatUiEvent.OnConfirmBudgetDraftClick -> confirmBudgetDraft(event.draftId)
             is AiChatUiEvent.OnRejectBudgetDraftClick -> rejectBudgetDraft(event.draftId)
             is AiChatUiEvent.OnEditBudgetDraftClick -> {
-                _uiState.update { it.copy(reviewingBudgetDraftId = event.draftId) }
-                sendEffect(AiChatUiEffect.OpenBudgetDraftReview(event.draftId))
+                if (event.draftId.isNotBlank()) {
+                    sendEffect(AiChatUiEffect.NavigateToBudgetDraftEdit(event.draftId))
+                }
             }
             is AiChatUiEvent.OnViewBudgetClick -> {
                 if (event.budgetId.isNotBlank()) {
                     sendEffect(AiChatUiEffect.NavigateToBudgetDetail(event.budgetId))
                 }
             }
-            is AiChatUiEvent.OnBudgetDraftReviewSave -> {
-                _uiState.update { it.copy(reviewingBudgetDraftId = null) }
-                confirmBudgetDraft(
-                    draftId = event.draftId,
-                    override = ConfirmAiBudgetDraftOverride(
-                        categoryId = event.categoryId,
-                        amount = event.amount.trim().takeIf { it.isNotEmpty() },
-                        startDate = event.startDate,
-                        endDate = event.endDate,
-                        name = event.name.trim().takeIf { it.isNotEmpty() },
-                        periodType = event.periodType,
-                        currencyCode = event.currencyCode,
-                    ),
-                )
-            }
-            AiChatUiEvent.OnDismissBudgetDraftReview -> {
-                _uiState.update { it.copy(reviewingBudgetDraftId = null) }
-            }
+            is AiChatUiEvent.OnTransactionDraftEditReturned -> refreshTransactionDraft(event.draftId)
+            is AiChatUiEvent.OnBudgetDraftEditReturned -> refreshBudgetDraft(event.draftId)
             AiChatUiEvent.OnNewChatClick -> {
                 _uiState.update {
                     it.copy(
@@ -180,10 +153,6 @@ class AiChatViewModel @Inject constructor(
                         rejectingBudgetDraftIds = emptySet(),
                         rejectedBudgetDraftIds = emptySet(),
                         confirmedBudgetDraftIds = emptySet(),
-                        reviewingBudgetDraftId = null,
-                        savingTransactionDraftIds = emptySet(),
-                        reviewingTransactionDraftId = null,
-                        transactionDraftReviewError = null,
                     )
                 }
             }
@@ -269,6 +238,92 @@ class AiChatViewModel @Inject constructor(
                             isLoadingOlderMessages = false,
                         )
                     }
+                    sendEffect(
+                        AiChatUiEffect.ShowMessage(
+                            message = UiMessage.AiChatNetworkRetry,
+                            type = AppNotificationType.Warning,
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private fun refreshTransactionDraft(draftId: String) {
+        val normalizedDraftId = draftId.trim().takeIf { it.isNotEmpty() } ?: return
+        viewModelScope.launch {
+            when (val result = getAiTransactionDraftUseCase(normalizedDraftId)) {
+                is AppResult.Success -> {
+                    val refreshedMessage = messageEnricher
+                        .localizeCategoryLabels(listOf(result.data.toUiModel()))
+                        .firstOrNull()
+                        ?: return@launch
+                    if (refreshedMessage.draftTransaction == null) return@launch
+                    _uiState.update { current ->
+                        val updatedMessages = current.messages.map { message ->
+                            if (message.matchesTransactionDraft(normalizedDraftId)) {
+                                refreshedMessage.copy(
+                                    id = message.id,
+                                    role = message.role,
+                                    text = refreshedMessage.text.ifBlank { message.text },
+                                    createdAtText = message.createdAtText,
+                                )
+                            } else {
+                                message
+                            }
+                        }.resolveUserImageUrlsFromDrafts()
+                        current.copy(
+                            messages = updatedMessages,
+                            confirmedDraftIds = updatedMessages.draftIdsWithStatus(AiDraftStatusUiModel.Confirmed),
+                            rejectedDraftIds = updatedMessages.draftIdsWithStatus(AiDraftStatusUiModel.Rejected),
+                        )
+                    }
+                }
+                is AppResult.Error -> {
+                    sendEffect(
+                        AiChatUiEffect.ShowMessage(
+                            message = UiMessage.AiChatNetworkRetry,
+                            type = AppNotificationType.Warning,
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private fun refreshBudgetDraft(draftId: String) {
+        val normalizedDraftId = draftId.trim().takeIf { it.isNotEmpty() } ?: return
+        viewModelScope.launch {
+            when (val result = getAiBudgetDraftUseCase(normalizedDraftId)) {
+                is AppResult.Success -> {
+                    val refreshedMessage = messageEnricher.enrichBudgetDraftSpending(
+                        messageEnricher
+                            .localizeCategoryLabels(listOf(result.data.toUiModel()))
+                            .firstOrNull()
+                            ?: return@launch,
+                    )
+                    if (refreshedMessage.draftBudget == null) return@launch
+                    _uiState.update { current ->
+                        val updatedMessages = current.messages.map { message ->
+                            if (message.matchesBudgetDraft(normalizedDraftId)) {
+                                refreshedMessage.copy(
+                                    id = message.id,
+                                    role = message.role,
+                                    text = refreshedMessage.text.ifBlank { message.text },
+                                    createdAtText = message.createdAtText,
+                                )
+                            } else {
+                                message
+                            }
+                        }
+                        current.copy(
+                            messages = updatedMessages,
+                            confirmedBudgetDraftIds = updatedMessages.budgetDraftIdsWithStatus(AiDraftStatusUiModel.Confirmed),
+                            rejectedBudgetDraftIds = updatedMessages.budgetDraftIdsWithStatus(AiDraftStatusUiModel.Rejected),
+                        )
+                    }
+                }
+                is AppResult.Error -> {
                     sendEffect(
                         AiChatUiEffect.ShowMessage(
                             message = UiMessage.AiChatNetworkRetry,
@@ -587,85 +642,6 @@ class AiChatViewModel @Inject constructor(
                             type = AppNotificationType.Error,
                         )
                     )
-                }
-            }
-        }
-    }
-
-    private fun updateTransactionDraft(event: AiChatUiEvent.OnTransactionDraftReviewSave) {
-        val draftId = event.draftId.trim()
-        if (draftId.isBlank()) return
-        if (_uiState.value.savingTransactionDraftIds.contains(draftId)) return
-        if (event.title.isBlank()) {
-            _uiState.update { it.copy(transactionDraftReviewError = "Title is required.") }
-            return
-        }
-        if ((event.amount.toBigDecimalOrNullSafe() ?: BigDecimal.ZERO) <= BigDecimal.ZERO) {
-            _uiState.update { it.copy(transactionDraftReviewError = "Amount must be greater than 0.") }
-            return
-        }
-        _uiState.update { current ->
-            current.copy(
-                savingTransactionDraftIds = current.savingTransactionDraftIds + draftId,
-                transactionDraftReviewError = null,
-            )
-        }
-        viewModelScope.launch {
-            when (
-                val result = updateAiTransactionDraftUseCase(
-                    draftId = draftId,
-                    override = UpdateAiTransactionDraftOverride(
-                        walletId = event.walletId,
-                        categoryId = event.categoryId,
-                        title = event.title,
-                        merchantName = event.title,
-                        amount = event.amount,
-                        currencyCode = event.currencyCode,
-                        transactionDate = event.transactionDate,
-                        note = event.note,
-                        location = null,
-                    ),
-                )
-            ) {
-                is AppResult.Success -> {
-                    val updated = messageEnricher.localizeCategoryLabels(result.data.toUiModel())
-                    _uiState.update { current ->
-                        current.copy(
-                            savingTransactionDraftIds = current.savingTransactionDraftIds - draftId,
-                            reviewingTransactionDraftId = null,
-                            transactionDraftReviewError = null,
-                            messages = current.messages.map { message ->
-                                if (message.draftId == draftId || message.draftState?.draftId == draftId) {
-                                    message.copy(
-                                        text = updated.text.ifBlank { message.text },
-                                        draftTransaction = updated.draftTransaction ?: message.draftTransaction,
-                                        draftId = updated.draftId ?: message.draftId,
-                                        draftState = updated.draftState ?: message.draftState,
-                                        status = updated.status,
-                                        warnings = updated.warnings,
-                                    )
-                                } else {
-                                    message
-                                }
-                            },
-                        )
-                    }
-                    sendEffect(
-                        AiChatUiEffect.ShowMessage(
-                            message = UiMessage.AiChatDraftUpdated,
-                            type = AppNotificationType.Success,
-                        )
-                    )
-                }
-                is AppResult.Error -> {
-                    _uiState.update { current ->
-                        current.copy(
-                            savingTransactionDraftIds = current.savingTransactionDraftIds - draftId,
-                            transactionDraftReviewError = result.error.toPlainMessage(
-                                fallback = "Unable to update this draft."
-                            ),
-                        )
-                    }
                 }
             }
         }
@@ -1167,6 +1143,16 @@ class AiChatViewModel @Inject constructor(
             )
         }
     }
+}
+
+private fun AiChatMessageUiModel.matchesTransactionDraft(draftId: String): Boolean {
+    if (type == AiChatMessageUiType.BudgetDraft) return false
+    return draftTransaction?.id == draftId || this.draftId == draftId
+}
+
+private fun AiChatMessageUiModel.matchesBudgetDraft(draftId: String): Boolean {
+    return type == AiChatMessageUiType.BudgetDraft &&
+        (draftBudget?.id == draftId || this.draftId == draftId)
 }
 
 

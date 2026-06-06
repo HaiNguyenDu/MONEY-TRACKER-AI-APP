@@ -15,6 +15,7 @@ import com.example.moneytrackerai.feature.auth.data.remote.AuthRefreshApi
 import com.example.moneytrackerai.feature.ai_chat.data.remote.AiApi
 import com.example.moneytrackerai.feature.budget_report.data.remote.BudgetApi
 import com.example.moneytrackerai.feature.category.data.remote.CategoryApi
+import com.example.moneytrackerai.feature.location.data.remote.PlacesApi
 import com.example.moneytrackerai.feature.report.data.remote.ReportsApi
 import com.example.moneytrackerai.feature.transaction.data.remote.TransactionApi
 import com.example.moneytrackerai.feature.upload.data.remote.UploadApi
@@ -183,6 +184,12 @@ object NetworkModule {
     @Singleton
     fun provideTransactionApi(retrofit: Retrofit): TransactionApi {
         return retrofit.create(TransactionApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun providePlacesApi(retrofit: Retrofit): PlacesApi {
+        return retrofit.create(PlacesApi::class.java)
     }
 
     @Provides

@@ -143,6 +143,26 @@ sealed interface AppRoute : NavigationDestination {
         }
     }
 
+    data object AiTransactionDraftEdit : AppRoute {
+        const val DraftIdArg = "draftId"
+        const val BaseRoute = "ai_transaction_draft_edit"
+        override val route: String = "$BaseRoute/{$DraftIdArg}"
+
+        fun createRoute(draftId: String): String {
+            return "$BaseRoute/${Uri.encode(draftId)}"
+        }
+    }
+
+    data object AiBudgetDraftEdit : AppRoute {
+        const val DraftIdArg = "draftId"
+        const val BaseRoute = "ai_budget_draft_edit"
+        override val route: String = "$BaseRoute/{$DraftIdArg}"
+
+        fun createRoute(draftId: String): String {
+            return "$BaseRoute/${Uri.encode(draftId)}"
+        }
+    }
+
     data object AddWallet : AppRoute {
         const val SetupRequiredArg = "setupRequired"
         const val BaseRoute = "add_wallet"

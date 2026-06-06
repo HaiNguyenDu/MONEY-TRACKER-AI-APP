@@ -226,6 +226,9 @@ private fun AiTransactionDraftLocationDto.toDomain(): AiTransactionDraftLocation
         address = address,
         latitude = latitude,
         longitude = longitude,
+        externalPlaceId = externalPlaceId,
+        provider = provider,
+        source = source,
     )
 }
 
@@ -371,7 +374,7 @@ private fun AiBudgetDraftDto.toDomain(
         status = resolvedStatus,
         canConfirm = allowsActions,
         canReject = allowsActions,
-        budgetId = null,
+        budgetId = budgetId?.takeIf { it.isNotBlank() },
     )
 }
 
@@ -386,13 +389,21 @@ private fun JsonElement.toAiChatResponseDto(): AiChatResponseDto {
         ?: dataObject?.objectMember("metadata")
         ?: root.objectMember("metadata")
     val draftObject = payload.draftObject()
+        ?: payload.takeIf { it.looksLikeTransactionDraft() }
         ?: metadata?.draftObject()
+        ?: metadata?.takeIf { it.looksLikeTransactionDraft() }
         ?: dataObject?.draftObject()
+        ?: dataObject?.takeIf { it.looksLikeTransactionDraft() }
         ?: root.draftObject()
+        ?: root.takeIf { it.looksLikeTransactionDraft() }
     val budgetDraftObject = payload.budgetDraftObject()
+        ?: payload.takeIf { it.looksLikeBudgetDraft() }
         ?: metadata?.budgetDraftObject()
+        ?: metadata?.takeIf { it.looksLikeBudgetDraft() }
         ?: dataObject?.budgetDraftObject()
+        ?: dataObject?.takeIf { it.looksLikeBudgetDraft() }
         ?: root.budgetDraftObject()
+        ?: root.takeIf { it.looksLikeBudgetDraft() }
     val resolvedIntent = payload.stringMember("intent")
         ?: metadata?.stringMember("intent")
         ?: root.stringMember("intent")
@@ -660,6 +671,8 @@ private fun JsonObject.toAiBudgetDraftDto(): AiBudgetDraftDto {
         id = source.stringMember("id")
             ?: source.stringMember("draftId")
             ?: source.stringMember("budgetDraftId"),
+        budgetId = source.stringMember("budgetId")
+            ?: budget?.stringId(),
         name = source.stringMember("name") ?: source.stringMember("title"),
         amount = source.stringMember("amount") ?: source.stringMember("limitAmount"),
         spentAmount = source.stringMember("spentAmount")
@@ -768,6 +781,9 @@ private fun JsonObject.toAiTransactionDraftLocationDto(): AiTransactionDraftLoca
         address = stringMember("address"),
         latitude = doubleMember("latitude"),
         longitude = doubleMember("longitude"),
+        externalPlaceId = stringMember("externalPlaceId") ?: stringMember("placeId"),
+        provider = stringMember("provider"),
+        source = stringMember("source"),
     )
 }
 
@@ -1015,6 +1031,24 @@ private fun JsonObject.draftObject(): JsonObject? {
         }
 }
 
+private fun JsonObject.looksLikeTransactionDraft(): Boolean {
+    return stringMember("transactionDate") != null ||
+        stringMember("occurredAt") != null ||
+        stringMember("totalAmount") != null ||
+        stringMember("merchantName") != null ||
+        stringMember("walletId") != null ||
+        (
+            stringMember("amount") != null &&
+                (
+                    stringMember("title") != null ||
+                        stringMember("name") != null ||
+                        stringMember("type") != null ||
+                        stringMember("categoryId") != null
+                    )
+            ) ||
+        arrayMemberRaw("items") != null
+}
+
 private fun JsonObject.budgetDraftObject(): JsonObject? {
     return objectMember("draftBudget")
         ?: objectMember("budgetDraft")
@@ -1031,6 +1065,22 @@ private fun JsonObject.budgetDraftObject(): JsonObject? {
                 budget.stringMember("period") != null ||
                 budget.stringMember("periodType") != null
         }
+}
+
+private fun JsonObject.looksLikeBudgetDraft(): Boolean {
+    return stringMember("periodType") != null ||
+        stringMember("startDate") != null ||
+        stringMember("endDate") != null ||
+        stringMember("limitAmount") != null ||
+        (
+            stringMember("amount") != null &&
+                (
+                    stringMember("name") != null ||
+                        stringMember("categoryId") != null ||
+                        stringMember("currencyCode") != null
+                    )
+            ) ||
+        stringMember("budgetId") != null
 }
 
 private fun JsonObject.arrayMemberRaw(name: String) = get(name)?.takeIf { it.isJsonArray }?.asJsonArray

@@ -36,4 +36,7 @@ data class AiTransactionDraftLocation(
     val address: String?,
     val latitude: Double?,
     val longitude: Double?,
+    val externalPlaceId: String? = null,
+    val provider: String? = null,
+    val source: String? = null,
 )

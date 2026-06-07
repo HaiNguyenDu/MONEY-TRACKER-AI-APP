@@ -10,6 +10,7 @@ import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiBudgetDr
 import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiDraftOverride
 import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiDraftResult
 import com.example.moneytrackerai.feature.ai_chat.domain.model.RejectAiDraftResult
+import com.example.moneytrackerai.feature.ai_chat.domain.model.UpdateAiBudgetDraftOverride
 import com.example.moneytrackerai.feature.ai_chat.domain.model.UpdateAiTransactionDraftOverride
 
 interface AiChatRepository {
@@ -45,6 +46,8 @@ interface AiChatRepository {
 
     suspend fun rejectDraft(draftId: String): AppResult<RejectAiDraftResult>
 
+    suspend fun getTransactionDraft(draftId: String): AppResult<AiChatResponse>
+
     suspend fun updateTransactionDraft(
         draftId: String,
         override: UpdateAiTransactionDraftOverride,
@@ -56,6 +59,13 @@ interface AiChatRepository {
     ): AppResult<ConfirmAiBudgetDraftResult>
 
     suspend fun rejectBudgetDraft(draftId: String): AppResult<RejectAiDraftResult>
+
+    suspend fun getBudgetDraft(draftId: String): AppResult<AiChatResponse>
+
+    suspend fun updateBudgetDraft(
+        draftId: String,
+        override: UpdateAiBudgetDraftOverride,
+    ): AppResult<AiChatResponse>
 
     suspend fun getLocalDraftStates(): Map<String, AiDraftState>
 

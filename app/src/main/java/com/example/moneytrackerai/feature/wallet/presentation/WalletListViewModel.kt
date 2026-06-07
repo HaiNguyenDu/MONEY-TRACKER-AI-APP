@@ -3,6 +3,8 @@ package com.example.moneytrackerai.feature.wallet.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.event.AppDataChangeBus
+import com.example.moneytrackerai.core.event.AppDataChangeEvent
 import com.example.moneytrackerai.feature.wallet.domain.model.Wallet
 import com.example.moneytrackerai.feature.wallet.domain.usecase.GetWalletsUseCase
 import com.example.moneytrackerai.feature.wallet.presentation.component.drawableRes
@@ -12,9 +14,14 @@ import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -22,6 +29,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class WalletListViewModel @Inject constructor(
     private val getWalletsUseCase: GetWalletsUseCase,
+    private val appDataChangeBus: AppDataChangeBus,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(WalletListUiState())
     val uiState = _uiState.asStateFlow()
@@ -30,6 +38,7 @@ class WalletListViewModel @Inject constructor(
     val effect = _effect.receiveAsFlow()
 
     init {
+        observeDataChanges()
         loadWallets()
     }
 
@@ -73,6 +82,18 @@ class WalletListViewModel @Inject constructor(
         }
     }
 
+    @OptIn(FlowPreview::class)
+    private fun observeDataChanges() {
+        appDataChangeBus.events
+            .filter { event ->
+                event is AppDataChangeEvent.WalletChanged ||
+                    event is AppDataChangeEvent.TransactionChanged
+            }
+            .debounce(DataChangeDebounceMillis)
+            .onEach { loadWallets() }
+            .launchIn(viewModelScope)
+    }
+
     private fun sendEffect(effect: WalletListUiEffect) {
         viewModelScope.launch {
             _effect.send(effect)
@@ -112,4 +133,7 @@ class WalletListViewModel @Inject constructor(
         }
     }
 
+    private companion object {
+        const val DataChangeDebounceMillis = 250L
+    }
 }

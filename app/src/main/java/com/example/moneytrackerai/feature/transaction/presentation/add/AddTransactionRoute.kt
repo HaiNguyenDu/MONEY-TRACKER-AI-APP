@@ -12,7 +12,6 @@ fun AddTransactionRoute(
     onTransactionSaved: () -> Unit,
     onNavigateToTransactionDetail: (String) -> Unit = {},
     onOpenCurrencyPicker: () -> Unit,
-    onOpenDateTimePicker: () -> Unit,
     onOpenAttachmentOptions: () -> Unit,
     onOpenLocationPicker: () -> Unit,
     onShowSuccess: () -> Unit,
@@ -26,7 +25,6 @@ fun AddTransactionRoute(
             when (effect) {
                 AddTransactionUiEffect.NavigateBack -> onBackClick()
                 AddTransactionUiEffect.OpenCurrencyPicker -> onOpenCurrencyPicker()
-                AddTransactionUiEffect.OpenDateTimePicker -> onOpenDateTimePicker()
                 AddTransactionUiEffect.OpenAttachmentOptions -> onOpenAttachmentOptions()
                 AddTransactionUiEffect.OpenLocationPicker -> onOpenLocationPicker()
                 AddTransactionUiEffect.NavigateAfterSave -> onTransactionSaved()

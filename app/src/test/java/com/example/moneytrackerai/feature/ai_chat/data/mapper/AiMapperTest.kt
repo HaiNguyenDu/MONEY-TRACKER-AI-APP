@@ -634,6 +634,53 @@ class AiMapperTest {
     }
 
     @Test
+    fun `history infers clarification from pending options when intent is missing`() {
+        val json = JsonParser.parseString(
+            """
+            {
+              "conversation": { "id": "conversation-1", "type": "ai_chat" },
+              "messages": [
+                {
+                  "id": "message-clarification",
+                  "role": "assistant",
+                  "content": "Which category should I use?",
+                  "metadata": {
+                    "draftId": "draft-1",
+                    "requiresConfirmation": false,
+                    "draftTransaction": {
+                      "draftId": "draft-1",
+                      "title": "Helio night market",
+                      "amount": "500000"
+                    },
+                    "data": {
+                      "kind": "pending_clarification",
+                      "pendingAction": {
+                        "type": "complete_transaction_draft",
+                        "draftId": "draft-1",
+                        "missingFields": ["categoryId"]
+                      },
+                      "suggestedOptions": [
+                        { "id": "category-food", "name": "Food", "kind": "category" }
+                      ]
+                    }
+                  },
+                  "draftState": null
+                }
+              ]
+            }
+            """.trimIndent()
+        )
+
+        val result = json.toAiConversationHistory()
+        val message = result.messages.single()
+
+        assertEquals(AiIntent.Clarification, message.intent)
+        assertEquals(AiDraftStatus.Unknown, message.status)
+        assertNull(message.draftState)
+        assertEquals("Food", message.suggestedOptions.single().name)
+    }
+
+    @Test
     fun `history infers handled draft status from assistant content`() {
         val json = JsonParser.parseString(
             """
@@ -777,5 +824,70 @@ class AiMapperTest {
         assertNull(draft?.date)
         assertNull(draft?.location)
         assertTrue(draft?.warnings.orEmpty().isEmpty())
+    }
+
+    @Test
+    fun `chat response maps transaction draft location from lat lng fields`() {
+        val json = JsonParser.parseString(
+            """
+            {
+              "intent": "create_transaction_from_text",
+              "draftId": "draft-location",
+              "draftTransaction": {
+                "draftId": "draft-location",
+                "title": "Helio night market",
+                "type": "expense",
+                "amount": "500000",
+                "location": {
+                  "name": "Helio Night Market",
+                  "address": "Duong 2/9, Da Nang",
+                  "lat": 16.0392,
+                  "lng": 108.2275,
+                  "source": "AI_TEXT_EXTRACTED"
+                }
+              },
+              "requiresConfirmation": true
+            }
+            """.trimIndent()
+        )
+
+        val result = json.toAiChatResponse()
+        val location = result.draftTransaction?.location
+
+        assertNotNull(location)
+        assertEquals("Helio Night Market", location?.placeName)
+        assertEquals(16.0392, location?.latitude ?: 0.0, 0.0001)
+        assertEquals(108.2275, location?.longitude ?: 0.0, 0.0001)
+    }
+
+    @Test
+    fun `chat response builds fallback location from top level coordinates`() {
+        val json = JsonParser.parseString(
+            """
+            {
+              "intent": "create_transaction_from_text",
+              "draftId": "draft-location",
+              "draftTransaction": {
+                "draftId": "draft-location",
+                "title": "Helio night market",
+                "type": "expense",
+                "amount": "500000",
+                "placeName": "Helio Night Market",
+                "address": "Duong 2/9, Da Nang",
+                "lat": 16.0392,
+                "lng": 108.2275
+              },
+              "requiresConfirmation": true
+            }
+            """.trimIndent()
+        )
+
+        val result = json.toAiChatResponse()
+        val location = result.draftTransaction?.location
+
+        assertNotNull(location)
+        assertEquals("Helio Night Market", location?.placeName)
+        assertEquals(16.0392, location?.latitude ?: 0.0, 0.0001)
+        assertEquals(108.2275, location?.longitude ?: 0.0, 0.0001)
     }
 }

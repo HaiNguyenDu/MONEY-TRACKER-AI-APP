@@ -145,7 +145,33 @@
     <string name="home_monthly_budget">Ngân sách tháng</string>
     <string name="home_recent_transactions">Giao dịch gần đây</string>
     <string name="home_spending_locations">Địa điểm chi tiêu</string>
+    <string name="home_no_transaction_locations">Tháng này chưa có giao dịch có địa điểm</string>
     <string name="home_view_full_map">Xem bản đồ</string>
+    <string name="place_search_title">Chọn địa điểm</string>
+    <string name="place_search_subtitle">Tìm địa chỉ hoặc địa điểm</string>
+    <string name="place_search_placeholder">Tìm địa chỉ, cửa hàng hoặc địa điểm...</string>
+    <string name="place_search_empty_title">Tìm địa điểm</string>
+    <string name="place_search_empty_description">Thêm địa điểm để giao dịch dễ nhớ hơn.</string>
+    <string name="place_search_no_results_title">Không tìm thấy địa điểm</string>
+    <string name="place_search_no_results_description">Thử nhập địa chỉ hoặc tên địa điểm cụ thể hơn.</string>
+    <string name="place_search_clear_search">Xóa tìm kiếm</string>
+    <string name="place_search_error_title">Không thể tải địa điểm</string>
+    <string name="place_search_error_description">Vui lòng kiểm tra kết nối và thử lại.</string>
+    <string name="place_search_loading">Đang tìm...</string>
+    <plurals name="place_search_results_count">
+        <item quantity="one">Tìm thấy %d địa điểm</item>
+        <item quantity="other">Tìm thấy %d địa điểm</item>
+    </plurals>
+    <string name="place_search_current_location">Địa điểm hiện tại</string>
+    <string name="place_search_change">Đổi</string>
+    <string name="place_search_clear_location">Xóa địa điểm</string>
+    <string name="place_search_selected">Đã chọn</string>
+    <string name="place_search_clear">Xóa</string>
+    <string name="place_search_use_location">Dùng địa điểm này</string>
+    <string name="place_search_choose_location">Chọn một địa điểm</string>
+    <string name="place_search_validation_message">Thử địa chỉ hoặc tên địa điểm khác.</string>
+    <string name="place_search_detail_not_found">Địa điểm này không còn khả dụng. Hãy thử địa điểm khác.</string>
+    <string name="place_search_detail_error">Không thể tải chi tiết địa điểm. Hãy thử kết quả khác.</string>
     <string name="home_cd_avatar">Ảnh đại diện hồ sơ</string>
     <string name="home_cd_notifications">Mở thông báo</string>
     <string name="home_cd_wallet_card">Biểu tượng ví</string>
@@ -160,6 +186,9 @@
     <string name="transaction_all">Tất cả</string>
     <string name="transaction_income">Thu nhập</string>
     <string name="transaction_expense">Chi tiêu</string>
+    <string name="transaction_badge_in">THU</string>
+    <string name="transaction_badge_out">CHI</string>
+    <string name="transaction_badge_off">TẮT</string>
     <string name="transaction_net_balance">Số dư ròng</string>
     <string name="transaction_filter_wallet">Ví</string>
     <string name="transaction_filter_category">Danh mục</string>
@@ -239,6 +268,7 @@
     <string name="add_transaction_expense">Chi tiêu</string>
     <string name="add_transaction_income">Thu nhập</string>
     <string name="add_transaction_title_merchant">Tiêu đề / Cửa hàng</string>
+    <string name="add_transaction_title_merchant_placeholder">Cửa hàng tạp hóa</string>
     <string name="add_transaction_wallet">Ví</string>
     <string name="add_transaction_category">Danh mục</string>
     <string name="add_transaction_date_time">Ngày &amp; giờ</string>
@@ -296,6 +326,17 @@
     <string name="add_transaction_location">Địa điểm</string>
     <string name="add_transaction_add_location">Thêm địa điểm</string>
     <string name="add_transaction_location_hint">Gắn địa điểm cho giao dịch này</string>
+    <string name="add_transaction_change_location">Đổi</string>
+    <string name="add_transaction_remove_location">Xóa</string>
+    <string-array name="calendar_weekdays_short">
+        <item>CN</item>
+        <item>T2</item>
+        <item>T3</item>
+        <item>T4</item>
+        <item>T5</item>
+        <item>T6</item>
+        <item>T7</item>
+    </string-array>
     <string name="add_transaction_exclude_from_reports">Không tính vào báo cáo</string>
     <string name="add_transaction_exclude_description">Giao dịch này sẽ không ảnh hưởng đến ngân sách và phân tích.</string>
     <string name="add_transaction_save">Lưu giao dịch</string>
@@ -303,6 +344,22 @@
     <string name="add_transaction_error_wallet_required">Vui lòng chọn ví.</string>
     <string name="add_transaction_error_category_required">Vui lòng chọn danh mục.</string>
     <string name="add_transaction_error_date_required">Vui lòng chọn ngày giao dịch.</string>
+    <string name="date_time_picker_title">Chọn ngày &amp; giờ</string>
+    <string name="date_time_picker_subtitle">Đặt đúng thời điểm giao dịch phát sinh.</string>
+    <string name="date_time_picker_time">Giờ</string>
+    <string name="date_time_picker_time_subtitle">Chỉnh giờ và phút chính xác.</string>
+    <string name="date_time_picker_hour">Giờ</string>
+    <string name="date_time_picker_minute">Phút</string>
+    <string name="date_time_picker_morning">Sáng</string>
+    <string name="date_time_picker_noon">Trưa</string>
+    <string name="date_time_picker_evening">Tối</string>
+    <string name="date_time_picker_cancel">Hủy</string>
+    <string name="date_time_picker_apply">Áp dụng</string>
+    <string name="date_time_picker_cd_close">Đóng bộ chọn ngày giờ</string>
+    <string name="date_time_picker_cd_previous_month">Tháng trước</string>
+    <string name="date_time_picker_cd_next_month">Tháng sau</string>
+    <string name="date_time_picker_increase">Tăng %1$s</string>
+    <string name="date_time_picker_decrease">Giảm %1$s</string>
     <string name="edit_transaction_title">Sửa giao dịch</string>
     <string name="edit_transaction_subtitle">Cập nhật chi tiết giao dịch</string>
     <string name="edit_transaction_save_changes">Lưu thay đổi</string>
@@ -444,6 +501,7 @@
     <string name="ai_draft_items">Món</string>
     <string name="ai_save">Lưu</string>
     <string name="ai_saved">Đã lưu</string>
+    <string name="ai_status_review">Xem lại</string>
     <string name="ai_view_transaction">Xem giao dịch</string>
     <string name="ai_discard">Bỏ</string>
     <string name="ai_discarded">Đã bỏ</string>
@@ -462,6 +520,8 @@
     </plurals>
     <string name="ai_transaction_items_more">+%1$d món nữa</string>
     <string name="ai_location_detected">Đã nhận diện địa điểm</string>
+    <string name="ai_map_preview_unavailable">Không tải được bản đồ xem trước</string>
+    <string name="ai_transaction_location_marker">Điểm vị trí giao dịch</string>
     <string name="ai_draft_confirmed">Đã xác nhận nháp AI và tạo giao dịch.</string>
     <string name="ai_draft_rejected">Đã từ chối nháp AI.</string>
     <string name="ai_draft_confirm_failed">Không thể xác nhận nháp AI này.</string>
@@ -479,7 +539,7 @@
     <string name="ai_loading_older_messages">Đang tải tin nhắn cũ...</string>
     <string name="ai_budget_draft_label">Nháp ngân sách</string>
     <string name="ai_budget_draft_subtitle">Ngân sách tháng do AI gợi ý</string>
-    <string name="ai_save_budget">Lưu ngân sách</string>
+    <string name="ai_save_budget">Lưu</string>
     <string name="ai_view_budget">Xem ngân sách</string>
     <string name="ai_budget_progress_placeholder">Tiến độ chi tiêu sẽ hiển thị sau khi lưu</string>
     <string name="ai_budget_auto_create_off_title">Tự tạo kỳ tiếp theo</string>

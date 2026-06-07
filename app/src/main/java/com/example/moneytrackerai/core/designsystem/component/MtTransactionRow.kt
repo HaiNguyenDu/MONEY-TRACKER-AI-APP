@@ -17,8 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.moneytrackerai.core.designsystem.MtColors
@@ -39,6 +41,7 @@ fun MtTransactionRow(
     icon: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    val semanticColor = if (isIncome) MtColors.Success else MtColors.Danger
     val rowModifier = if (onClick != null) {
         modifier.clickable(onClick = onClick)
     } else {
@@ -48,11 +51,11 @@ fun MtTransactionRow(
     MtCard(
         modifier = rowModifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 72.dp),
-        containerColor = MtColors.SurfaceCardAlt,
+            .defaultMinSize(minHeight = 68.dp),
+        containerColor = MtColors.SurfaceCardAlt.copy(alpha = 0.94f),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
             horizontal = MtSpacing.md,
-            vertical = MtSpacing.sm,
+            vertical = MtSpacing.xs,
         ),
     ) {
         Row(
@@ -61,15 +64,9 @@ fun MtTransactionRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(42.dp)
                     .clip(MtShapes.pill)
-                    .background(
-                        if (isIncome) {
-                            MtColors.Success.copy(alpha = 0.16f)
-                        } else {
-                            MtColors.Danger.copy(alpha = 0.16f)
-                        }
-                    ),
+                    .background(semanticColor.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center,
             ) {
                 if (icon != null) {
@@ -79,18 +76,18 @@ fun MtTransactionRow(
                     Icon(
                         painter = painterResource(id = categoryIcon.drawableRes),
                         contentDescription = categoryLabel,
-                        tint = if (isIncome) MtColors.Success else MtColors.Danger,
-                        modifier = Modifier.size(26.dp),
+                        tint = Color.Unspecified,
+                        modifier = Modifier.size(22.dp),
                     )
                 } else {
                     Text(
                         text = categoryLabel?.take(1).orEmpty(),
-                        color = if (isIncome) MtColors.Success else MtColors.Danger,
+                        color = semanticColor,
                         style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(MtSpacing.md))
+            Spacer(modifier = Modifier.width(MtSpacing.sm))
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(MtSpacing.xxs),
@@ -99,19 +96,25 @@ fun MtTransactionRow(
                     text = title,
                     color = MtColors.TextPrimary,
                     style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
                     color = MtColors.TextMuted,
                     style = MtTypography.caption,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(modifier = Modifier.width(MtSpacing.sm))
             Text(
                 text = amount,
-                color = if (isIncome) MtColors.Success else MtColors.Danger,
+                color = semanticColor,
                 style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

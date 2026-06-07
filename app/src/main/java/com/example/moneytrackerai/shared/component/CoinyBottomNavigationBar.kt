@@ -57,18 +57,18 @@ fun CoinyBottomNavigationBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(88.dp),
+            .height(82.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(62.dp)
+                .height(58.dp)
                 .shadow(
-                    elevation = 18.dp,
+                    elevation = 14.dp,
                     shape = MtShapes.pill,
-                    ambientColor = MtColors.Primary.copy(alpha = 0.22f),
-                    spotColor = MtColors.SecondaryAccent.copy(alpha = 0.16f),
+                    ambientColor = MtColors.Primary.copy(alpha = 0.18f),
+                    spotColor = MtColors.SecondaryAccent.copy(alpha = 0.12f),
                 ),
             shape = MtShapes.pill,
             color = MtColors.SurfaceCardAlt.copy(alpha = 0.96f),
@@ -93,7 +93,7 @@ fun CoinyBottomNavigationBar(
                     contentDescription = walletContentDescription,
                     onClick = onWalletClick,
                 )
-                Spacer(modifier = Modifier.width(58.dp))
+                Spacer(modifier = Modifier.width(54.dp))
                 BottomNavIconButton(
                     selected = selectedRoute == TransactionsRoute,
                     iconRes = R.drawable.ic_report,
@@ -140,15 +140,15 @@ private fun BottomNavIconButton(
 
     Box(
         modifier = Modifier
-            .width(54.dp)
-            .height(62.dp),
+            .width(52.dp)
+            .height(58.dp),
         contentAlignment = Alignment.Center,
     ) {
         IconButton(
             onClick = onClick,
             modifier = Modifier
                 .align(Alignment.Center)
-                .size(50.dp),
+                .size(46.dp),
         ) {
             Icon(
                 painter = painterResource(id = iconRes),
@@ -158,7 +158,7 @@ private fun BottomNavIconButton(
                 } else {
                     MtColors.TextSecondary.copy(alpha = iconAlpha)
                 },
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(21.dp),
             )
         }
 
@@ -168,7 +168,7 @@ private fun BottomNavIconButton(
             exit = fadeOut(animationSpec = tween(250)),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .offset(y = (-6).dp),
+                .offset(y = (-5).dp),
         ) {
             Box(
                 modifier = Modifier
@@ -206,13 +206,13 @@ private fun AiChatButton(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .size(58.dp)
+            .size(54.dp)
             .scale(scale)
             .shadow(
-                elevation = 20.dp,
+                elevation = 16.dp,
                 shape = MtShapes.pill,
-                ambientColor = MtColors.Primary.copy(alpha = 0.4f),
-                spotColor = MtColors.SecondaryAccent.copy(alpha = 0.28f),
+                ambientColor = MtColors.Primary.copy(alpha = 0.32f),
+                spotColor = MtColors.SecondaryAccent.copy(alpha = 0.22f),
             ),
         shape = MtShapes.pill,
         color = Color.Transparent,
@@ -234,11 +234,13 @@ private fun AiChatButton(
                 painter = painterResource(id = R.drawable.ic_nav_ai_chat),
                 contentDescription = contentDescription,
                 tint = MtColors.White,
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(24.dp),
             )
         }
     }
 }
+
+val CoinyBottomNavContentPadding = 260.dp
 
 private const val HomeRoute = "home"
 private const val WalletRoute = "transactions"

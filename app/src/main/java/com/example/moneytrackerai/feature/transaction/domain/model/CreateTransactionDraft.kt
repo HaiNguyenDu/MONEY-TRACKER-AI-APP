@@ -1,5 +1,6 @@
 package com.example.moneytrackerai.feature.transaction.domain.model
 
+import com.example.moneytrackerai.feature.location.domain.model.TransactionLocation
 import java.math.BigDecimal
 
 data class CreateTransactionDraft(
@@ -20,6 +21,7 @@ data class CreateTransactionDraft(
     val categoryId: String?,
     val locationId: String?,
     val placeId: String?,
+    val location: TransactionLocation?,
     val items: List<CreateTransactionItemDraft>,
 )
 
@@ -40,6 +42,8 @@ data class UpdateTransactionDraft(
     val categoryId: String?,
     val locationId: String?,
     val placeId: String?,
+    val location: TransactionLocation?,
+    val isLocationTouched: Boolean,
     val items: List<CreateTransactionItemDraft>,
 )
 

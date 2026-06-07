@@ -58,6 +58,7 @@ import com.example.moneytrackerai.feature.profile.presentation.component.Profile
 import com.example.moneytrackerai.core.designsystem.MtTypography
 import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.Color
+import com.example.moneytrackerai.shared.component.CoinyBottomNavContentPadding
 
 @Composable
 fun ProfileScreen(
@@ -80,7 +81,7 @@ fun ProfileScreen(
                 start = MtSpacing.xl,
                 end = MtSpacing.xl,
                 top = MtSpacing.lg,
-                bottom = 124.dp,
+                bottom = CoinyBottomNavContentPadding,
             ),
         ) {
             item {

@@ -14,7 +14,7 @@ import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiBillScanRequ
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiChatRequestDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.ConfirmAiBudgetDraftRequestDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.ConfirmAiDraftRequestDto
-import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.AiTransactionDraftLocationDto
+import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.UpdateAiBudgetDraftRequestDto
 import com.example.moneytrackerai.feature.ai_chat.data.remote.dto.UpdateAiTransactionDraftRequestDto
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiChatResponse
 import com.example.moneytrackerai.feature.ai_chat.domain.model.AiConversationHistory
@@ -25,8 +25,12 @@ import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiBudgetDr
 import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiDraftOverride
 import com.example.moneytrackerai.feature.ai_chat.domain.model.ConfirmAiDraftResult
 import com.example.moneytrackerai.feature.ai_chat.domain.model.RejectAiDraftResult
+import com.example.moneytrackerai.feature.ai_chat.domain.model.UpdateAiBudgetDraftOverride
 import com.example.moneytrackerai.feature.ai_chat.domain.model.UpdateAiTransactionDraftOverride
 import com.example.moneytrackerai.feature.ai_chat.domain.repository.AiChatRepository
+import com.google.gson.JsonNull
+import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 import javax.inject.Inject
 
 class AiChatRepositoryImpl @Inject constructor(
@@ -133,6 +137,13 @@ class AiChatRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getTransactionDraft(draftId: String): AppResult<AiChatResponse> {
+        return when (val result = remoteDataSource.transactionDraft(draftId)) {
+            is AppResult.Success -> AppResult.Success(result.data.toAiChatResponse())
+            is AppResult.Error -> result
+        }
+    }
+
     override suspend fun updateTransactionDraft(
         draftId: String,
         override: UpdateAiTransactionDraftOverride,
@@ -149,13 +160,10 @@ class AiChatRepositoryImpl @Inject constructor(
                     currencyCode = override.currencyCode?.trim()?.takeIf { it.isNotEmpty() },
                     transactionDate = override.transactionDate?.trim()?.takeIf { it.isNotEmpty() },
                     note = override.note,
-                    location = override.location?.let { location ->
-                        AiTransactionDraftLocationDto(
-                            placeName = location.placeName,
-                            address = location.address,
-                            latitude = location.latitude,
-                            longitude = location.longitude,
-                        )
+                    location = when {
+                        override.clearLocation -> JsonNull.INSTANCE
+                        override.location != null -> override.location.toRequestJson()
+                        else -> null
                     },
                 ),
             )
@@ -195,11 +203,68 @@ class AiChatRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getBudgetDraft(draftId: String): AppResult<AiChatResponse> {
+        return when (val result = remoteDataSource.budgetDraft(draftId)) {
+            is AppResult.Success -> AppResult.Success(result.data.toAiChatResponse())
+            is AppResult.Error -> result
+        }
+    }
+
+    override suspend fun updateBudgetDraft(
+        draftId: String,
+        override: UpdateAiBudgetDraftOverride,
+    ): AppResult<AiChatResponse> {
+        return when (
+            val result = remoteDataSource.updateBudgetDraft(
+                draftId = draftId,
+                request = UpdateAiBudgetDraftRequestDto(
+                    name = override.name?.trim()?.takeIf { it.isNotEmpty() },
+                    amount = override.amount?.trim()?.takeIf { it.isNotEmpty() },
+                    currencyCode = override.currencyCode?.trim()?.takeIf { it.isNotEmpty() },
+                    startDate = override.startDate?.trim()?.takeIf { it.isNotEmpty() },
+                    endDate = override.endDate?.trim()?.takeIf { it.isNotEmpty() },
+                    categoryId = override.categoryId
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let(::JsonPrimitive)
+                        ?: JsonNull.INSTANCE,
+                ),
+            )
+        ) {
+            is AppResult.Success -> AppResult.Success(result.data.toAiChatResponse())
+            is AppResult.Error -> result
+        }
+    }
+
     override suspend fun getLocalDraftStates(): Map<String, AiDraftState> {
         return draftStateLocalDataSource.getDraftStates()
     }
 
     override suspend fun saveLocalDraftState(state: AiDraftState) {
         draftStateLocalDataSource.saveDraftState(state)
+    }
+}
+
+private fun com.example.moneytrackerai.feature.ai_chat.domain.model.AiTransactionDraftLocation.toRequestJson(): JsonObject {
+    return JsonObject().apply {
+        placeName?.trim()?.takeIf { it.isNotEmpty() }?.let { addProperty("placeName", it) }
+        address?.trim()?.takeIf { it.isNotEmpty() }?.let { addProperty("address", it) }
+        latitude?.let { addProperty("latitude", it) }
+        longitude?.let { addProperty("longitude", it) }
+        externalPlaceId?.trim()?.takeIf { it.isNotEmpty() }?.let { addProperty("externalPlaceId", it) }
+        provider?.trim()?.takeIf { it.isNotEmpty() }?.let { addProperty("provider", it) }
+        addProperty("source", source.toBackendLocationSource())
+    }
+}
+
+private fun String?.toBackendLocationSource(): String {
+    return when (this?.trim()) {
+        "MANUAL_SEARCH",
+        "AI_TEXT_EXTRACTED",
+        "BILL_EXTRACTED",
+        "CURRENT_LOCATION",
+        "MANUAL_PICK",
+        "MERCHANT_INFERRED" -> this.trim()
+        else -> "MANUAL_SEARCH"
     }
 }

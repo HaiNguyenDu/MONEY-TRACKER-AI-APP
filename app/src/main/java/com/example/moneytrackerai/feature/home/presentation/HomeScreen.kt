@@ -19,6 +19,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -40,6 +44,7 @@ import com.example.moneytrackerai.feature.home.presentation.component.RecentTran
 import com.example.moneytrackerai.feature.home.presentation.component.SpendingLocationMapPreview
 import com.example.moneytrackerai.feature.home.presentation.component.TotalBalanceCard
 import com.example.moneytrackerai.feature.home.presentation.component.WalletHorizontalList
+import com.example.moneytrackerai.shared.component.CoinyBottomNavContentPadding
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerBottomSheet
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerMode
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerResult
@@ -53,6 +58,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    var isMapGestureActive by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -72,10 +78,11 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
+            userScrollEnabled = !isMapGestureActive,
             verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 top = MtSpacing.lg,
-                bottom = 116.dp,
+                bottom = CoinyBottomNavContentPadding,
             ),
         ) {
             item {
@@ -177,8 +184,13 @@ fun HomeScreen(
             }
             item {
                 SpendingLocationMapPreview(
-                    onViewFullMapClick = {
-                        onEvent(HomeUiEvent.OnViewFullMapClick)
+                    transactions = uiState.mapTransactions,
+                    mapCenter = uiState.mapCenter,
+                    onTransactionClick = { transactionId ->
+                        onEvent(HomeUiEvent.OnTransactionClick(transactionId))
+                    },
+                    onMapGestureActiveChange = { active ->
+                        isMapGestureActive = active
                     },
                 )
             }

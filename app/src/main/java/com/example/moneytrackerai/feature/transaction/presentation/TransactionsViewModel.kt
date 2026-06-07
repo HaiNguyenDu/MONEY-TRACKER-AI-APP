@@ -1,10 +1,14 @@
 package com.example.moneytrackerai.feature.transaction.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.event.AppDataChangeBus
+import com.example.moneytrackerai.core.event.AppDataChangeEvent
 import com.example.moneytrackerai.core.model.Category
 import com.example.moneytrackerai.core.model.CategoryType
+import com.example.moneytrackerai.core.navigation.AppRoute
 import com.example.moneytrackerai.feature.category.domain.usecase.GetCategoriesUseCase
 import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionPeriod
@@ -24,23 +28,40 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import javax.inject.Inject
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     private val getTransactionsUseCase: GetTransactionsUseCase,
     private val getWalletsUseCase: GetWalletsUseCase,
     private val getCategoriesUseCase: GetCategoriesUseCase,
+    private val appDataChangeBus: AppDataChangeBus,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(TransactionsUiState())
+    private val initialWalletId: String = savedStateHandle
+        .get<String>(AppRoute.Transactions.WalletIdArg)
+        .orEmpty()
+
+    private val _uiState = MutableStateFlow(
+        TransactionsUiState(
+            selectedWalletId = initialWalletId.takeIf { it.isNotBlank() },
+        )
+    )
     val uiState = _uiState.asStateFlow()
 
     private val _effect = Channel<TransactionsUiEffect>(Channel.BUFFERED)
@@ -50,9 +71,14 @@ class TransactionsViewModel @Inject constructor(
     private var currentPage: Int = 1
     private var canLoadMore: Boolean = false
     private var isPageRequestInFlight: Boolean = false
+    private var pendingRefreshAfterInFlight: Boolean = false
     private var searchJob: Job? = null
 
     init {
+        observeDataChanges()
+        if (initialWalletId.isNotBlank()) {
+            loadWalletsForFilter()
+        }
         loadTransactions()
     }
 
@@ -215,6 +241,26 @@ class TransactionsViewModel @Inject constructor(
         loadTransactions(refresh = true)
     }
 
+    @OptIn(FlowPreview::class)
+    private fun observeDataChanges() {
+        appDataChangeBus.events
+            .filter { event ->
+                event is AppDataChangeEvent.TransactionChanged ||
+                    event is AppDataChangeEvent.CategoryChanged ||
+                    event is AppDataChangeEvent.WalletChanged
+            }
+            .debounce(DataChangeDebounceMillis)
+            .onEach { event ->
+                when (event) {
+                    is AppDataChangeEvent.CategoryChanged -> loadCategoriesForFilter(force = true)
+                    is AppDataChangeEvent.WalletChanged -> loadWalletsForFilter(force = true)
+                    else -> Unit
+                }
+                loadTransactions(refresh = true)
+            }
+            .launchIn(viewModelScope)
+    }
+
     private fun loadMore() {
         if (!canLoadMore || isPageRequestInFlight || uiState.value.searchQuery.length > MaxSearchLength) {
             return
@@ -227,7 +273,12 @@ class TransactionsViewModel @Inject constructor(
         append: Boolean = false,
         refresh: Boolean = false,
     ) {
-        if (isPageRequestInFlight) return
+        if (isPageRequestInFlight) {
+            if (!append) {
+                pendingRefreshAfterInFlight = true
+            }
+            return
+        }
         val state = uiState.value
         val initialLoad = loadedTransactions.isEmpty() && !append
         viewModelScope.launch {
@@ -290,23 +341,24 @@ class TransactionsViewModel @Inject constructor(
                 }
             }
             isPageRequestInFlight = false
+            if (pendingRefreshAfterInFlight) {
+                pendingRefreshAfterInFlight = false
+                loadTransactions(refresh = true)
+            }
         }
     }
 
-    private fun rebuildUi(
+    private suspend fun rebuildUi(
         isLoading: Boolean = uiState.value.isLoading,
         isRefreshing: Boolean = uiState.value.isRefreshing,
         isLoadingMore: Boolean = uiState.value.isLoadingMore,
         canLoadMore: Boolean = uiState.value.canLoadMore,
     ) {
-        val income = loadedTransactions
-            .filter { it.type == TransactionType.Income }
-            .fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() }
-        val expense = loadedTransactions
-            .filter { it.type == TransactionType.Expense || it.type == TransactionType.Transfer }
-            .fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() }
-        val net = income - expense
-        val currencyCode = loadedTransactions.firstOrNull()?.currencyCode ?: "VND"
+        val state = uiState.value
+        val transactions = loadedTransactions
+        val snapshot = withContext(Dispatchers.Default) {
+            transactions.toUiSnapshot(state.selectedSortOption)
+        }
 
         _uiState.update {
             it.copy(
@@ -315,15 +367,32 @@ class TransactionsViewModel @Inject constructor(
                 isLoadingMore = isLoadingMore,
                 canLoadMore = canLoadMore,
                 error = null,
-                incomeTotal = income.formatMoney(currencyCode, signed = true),
-                expenseTotal = "-${expense.formatMoney(currencyCode)}",
-                netBalance = net.formatMoney(currencyCode, signed = true),
-                isNetPositive = net >= BigDecimal.ZERO,
-                aiInsight = loadedTransactions.topExpenseCategoryInsight(),
-                groups = loadedTransactions.sortedForUi(it.selectedSortOption).toDateGroups(),
+                incomeTotal = snapshot.incomeTotal,
+                expenseTotal = snapshot.expenseTotal,
+                netBalance = snapshot.netBalance,
+                isNetPositive = snapshot.isNetPositive,
+                aiInsight = snapshot.aiInsight,
+                groups = snapshot.groups,
                 activeFilterCount = activeFilterCount(it),
             )
         }
+    }
+
+    private fun List<Transaction>.toUiSnapshot(sortOption: TransactionSortOption): TransactionsUiSnapshot {
+        val income = filter { it.type == TransactionType.Income }
+            .fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() }
+        val expense = filter { it.type == TransactionType.Expense || it.type == TransactionType.Transfer }
+            .fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() }
+        val net = income - expense
+        val currencyCode = firstOrNull()?.currencyCode ?: "VND"
+        return TransactionsUiSnapshot(
+            incomeTotal = income.formatMoney(currencyCode, signed = true),
+            expenseTotal = "-${expense.formatMoney(currencyCode)}",
+            netBalance = net.formatMoney(currencyCode, signed = true),
+            isNetPositive = net >= BigDecimal.ZERO,
+            aiInsight = topExpenseCategoryInsight(),
+            groups = sortedForUi(sortOption).toDateGroups(),
+        )
     }
 
     private fun List<Transaction>.toDateGroups(): List<TransactionDateGroupUiModel> {
@@ -342,7 +411,7 @@ class TransactionsViewModel @Inject constructor(
             .let { if (isIncome) it else "-$it" }
         return TransactionUiModel(
             id = id,
-            title = title.ifBlank { categoryName ?: if (isIncome) "Income" else "Expense" },
+            title = title.ifBlank { categoryName ?: if (isIncome) "Thu nhập" else "Chi tiêu" },
             subtitle = listOfNotNull(categoryName, walletName).joinToString(" - "),
             note = note?.takeIf { it.isNotBlank() },
             amount = displayAmount,
@@ -356,23 +425,23 @@ class TransactionsViewModel @Inject constructor(
     }
 
     private fun Transaction.dateGroupLabel(): String {
-        val calendar = occurredAt.toCalendar() ?: return "OTHER"
+        val calendar = occurredAt.toCalendar() ?: return "KHÁC"
         val today = Calendar.getInstance()
         val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
         return when {
-            calendar.sameDay(today) -> "TODAY"
-            calendar.sameDay(yesterday) -> "YESTERDAY"
+            calendar.sameDay(today) -> "HÔM NAY"
+            calendar.sameDay(yesterday) -> "HÔM QUA"
             else -> SimpleDateFormat("MMM d, yyyy", Locale.US).format(calendar.time).uppercase(Locale.US)
         }
     }
 
     private fun List<Transaction>.topExpenseCategoryInsight(): String {
         val top = filter { it.type == TransactionType.Expense }
-            .groupBy { it.categoryName ?: "Spending" }
+            .groupBy { it.categoryName ?: "Chi tiêu" }
             .maxByOrNull { entry -> entry.value.fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() } }
             ?.key
-            ?: "Spending"
-        return "$top is your top loaded expense for this period."
+            ?: "Chi tiêu"
+        return "$top đang là danh mục chi tiêu nhiều nhất kỳ này."
     }
 
     private fun loadWalletsForFilter(force: Boolean = false) {
@@ -591,9 +660,19 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
+    private data class TransactionsUiSnapshot(
+        val incomeTotal: String,
+        val expenseTotal: String,
+        val netBalance: String,
+        val isNetPositive: Boolean,
+        val aiInsight: String,
+        val groups: List<TransactionDateGroupUiModel>,
+    )
+
     private companion object {
         const val PageLimit = 30
         const val SearchDebounceMillis = 300L
+        const val DataChangeDebounceMillis = 250L
         const val MaxSearchLength = 120
     }
 }

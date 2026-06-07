@@ -188,6 +188,7 @@ fun JsonElement.toAiConversationPage(): AiConversationPage {
 }
 
 private fun AiTransactionDraftDto.toDomain(): AiTransactionDraft {
+    val resolvedLocation = location?.toDomain() ?: toFallbackLocation()
     return AiTransactionDraft(
         id = id,
         source = source,
@@ -216,7 +217,24 @@ private fun AiTransactionDraftDto.toDomain(): AiTransactionDraft {
         address = address,
         latitude = latitude,
         longitude = longitude,
-        location = location?.toDomain(),
+        location = resolvedLocation,
+    )
+}
+
+private fun AiTransactionDraftDto.toFallbackLocation(): AiTransactionDraftLocation? {
+    val hasLocationData = !placeName.isNullOrBlank() ||
+        !address.isNullOrBlank() ||
+        latitude != null ||
+        longitude != null
+    if (!hasLocationData) return null
+    return AiTransactionDraftLocation(
+        placeName = placeName,
+        address = address,
+        latitude = latitude,
+        longitude = longitude,
+        externalPlaceId = null,
+        provider = null,
+        source = source,
     )
 }
 
@@ -226,6 +244,9 @@ private fun AiTransactionDraftLocationDto.toDomain(): AiTransactionDraftLocation
         address = address,
         latitude = latitude,
         longitude = longitude,
+        externalPlaceId = externalPlaceId,
+        provider = provider,
+        source = source,
     )
 }
 
@@ -247,7 +268,7 @@ private fun AiConversationMessageDto.toDomain(): AiConversationMessage {
     val dataObject = dataElement?.takeIf { it.isJsonObject }?.asJsonObject
     val draftObject = metadataObject.draftObject()
     val draft = draftObject?.toAiTransactionDraftDto()?.toDomain()
-    val intent = AiIntent.fromRaw(metadataObject.stringMember("intent"))
+    val rawIntent = AiIntent.fromRaw(metadataObject.stringMember("intent"))
     val budgetDraftObject = metadataObject.budgetDraftObject()
         ?: dataObject?.budgetDraftObject()
     val restoredBudgetDraftId = metadataObject.stringMember("draftBudgetId")
@@ -262,6 +283,16 @@ private fun AiConversationMessageDto.toDomain(): AiConversationMessage {
         ?: restoredBudgetDraftId
         ?: draftObject?.stringMember("draftId")
     val hasRestoredDraft = draft != null || budgetDraft != null || !restoredDraftId.isNullOrBlank()
+    val restoredSuggestedOptions = dataElement.suggestedOptions().ifEmpty { metadataObject.suggestedOptions() }
+    val isRestoredClarification = rawIntent == AiIntent.Clarification ||
+        (
+            restoredSuggestedOptions.isNotEmpty() &&
+                requiresConfirmation == false &&
+                draftState == null
+            ) ||
+        dataObject?.looksLikePendingClarification() == true ||
+        metadataObject.looksLikePendingClarification()
+    val intent = if (isRestoredClarification) AiIntent.Clarification else rawIntent
     val legacyStatus = metadataObject.explicitDraftStatus()
         ?: dataElement.explicitDraftStatus()
         ?: draftObject?.explicitDraftStatus()
@@ -297,7 +328,7 @@ private fun AiConversationMessageDto.toDomain(): AiConversationMessage {
         draftTransaction = draft,
         draftBudget = budgetDraft,
         data = dataElement,
-        suggestedOptions = dataElement.suggestedOptions().ifEmpty { metadataObject.suggestedOptions() },
+        suggestedOptions = restoredSuggestedOptions,
         reportCards = dataElement.reportCards().ifEmpty { metadataObject.reportCards() },
         requiresConfirmation = requiresConfirmation == true,
         status = resolvedStatus,
@@ -371,7 +402,7 @@ private fun AiBudgetDraftDto.toDomain(
         status = resolvedStatus,
         canConfirm = allowsActions,
         canReject = allowsActions,
-        budgetId = null,
+        budgetId = budgetId?.takeIf { it.isNotBlank() },
     )
 }
 
@@ -386,13 +417,21 @@ private fun JsonElement.toAiChatResponseDto(): AiChatResponseDto {
         ?: dataObject?.objectMember("metadata")
         ?: root.objectMember("metadata")
     val draftObject = payload.draftObject()
+        ?: payload.takeIf { it.looksLikeTransactionDraft() }
         ?: metadata?.draftObject()
+        ?: metadata?.takeIf { it.looksLikeTransactionDraft() }
         ?: dataObject?.draftObject()
+        ?: dataObject?.takeIf { it.looksLikeTransactionDraft() }
         ?: root.draftObject()
+        ?: root.takeIf { it.looksLikeTransactionDraft() }
     val budgetDraftObject = payload.budgetDraftObject()
+        ?: payload.takeIf { it.looksLikeBudgetDraft() }
         ?: metadata?.budgetDraftObject()
+        ?: metadata?.takeIf { it.looksLikeBudgetDraft() }
         ?: dataObject?.budgetDraftObject()
+        ?: dataObject?.takeIf { it.looksLikeBudgetDraft() }
         ?: root.budgetDraftObject()
+        ?: root.takeIf { it.looksLikeBudgetDraft() }
     val resolvedIntent = payload.stringMember("intent")
         ?: metadata?.stringMember("intent")
         ?: root.stringMember("intent")
@@ -660,6 +699,8 @@ private fun JsonObject.toAiBudgetDraftDto(): AiBudgetDraftDto {
         id = source.stringMember("id")
             ?: source.stringMember("draftId")
             ?: source.stringMember("budgetDraftId"),
+        budgetId = source.stringMember("budgetId")
+            ?: budget?.stringId(),
         name = source.stringMember("name") ?: source.stringMember("title"),
         amount = source.stringMember("amount") ?: source.stringMember("limitAmount"),
         spentAmount = source.stringMember("spentAmount")
@@ -754,10 +795,10 @@ private fun JsonObject.toAiTransactionDraftDto(): AiTransactionDraftDto {
             ?: locationObject?.stringMember("name"),
         address = source.stringMember("address")
             ?: locationObject?.stringMember("address"),
-        latitude = source.doubleMember("latitude")
-            ?: locationObject?.doubleMember("latitude"),
-        longitude = source.doubleMember("longitude")
-            ?: locationObject?.doubleMember("longitude"),
+        latitude = source.latitudeMember()
+            ?: locationObject?.latitudeMember(),
+        longitude = source.longitudeMember()
+            ?: locationObject?.longitudeMember(),
         location = locationObject?.toAiTransactionDraftLocationDto(),
     )
 }
@@ -766,8 +807,11 @@ private fun JsonObject.toAiTransactionDraftLocationDto(): AiTransactionDraftLoca
     return AiTransactionDraftLocationDto(
         placeName = stringMember("placeName") ?: stringMember("name"),
         address = stringMember("address"),
-        latitude = doubleMember("latitude"),
-        longitude = doubleMember("longitude"),
+        latitude = latitudeMember(),
+        longitude = longitudeMember(),
+        externalPlaceId = stringMember("externalPlaceId") ?: stringMember("placeId"),
+        provider = stringMember("provider"),
+        source = stringMember("source"),
     )
 }
 
@@ -1015,6 +1059,36 @@ private fun JsonObject.draftObject(): JsonObject? {
         }
 }
 
+private fun JsonObject.looksLikeTransactionDraft(): Boolean {
+    return stringMember("transactionDate") != null ||
+        stringMember("occurredAt") != null ||
+        stringMember("totalAmount") != null ||
+        stringMember("merchantName") != null ||
+        stringMember("walletId") != null ||
+        (
+            stringMember("amount") != null &&
+                (
+                    stringMember("title") != null ||
+                        stringMember("name") != null ||
+                        stringMember("type") != null ||
+                        stringMember("categoryId") != null
+                    )
+            ) ||
+        arrayMemberRaw("items") != null
+}
+
+private fun JsonObject.looksLikePendingClarification(): Boolean {
+    val kind = stringMember("kind")?.lowercase()
+    val pendingAction = objectMember("pendingAction")
+    val pendingActionType = pendingAction?.stringMember("type")?.lowercase()
+    return kind == "pending_clarification" ||
+        kind == "clarification" ||
+        pendingAction?.arrayMemberRaw("missingFields") != null ||
+        pendingActionType?.contains("clarification") == true ||
+        pendingActionType?.contains("complete_transaction_draft") == true ||
+        pendingActionType?.contains("complete_budget_draft") == true
+}
+
 private fun JsonObject.budgetDraftObject(): JsonObject? {
     return objectMember("draftBudget")
         ?: objectMember("budgetDraft")
@@ -1033,7 +1107,39 @@ private fun JsonObject.budgetDraftObject(): JsonObject? {
         }
 }
 
+private fun JsonObject.looksLikeBudgetDraft(): Boolean {
+    return stringMember("periodType") != null ||
+        stringMember("startDate") != null ||
+        stringMember("endDate") != null ||
+        stringMember("limitAmount") != null ||
+        (
+            stringMember("amount") != null &&
+                (
+                    stringMember("name") != null ||
+                        stringMember("categoryId") != null ||
+                        stringMember("currencyCode") != null
+                    )
+            ) ||
+        stringMember("budgetId") != null
+}
+
 private fun JsonObject.arrayMemberRaw(name: String) = get(name)?.takeIf { it.isJsonArray }?.asJsonArray
+
+private fun JsonObject.latitudeMember(): Double? {
+    return doubleMember("latitude")
+        ?: doubleMember("lat")
+        ?: objectMember("coordinates")?.let { coordinates ->
+            coordinates.doubleMember("latitude") ?: coordinates.doubleMember("lat")
+        }
+}
+
+private fun JsonObject.longitudeMember(): Double? {
+    return doubleMember("longitude")
+        ?: doubleMember("lng")
+        ?: objectMember("coordinates")?.let { coordinates ->
+            coordinates.doubleMember("longitude") ?: coordinates.doubleMember("lng")
+        }
+}
 
 private fun JsonObject?.imageUrlList(): List<String> {
     val source = this ?: return emptyList()

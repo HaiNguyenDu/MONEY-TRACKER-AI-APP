@@ -35,6 +35,7 @@ import com.example.moneytrackerai.feature.budget_report.presentation.component.B
 import com.example.moneytrackerai.feature.budget_report.presentation.component.CategoryBudgetCard
 import com.example.moneytrackerai.feature.budget_report.presentation.component.CategoryBudgetSectionHeader
 import com.example.moneytrackerai.feature.budget_report.presentation.component.CreateBudgetCard
+import com.example.moneytrackerai.shared.component.CoinyBottomNavContentPadding
 
 @Composable
 fun BudgetScreen(
@@ -107,7 +108,7 @@ fun BudgetScreen(
                         start = MtSpacing.xl,
                         top = MtSpacing.xl,
                         end = MtSpacing.xl,
-                        bottom = 132.dp,
+                        bottom = CoinyBottomNavContentPadding,
                     ),
                 ) {
                     item {

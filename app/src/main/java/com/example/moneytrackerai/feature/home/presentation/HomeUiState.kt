@@ -29,6 +29,8 @@ data class HomeUiState(
     val wallets: List<HomeWalletUiModel> = emptyList(),
     val quickActions: List<HomeQuickActionUiModel> = defaultQuickActions,
     val transactions: List<HomeTransactionUiModel> = emptyList(),
+    val mapTransactions: List<HomeMapTransactionUiModel> = emptyList(),
+    val mapCenter: HomeMapCenterUiModel = HomeMapCenterUiModel(),
     val budgetRemaining: String = "No monthly budget yet",
     val budgetProgress: Float = 0f,
     val budgetWarningCount: Int = 0,
@@ -68,6 +70,23 @@ data class HomeTransactionUiModel(
     val amount: String,
     val categoryIconKey: String,
     val isIncome: Boolean,
+)
+
+data class HomeMapTransactionUiModel(
+    val id: String,
+    val title: String,
+    val dateText: String,
+    val amountText: String,
+    val typeText: String,
+    val isIncome: Boolean,
+    val latitude: Double,
+    val longitude: Double,
+)
+
+data class HomeMapCenterUiModel(
+    val latitude: Double = 16.0471,
+    val longitude: Double = 108.2068,
+    val isDeviceLocation: Boolean = false,
 )
 
 enum class HomeAccent {

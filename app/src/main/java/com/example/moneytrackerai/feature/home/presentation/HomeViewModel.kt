@@ -5,6 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.common.result.AppResult
 import com.example.moneytrackerai.core.datastore.SessionDataStore
+import com.example.moneytrackerai.core.event.AppDataChangeBus
+import com.example.moneytrackerai.core.event.AppDataChangeEvent
+import com.example.moneytrackerai.core.location.AppLocationRepository
+import com.example.moneytrackerai.core.location.AppLocationSource
 import com.example.moneytrackerai.feature.report.domain.model.ReportBudgetProgress
 import com.example.moneytrackerai.feature.report.domain.model.ReportCategorySummary
 import com.example.moneytrackerai.feature.report.domain.model.ReportOverview
@@ -28,9 +32,14 @@ import java.util.TimeZone
 import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -43,6 +52,8 @@ class HomeViewModel @Inject constructor(
     private val getWalletsUseCase: GetWalletsUseCase,
     private val getTransactionsUseCase: GetTransactionsUseCase,
     private val sessionDataStore: SessionDataStore,
+    private val appDataChangeBus: AppDataChangeBus,
+    private val appLocationRepository: AppLocationRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -52,6 +63,8 @@ class HomeViewModel @Inject constructor(
 
     init {
         observeSessionName()
+        observeAppLocation()
+        observeDataChanges()
         loadHomeData()
     }
 
@@ -127,6 +140,37 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    private fun observeAppLocation() {
+        appLocationRepository.locationState
+            .onEach { location ->
+                _uiState.update {
+                    it.copy(
+                        mapCenter = HomeMapCenterUiModel(
+                            latitude = location.latitude,
+                            longitude = location.longitude,
+                            isDeviceLocation = location.source == AppLocationSource.Device,
+                        )
+                    )
+                }
+            }
+            .launchIn(viewModelScope)
+    }
+
+    @OptIn(FlowPreview::class)
+    private fun observeDataChanges() {
+        appDataChangeBus.events
+            .filter { event ->
+                event is AppDataChangeEvent.TransactionChanged ||
+                    event is AppDataChangeEvent.BudgetChanged ||
+                    event is AppDataChangeEvent.WalletChanged ||
+                    event is AppDataChangeEvent.ReportsInvalidated ||
+                    event is AppDataChangeEvent.DashboardInvalidated
+            }
+            .debounce(DataChangeDebounceMillis)
+            .onEach { loadHomeData(refresh = true) }
+            .launchIn(viewModelScope)
+    }
+
     private fun changeMonth(delta: Int) {
         val state = uiState.value
         val calendar = Calendar.getInstance(UtcTimeZone, Locale.US).apply {
@@ -186,7 +230,7 @@ class HomeViewModel @Inject constructor(
                     startDate = range.startDate,
                     endDate = range.endDate,
                     page = 1,
-                    limit = 5,
+                    limit = HomeTransactionQueryLimit,
                 )
             }
 
@@ -224,7 +268,9 @@ class HomeViewModel @Inject constructor(
                             topExpenseCategory = transactions.topExpenseCategoryName(),
                             aiInsightText = "Reports are unavailable on this backend. Showing recent activity instead.",
                             wallets = wallets.mapIndexed { index, wallet -> wallet.toHomeUiModel(isFirst = index == 0) },
-                            transactions = transactions.map { transaction -> transaction.toHomeUiModel() },
+                            transactions = transactions.take(HomeRecentTransactionLimit)
+                                .map { transaction -> transaction.toHomeUiModel() },
+                            mapTransactions = transactions.mapNotNull { transaction -> transaction.toHomeMapUiModel() },
                             budgetRemaining = budget?.budgetRemainingLabel() ?: "No monthly budget yet",
                             budgetProgress = budget?.progressPercent?.toProgressFraction() ?: 0f,
                             budgetWarningCount = budget?.warningCount ?: 0,
@@ -262,7 +308,9 @@ class HomeViewModel @Inject constructor(
                     topExpenseCategory = overview.topExpenseCategory?.name ?: categories.firstOrNull()?.name,
                     aiInsightText = insightText(overview = overview, categories = categories, budget = budget),
                     wallets = wallets.mapIndexed { index, wallet -> wallet.toHomeUiModel(isFirst = index == 0) },
-                    transactions = transactions.map { transaction -> transaction.toHomeUiModel() },
+                    transactions = transactions.take(HomeRecentTransactionLimit)
+                        .map { transaction -> transaction.toHomeUiModel() },
+                    mapTransactions = transactions.mapNotNull { transaction -> transaction.toHomeMapUiModel() },
                     budgetRemaining = budget?.budgetRemainingLabel() ?: "No monthly budget yet",
                     budgetProgress = budget?.progressPercent?.toProgressFraction() ?: 0f,
                     budgetWarningCount = budget?.warningCount ?: 0,
@@ -377,6 +425,26 @@ class HomeViewModel @Inject constructor(
             amount = displayAmount,
             categoryIconKey = categoryIcon ?: if (isIncome) "salary" else "other_expense",
             isIncome = isIncome,
+        )
+    }
+
+    private fun Transaction.toHomeMapUiModel(): HomeMapTransactionUiModel? {
+        val location = location ?: return null
+        val latitude = location.latitude ?: return null
+        val longitude = location.longitude ?: return null
+        if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return null
+        val isIncome = type == TransactionType.Income
+        val displayAmount = amount.abs().formatMoney(currencyCode, signed = isIncome)
+            .let { if (isIncome) it else "-$it" }
+        return HomeMapTransactionUiModel(
+            id = id,
+            title = title.ifBlank { categoryName ?: if (isIncome) "Income" else "Expense" },
+            dateText = occurredAt.toDisplayDate() ?: "--",
+            amountText = displayAmount,
+            typeText = if (isIncome) "Income" else "Expense",
+            isIncome = isIncome,
+            latitude = latitude,
+            longitude = longitude,
         )
     }
 
@@ -528,5 +596,8 @@ class HomeViewModel @Inject constructor(
         private val Thousand = BigDecimal("1000")
         private val Million = BigDecimal("1000000")
         private val Billion = BigDecimal("1000000000")
+        private const val DataChangeDebounceMillis = 250L
+        private const val HomeRecentTransactionLimit = 5
+        private const val HomeTransactionQueryLimit = 100
     }
 }

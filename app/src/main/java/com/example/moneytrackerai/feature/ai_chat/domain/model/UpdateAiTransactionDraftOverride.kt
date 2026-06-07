@@ -10,4 +10,5 @@ data class UpdateAiTransactionDraftOverride(
     val transactionDate: String? = null,
     val note: String? = null,
     val location: AiTransactionDraftLocation? = null,
+    val clearLocation: Boolean = false,
 )

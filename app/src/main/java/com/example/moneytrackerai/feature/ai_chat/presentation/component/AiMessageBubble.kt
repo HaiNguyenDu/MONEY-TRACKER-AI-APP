@@ -4,10 +4,17 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,12 +41,13 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -58,6 +67,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -82,6 +92,7 @@ import com.example.moneytrackerai.feature.ai_chat.presentation.AiTransactionDraf
 import com.example.moneytrackerai.feature.ai_chat.presentation.AiTransactionDraftItemUiModel
 import com.example.moneytrackerai.feature.ai_chat.presentation.UploadStatusUiModel
 import com.example.moneytrackerai.feature.ai_chat.presentation.hasLocation
+import com.example.moneytrackerai.feature.ai_chat.presentation.transactionDraftLocationVisibility
 import java.net.URL
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -111,6 +122,8 @@ fun AiMessageBubble(
     onSuggestedOptionClick: (AiSuggestedOptionUiModel) -> Unit,
     onRetryMessageClick: (String) -> Unit,
     isLastestMessage: Boolean,
+    isTransactionDraftExpanded: Boolean = false,
+    onTransactionDraftExpandedChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (message.role == AiChatMessageUiRole.User) {
@@ -135,6 +148,8 @@ fun AiMessageBubble(
             onRejectClick = onRejectClick,
             onEditClick = onEditClick,
             onViewTransactionClick = onViewTransactionClick,
+            expanded = isTransactionDraftExpanded,
+            onExpandedChange = onTransactionDraftExpandedChange,
             modifier = modifier,
         )
 
@@ -150,6 +165,8 @@ fun AiMessageBubble(
             onRejectClick = onRejectClick,
             onEditClick = onEditClick,
             onViewTransactionClick = onViewTransactionClick,
+            expanded = isTransactionDraftExpanded,
+            onExpandedChange = onTransactionDraftExpandedChange,
             modifier = modifier,
         )
 
@@ -340,6 +357,8 @@ fun AiTransactionDraftCard(
     onRejectClick: (String) -> Unit,
     onEditClick: (String) -> Unit,
     onViewTransactionClick: (String) -> Unit,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     DraftCreatedCard(
@@ -361,6 +380,8 @@ fun AiTransactionDraftCard(
         onMiddleClick = onEditClick,
         onViewTransactionClick = onViewTransactionClick,
         showLocation = message.type == AiChatMessageUiType.TransactionDraftLocation,
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
         modifier = modifier,
     )
 }
@@ -376,6 +397,8 @@ fun AiReceiptScannedCard(
     onRejectClick: (String) -> Unit,
     onEditClick: (String) -> Unit,
     onViewTransactionClick: (String) -> Unit,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val draft = message.draftTransaction
@@ -403,6 +426,8 @@ fun AiReceiptScannedCard(
         receiptImageUrl = draft?.imageUrl?.takeIf { it.isNotBlank() }
             ?: draft?.imageUrls?.firstOrNull { it.isNotBlank() },
         receiptBadge = draft?.source?.takeIf { it.equals("cache", ignoreCase = true) }?.uppercase(),
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
         modifier = modifier,
     )
 }
@@ -650,88 +675,147 @@ private fun DraftCreatedCard(
     avatarIcon: ImageVector = Icons.Rounded.AutoAwesome,
     receiptImageUrl: String? = null,
     receiptBadge: String? = null,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val locationVisibility = transactionDraftLocationVisibility(
+        expanded = expanded,
+        draft = draft,
+        showLocation = showLocation,
+    )
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "transactionDraftExpandRotation",
+    )
     AssistantCardFrame(
-        modifier = modifier,
+        modifier = modifier.testTag("TransactionDraftCard"),
         avatarIcon = avatarIcon,
     ) {
-        CardHeader(
-            icon = headerIcon,
-            label = label,
-            badge = null,
-            type = draft?.type,
-        )
         Column(
-            modifier = Modifier.padding(MtSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+            modifier = Modifier.animateContentSize(
+                animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+            ),
         ) {
-            if (!receiptImageUrl.isNullOrBlank()) {
-                ReceiptPreviewStrip(
-                    imageUrl = receiptImageUrl,
-                    badge = receiptBadge,
-                    confidence = draft?.confidence,
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
-                verticalAlignment = Alignment.Top,
+            CardHeader(
+                icon = headerIcon,
+                label = label,
+                badge = null,
+                type = draft?.type,
+            )
+            Column(
+                modifier = Modifier.padding(MtSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = draft?.title ?: body,
-                        color = MtColors.TextPrimary,
-                        style = MtTypography.titleMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                if (!receiptImageUrl.isNullOrBlank()) {
+                    ReceiptPreviewStrip(
+                        imageUrl = receiptImageUrl,
+                        badge = receiptBadge,
+                        confidence = draft?.confidence,
                     )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = draft?.title ?: body,
+                            color = MtColors.TextPrimary,
+                            style = MtTypography.titleMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = draft?.note ?: stringResource(id = R.string.ai_added_via_chat),
+                            color = MtColors.TextMuted,
+                            style = MtTypography.smallCaption,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = draft?.amountText.orEmpty(),
+                            color = amountColor(draft?.type),
+                            style = MtTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        IconButton(
+                            onClick = { onExpandedChange(!expanded) },
+                            modifier = Modifier
+                                .size(32.dp)
+                                .testTag("TransactionDraftExpandToggle"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ExpandMore,
+                                contentDescription = null,
+                                tint = MtColors.TextSecondary,
+                                modifier = Modifier
+                                    .size(19.dp)
+                                    .graphicsLayer(rotationZ = chevronRotation),
+                            )
+                        }
+                    }
+                }
+                if (locationVisibility.showCollapsedLine && draft != null) {
+                    CollapsedLocationLine(draft = draft)
+                }
+                AnimatedVisibility(
+                    visible = expanded,
+                    enter = fadeIn(animationSpec = tween(180)) + expandVertically(
+                        animationSpec = tween(260, easing = FastOutSlowInEasing),
+                    ),
+                    exit = fadeOut(animationSpec = tween(140)) + shrinkVertically(
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                    ),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(MtSpacing.sm)) {
+                        DraftMetaPill(draft = draft)
+                        TransactionItemsPreview(draft = draft)
+                        if (locationVisibility.showExpandedSection && draft != null) {
+                            ExpandedLocationSection(draft = draft)
+                        }
+                        warnings.take(1).forEach { warning ->
+                            Text(
+                                text = warning,
+                                color = MtColors.Warning,
+                                style = MtTypography.smallCaption,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                if (!expanded && warnings.isNotEmpty()) {
                     Text(
-                        text = draft?.note ?: stringResource(id = R.string.ai_added_via_chat),
-                        color = MtColors.TextMuted,
+                        text = warnings.first(),
+                        color = MtColors.Warning,
                         style = MtTypography.smallCaption,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    text = draft?.amountText.orEmpty(),
-                    color = amountColor(draft?.type),
-                    style = MtTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
-            DraftMetaPill(draft = draft)
-            TransactionItemsPreview(draft = draft)
-            if (showLocation && draft?.hasLocation == true) {
-                LocationCard(draft = draft)
-            }
-            warnings.take(1).forEach { warning ->
-                Text(
-                    text = warning,
-                    color = MtColors.Warning,
-                    style = MtTypography.smallCaption,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            CardFooter(
+                draftId = draftId,
+                draftState = draftState,
+                isPrimaryLoading = isConfirming,
+                isSecondaryLoading = isRejecting,
+                isConfirmed = isConfirmed,
+                isRejected = isRejected,
+                primaryText = primaryActionText,
+                secondaryText = secondaryActionText,
+                onPrimaryClick = onPrimaryClick,
+                onSecondaryClick = onSecondaryClick,
+                middleText = middleActionText,
+                onMiddleClick = onMiddleClick,
+                onViewTransactionClick = onViewTransactionClick,
+                onViewBudgetClick = {},
+            )
         }
-        CardFooter(
-            draftId = draftId,
-            draftState = draftState,
-            isPrimaryLoading = isConfirming,
-            isSecondaryLoading = isRejecting,
-            isConfirmed = isConfirmed,
-            isRejected = isRejected,
-            primaryText = primaryActionText,
-            secondaryText = secondaryActionText,
-            onPrimaryClick = onPrimaryClick,
-            onSecondaryClick = onSecondaryClick,
-            middleText = middleActionText,
-            onMiddleClick = onMiddleClick,
-            onViewTransactionClick = onViewTransactionClick,
-            onViewBudgetClick = {},
-        )
     }
 }
 
@@ -913,7 +997,7 @@ private fun CardHeader(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        val chipText = badge ?: type?.uppercase()
+        val chipText = badge ?: type.toDraftTypeLabel()
         if (!chipText.isNullOrBlank()) {
             TypeBadge(text = chipText, isIncome = type.equals("income", ignoreCase = true))
         }
@@ -1011,53 +1095,6 @@ private fun MetaItem(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-@Composable
-private fun LocationCard(draft: AiTransactionDraftUiModel) {
-    Surface(
-        shape = MtShapes.large,
-        color = MtColors.SurfaceCard.copy(alpha = 0.58f),
-        border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.22f)),
-    ) {
-        Row(
-            modifier = Modifier.padding(MtSpacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .background(MtColors.Background.copy(alpha = 0.72f), MtShapes.pill),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.LocationOn,
-                    contentDescription = null,
-                    tint = MtColors.AccentBlue,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = draft.placeName ?: stringResource(id = R.string.ai_location_detected),
-                    color = MtColors.TextPrimary,
-                    style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                draft.address?.let {
-                    Text(
-                        text = it,
-                        color = MtColors.TextMuted,
-                        style = MtTypography.smallCaption,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -1675,14 +1712,25 @@ private fun amountColor(type: String?): Color {
     return if (type.equals("income", ignoreCase = true)) MtColors.Success else MtColors.Danger
 }
 
+@Composable
 private fun statusLabel(status: AiDraftStatusUiModel): String {
     return when (status) {
-        AiDraftStatusUiModel.Pending -> "Review"
-        AiDraftStatusUiModel.Confirmed -> "Saved"
-        AiDraftStatusUiModel.Rejected -> "Discarded"
-        AiDraftStatusUiModel.Expired -> "Expired"
-        AiDraftStatusUiModel.Failed -> "Failed"
-        AiDraftStatusUiModel.Unknown -> "Review"
+        AiDraftStatusUiModel.Pending -> stringResource(id = R.string.ai_status_review)
+        AiDraftStatusUiModel.Confirmed -> stringResource(id = R.string.ai_saved)
+        AiDraftStatusUiModel.Rejected -> stringResource(id = R.string.ai_discarded)
+        AiDraftStatusUiModel.Expired -> stringResource(id = R.string.ai_expired)
+        AiDraftStatusUiModel.Failed -> stringResource(id = R.string.ai_failed)
+        AiDraftStatusUiModel.Unknown -> stringResource(id = R.string.ai_status_review)
+    }
+}
+
+@Composable
+private fun String?.toDraftTypeLabel(): String? {
+    return when {
+        equals("income", ignoreCase = true) -> stringResource(id = R.string.transaction_detail_income)
+        equals("expense", ignoreCase = true) -> stringResource(id = R.string.transaction_detail_expense)
+        isNullOrBlank() -> null
+        else -> uppercase()
     }
 }
 

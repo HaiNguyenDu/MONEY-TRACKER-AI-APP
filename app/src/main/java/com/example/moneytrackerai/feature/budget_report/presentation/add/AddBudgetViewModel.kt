@@ -11,6 +11,10 @@ import com.example.moneytrackerai.feature.budget_report.domain.usecase.CreateBud
 import com.example.moneytrackerai.feature.budget_report.domain.usecase.GetBudgetUseCase
 import com.example.moneytrackerai.feature.budget_report.domain.usecase.UpdateBudgetUseCase
 import com.example.moneytrackerai.core.navigation.AppRoute
+import com.example.moneytrackerai.feature.ai_chat.domain.model.AiBudgetDraft
+import com.example.moneytrackerai.feature.ai_chat.domain.model.UpdateAiBudgetDraftOverride
+import com.example.moneytrackerai.feature.ai_chat.domain.usecase.GetAiBudgetDraftUseCase
+import com.example.moneytrackerai.feature.ai_chat.domain.usecase.UpdateAiBudgetDraftUseCase
 import com.example.moneytrackerai.feature.category.domain.usecase.GetCategoriesUseCase
 import com.example.moneytrackerai.shared.component.UiMessage
 import com.example.moneytrackerai.shared.component.category.CategoryPickerType
@@ -37,15 +41,23 @@ class AddBudgetViewModel @Inject constructor(
     private val updateBudgetUseCase: UpdateBudgetUseCase,
     private val getBudgetUseCase: GetBudgetUseCase,
     private val getCategoriesUseCase: GetCategoriesUseCase,
+    private val getAiBudgetDraftUseCase: GetAiBudgetDraftUseCase,
+    private val updateAiBudgetDraftUseCase: UpdateAiBudgetDraftUseCase,
 ) : ViewModel() {
 
     private val budgetId: String = savedStateHandle.get<String>(AppRoute.EditBudget.BudgetIdArg).orEmpty()
+    private val aiDraftId: String = savedStateHandle.get<String>(AppRoute.AiBudgetDraftEdit.DraftIdArg).orEmpty()
+    private val mode: BudgetFormMode = when {
+        aiDraftId.isNotBlank() -> BudgetFormMode.DraftEdit(aiDraftId)
+        budgetId.isNotBlank() -> BudgetFormMode.Edit(budgetId)
+        else -> BudgetFormMode.Create
+    }
 
     private val _uiState = MutableStateFlow(
         defaultState().copy(
-            mode = if (budgetId.isBlank()) BudgetFormMode.Create else BudgetFormMode.Edit,
+            mode = mode,
             budgetId = budgetId.takeIf { it.isNotBlank() },
-            isInitialLoading = budgetId.isNotBlank(),
+            isInitialLoading = mode is BudgetFormMode.Edit || mode is BudgetFormMode.DraftEdit,
         )
     )
     val uiState = _uiState.asStateFlow()
@@ -55,8 +67,10 @@ class AddBudgetViewModel @Inject constructor(
 
     init {
         loadExpenseCategories()
-        if (budgetId.isNotBlank()) {
-            loadBudgetForEdit()
+        when (mode) {
+            BudgetFormMode.Create -> Unit
+            is BudgetFormMode.Edit -> loadBudgetForEdit()
+            is BudgetFormMode.DraftEdit -> loadAiBudgetDraft()
         }
     }
 
@@ -161,8 +175,10 @@ class AddBudgetViewModel @Inject constructor(
                 loadExpenseCategories(force = true)
             }
             AddBudgetUiEvent.OnRetryLoadBudget -> {
-                if (budgetId.isNotBlank()) {
-                    loadBudgetForEdit()
+                when (mode) {
+                    is BudgetFormMode.Edit -> loadBudgetForEdit()
+                    is BudgetFormMode.DraftEdit -> loadAiBudgetDraft()
+                    BudgetFormMode.Create -> Unit
                 }
             }
 
@@ -196,6 +212,45 @@ class AddBudgetViewModel @Inject constructor(
                             selectedCategoryId = result.data.categoryId,
                             generalError = null,
                         )
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isInitialLoading = false,
+                            generalError = result.error,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun loadAiBudgetDraft() {
+        if (aiDraftId.isBlank()) {
+            _uiState.update {
+                it.copy(
+                    isInitialLoading = false,
+                    generalError = com.example.moneytrackerai.core.common.result.AppError.NotFound(),
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isInitialLoading = true, generalError = null) }
+            when (val result = getAiBudgetDraftUseCase(aiDraftId)) {
+                is AppResult.Success -> {
+                    val draft = result.data.draftBudget
+                    if (draft == null) {
+                        _uiState.update {
+                            it.copy(
+                                isInitialLoading = false,
+                                generalError = com.example.moneytrackerai.core.common.result.AppError.NotFound(),
+                            )
+                        }
+                    } else {
+                        _uiState.update { current -> current.prefillFromAiDraft(draft) }
                     }
                 }
                 is AppResult.Error -> {
@@ -295,8 +350,17 @@ class AddBudgetViewModel @Inject constructor(
         val dateRange = state.toRequestDateRange()
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, generalError = null) }
+            if (state.mode is BudgetFormMode.DraftEdit) {
+                saveAiBudgetDraft(
+                    draftId = state.mode.draftId,
+                    state = state,
+                    amount = parsedAmount,
+                    dateRange = dateRange,
+                )
+                return@launch
+            }
             when (
-                val result = if (state.mode == BudgetFormMode.Edit && state.budgetId != null) {
+                val result = if (state.mode is BudgetFormMode.Edit && state.budgetId != null) {
                     updateBudgetUseCase(
                         id = state.budgetId,
                         name = state.budgetName,
@@ -326,7 +390,7 @@ class AddBudgetViewModel @Inject constructor(
                 is AppResult.Success -> {
                     _effect.send(
                         AddBudgetUiEffect.ShowMessage(
-                            if (state.mode == BudgetFormMode.Edit) UiMessage.BudgetUpdated else UiMessage.BudgetCreated
+                            if (state.mode is BudgetFormMode.Edit) UiMessage.BudgetUpdated else UiMessage.BudgetCreated
                         )
                     )
                     _effect.send(AddBudgetUiEffect.BudgetSaved(result.data.id.ifBlank { state.budgetId.orEmpty() }))
@@ -338,6 +402,40 @@ class AddBudgetViewModel @Inject constructor(
             }
             _uiState.update { it.copy(isLoading = false) }
         }
+    }
+
+    private suspend fun saveAiBudgetDraft(
+        draftId: String,
+        state: AddBudgetUiState,
+        amount: BigDecimal,
+        dateRange: RequestDateRange,
+    ) {
+        when (
+            val result = updateAiBudgetDraftUseCase(
+                draftId = draftId,
+                override = UpdateAiBudgetDraftOverride(
+                    name = state.budgetName.trim(),
+                    amount = amount.stripTrailingZeros().toPlainString(),
+                    currencyCode = state.currencyCode.trim().takeIf { it.isNotEmpty() },
+                    startDate = dateRange.startIso,
+                    endDate = dateRange.endIso,
+                    categoryId = if (state.budgetScope == AddBudgetScope.Category) {
+                        state.selectedCategoryId
+                    } else {
+                        null
+                    },
+                ),
+            )
+        ) {
+            is AppResult.Success -> {
+                _effect.send(AddBudgetUiEffect.ShowMessage(UiMessage.AiChatDraftUpdated))
+                _effect.send(AddBudgetUiEffect.BudgetSaved(draftId))
+            }
+            is AppResult.Error -> {
+                _uiState.update { it.copy(generalError = result.error) }
+            }
+        }
+        _uiState.update { it.copy(isLoading = false) }
     }
 
     private fun sendEffect(effect: AddBudgetUiEffect) {
@@ -384,6 +482,23 @@ class AddBudgetViewModel @Inject constructor(
         val startIso: String,
         val endIso: String,
     )
+
+    private fun AddBudgetUiState.prefillFromAiDraft(draft: AiBudgetDraft): AddBudgetUiState {
+        val categoryId = draft.categoryId?.takeIf { it.isNotBlank() }
+        return copy(
+            isInitialLoading = false,
+            budgetName = draft.name,
+            amount = draft.amount,
+            currencyCode = draft.currencyCode.ifBlank { currencyCode },
+            budgetScope = if (categoryId == null) AddBudgetScope.Total else AddBudgetScope.Category,
+            periodType = draft.periodType.orEmpty().toPeriodType(),
+            selectedMonth = draft.startDate.toBudgetPeriodOrCurrent(),
+            selectedRangeStart = draft.startDate.toTimePeriodDateOrToday(),
+            selectedRangeEnd = draft.endDate.toTimePeriodDateOrToday(),
+            selectedCategoryId = categoryId,
+            generalError = null,
+        )
+    }
 
     private fun Category.toBudgetPickerUiModel(): CategoryPickerUiModel {
         val childModels = children.map { it.toBudgetPickerUiModel() }

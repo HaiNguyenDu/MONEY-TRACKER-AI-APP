@@ -13,14 +13,16 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.verticalScroll
@@ -53,7 +56,6 @@ import com.example.moneytrackerai.feature.ai_chat.presentation.component.AiTimeS
 import com.example.moneytrackerai.feature.ai_chat.presentation.component.AiWelcomeMessage
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AiChatScreen(
     uiState: AiChatUiState,
@@ -71,9 +73,18 @@ fun AiChatScreen(
     )
     val listState = rememberLazyListState()
     var canLoadOlderAfterInitialScroll by remember { mutableStateOf(false) }
+    var expandedTransactionDraftMessageId by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(visibleState.conversationId) {
         canLoadOlderAfterInitialScroll = false
+        expandedTransactionDraftMessageId = null
+    }
+
+    LaunchedEffect(visibleState.messages) {
+        val expandedId = expandedTransactionDraftMessageId
+        if (expandedId != null && visibleState.messages.none { it.id == expandedId }) {
+            expandedTransactionDraftMessageId = null
+        }
     }
 
     LaunchedEffect(visibleState.scrollToBottomRequest) {
@@ -212,6 +223,10 @@ fun AiChatScreen(
                         val draftId = message.draftId
                         val isRestoredConfirmed = message.status == AiDraftStatusUiModel.Confirmed
                         val isRestoredRejected = message.status == AiDraftStatusUiModel.Rejected
+                        val canExpandTransactionDraft = message.type == AiChatMessageUiType.TransactionDraft ||
+                            message.type == AiChatMessageUiType.TransactionDraftLocation ||
+                            message.type == AiChatMessageUiType.BillScan ||
+                            message.type == AiChatMessageUiType.BillScanDraft
                         AiMessageBubble(
                             message = message,
                             isConfirming = draftId != null && visibleState.confirmingDraftIds.contains(draftId),
@@ -244,7 +259,12 @@ fun AiChatScreen(
                             onRetryMessageClick = {
                                 onEvent(AiChatUiEvent.OnRetryMessage(it))
                             },
-                            isLastestMessage = index == visibleState.messages.size - 1
+                            isLastestMessage = index == visibleState.messages.size - 1,
+                            isTransactionDraftExpanded = canExpandTransactionDraft &&
+                                expandedTransactionDraftMessageId == message.id,
+                            onTransactionDraftExpandedChange = { expanded ->
+                                expandedTransactionDraftMessageId = if (expanded) message.id else null
+                            },
                         )
                     }
                 }
@@ -266,336 +286,7 @@ fun AiChatScreen(
                     .padding(bottom = MtSpacing.md),
             )
         }
-        val reviewTransactionDraftMessage = visibleState.reviewingTransactionDraftId?.let { draftId ->
-            visibleState.messages.firstOrNull { it.draftId == draftId || it.draftState?.draftId == draftId }
-        }
-        val reviewTransactionDraft = reviewTransactionDraftMessage?.draftTransaction
-        val reviewTransactionDraftId = visibleState.reviewingTransactionDraftId
-        if (reviewTransactionDraft != null && !reviewTransactionDraftId.isNullOrBlank()) {
-            ModalBottomSheet(
-                onDismissRequest = { onEvent(AiChatUiEvent.OnDismissTransactionDraftReview) },
-                containerColor = MtColors.SurfaceCardAlt,
-                contentColor = MtColors.TextPrimary,
-                shape = MtShapes.xLarge,
-            ) {
-                AiTransactionDraftReviewBottomSheet(
-                    draft = reviewTransactionDraft,
-                    draftId = reviewTransactionDraftId,
-                    isSaving = visibleState.savingTransactionDraftIds.contains(reviewTransactionDraftId),
-                    errorMessage = visibleState.transactionDraftReviewError,
-                    onDismiss = { onEvent(AiChatUiEvent.OnDismissTransactionDraftReview) },
-                    onSave = { title, amount, walletId, categoryId, date, note, currencyCode ->
-                        onEvent(
-                            AiChatUiEvent.OnTransactionDraftReviewSave(
-                                draftId = reviewTransactionDraftId,
-                                title = title,
-                                amount = amount,
-                                walletId = walletId,
-                                categoryId = categoryId,
-                                transactionDate = date,
-                                note = note,
-                                currencyCode = currencyCode,
-                            )
-                        )
-                    },
-                )
-            }
-        }
-        val reviewDraft = visibleState.reviewingBudgetDraftId?.let { draftId ->
-            visibleState.messages.firstOrNull { it.draftId == draftId }?.draftBudget
-        }
-        if (reviewDraft != null) {
-            ModalBottomSheet(
-                onDismissRequest = { onEvent(AiChatUiEvent.OnDismissBudgetDraftReview) },
-                containerColor = MtColors.SurfaceCardAlt,
-                contentColor = MtColors.TextPrimary,
-                shape = MtShapes.xLarge,
-            ) {
-                AiBudgetDraftReviewBottomSheet(
-                    draft = reviewDraft,
-                    onDismiss = { onEvent(AiChatUiEvent.OnDismissBudgetDraftReview) },
-                    onSave = { name, amount, categoryId, startDate, endDate, periodType, currencyCode ->
-                        onEvent(
-                            AiChatUiEvent.OnBudgetDraftReviewSave(
-                                draftId = reviewDraft.id,
-                                name = name,
-                                amount = amount,
-                                categoryId = categoryId,
-                                startDate = startDate,
-                                endDate = endDate,
-                                periodType = periodType,
-                                currencyCode = currencyCode,
-                            )
-                        )
-                    },
-                )
-            }
-        }
     }
-}
-
-@Composable
-private fun AiTransactionDraftReviewBottomSheet(
-    draft: AiTransactionDraftUiModel,
-    draftId: String,
-    isSaving: Boolean,
-    errorMessage: String?,
-    onDismiss: () -> Unit,
-    onSave: (
-        title: String,
-        amount: String,
-        walletId: String?,
-        categoryId: String?,
-        date: String?,
-        note: String?,
-        currencyCode: String?,
-    ) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var title by remember(draftId) { mutableStateOf(draft.title) }
-    var amount by remember(draftId) { mutableStateOf(draft.amount) }
-    var walletId by remember(draftId) { mutableStateOf(draft.walletId.orEmpty()) }
-    var categoryId by remember(draftId) { mutableStateOf(draft.categoryId.orEmpty()) }
-    var date by remember(draftId) { mutableStateOf(draft.dateText.orEmpty()) }
-    var note by remember(draftId) { mutableStateOf(draft.note.orEmpty()) }
-    var currencyCode by remember(draftId) { mutableStateOf(draft.currencyCode) }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = MtSpacing.lg, vertical = MtSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
-    ) {
-        Text(
-            text = stringResource(id = R.string.ai_transaction_review_title),
-            color = MtColors.TextPrimary,
-            style = MtTypography.heading2,
-        )
-        Text(
-            text = stringResource(id = R.string.ai_transaction_review_subtitle),
-            color = MtColors.TextSecondary,
-            style = MtTypography.caption,
-        )
-        BudgetReviewTextField(value = title, onValueChange = { title = it }, label = stringResource(id = R.string.add_transaction_title_merchant))
-        BudgetReviewTextField(value = amount, onValueChange = { amount = it }, label = stringResource(id = R.string.add_budget_amount))
-        BudgetReviewTextField(value = walletId, onValueChange = { walletId = it }, label = stringResource(id = R.string.ai_draft_wallet))
-        BudgetReviewTextField(value = categoryId, onValueChange = { categoryId = it }, label = stringResource(id = R.string.ai_draft_category))
-        BudgetReviewTextField(value = date, onValueChange = { date = it }, label = stringResource(id = R.string.ai_draft_date))
-        BudgetReviewTextField(value = note, onValueChange = { note = it }, label = stringResource(id = R.string.ai_draft_note))
-        BudgetReviewTextField(value = currencyCode, onValueChange = { currencyCode = it }, label = stringResource(id = R.string.add_budget_currency))
-        if (draft.items.isNotEmpty()) {
-            Surface(
-                shape = MtShapes.large,
-                color = MtColors.Muted.copy(alpha = 0.34f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.22f)),
-            ) {
-                Column(
-                    modifier = Modifier.padding(MtSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.ai_draft_items),
-                        color = MtColors.TextPrimary,
-                        style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    )
-                    draft.items.take(3).forEach { item ->
-                        Text(
-                            text = "${item.name}  ${item.amountText.orEmpty()}",
-                            color = MtColors.TextSecondary,
-                            style = MtTypography.smallCaption,
-                        )
-                    }
-                }
-            }
-        }
-        Text(
-            text = stringResource(id = R.string.ai_location_later),
-            color = MtColors.TextMuted,
-            style = MtTypography.smallCaption,
-        )
-        errorMessage?.takeIf { it.isNotBlank() }?.let {
-            Text(text = it, color = MtColors.Danger, style = MtTypography.smallCaption)
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
-        ) {
-            TextButton(
-                onClick = onDismiss,
-                enabled = !isSaving,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(text = stringResource(id = R.string.add_budget_cancel), color = MtColors.TextSecondary)
-            }
-            Surface(
-                onClick = {
-                    onSave(
-                        title,
-                        amount,
-                        walletId.takeIf { it.isNotBlank() },
-                        categoryId.takeIf { it.isNotBlank() },
-                        date.takeIf { it.isNotBlank() },
-                        note.takeIf { it.isNotBlank() },
-                        currencyCode.takeIf { it.isNotBlank() },
-                    )
-                },
-                enabled = !isSaving,
-                shape = MtShapes.pill,
-                color = MtColors.Primary,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (isSaving) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            color = MtColors.TextPrimary,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(id = R.string.ai_save),
-                            color = MtColors.TextPrimary,
-                            style = MtTypography.button,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AiBudgetDraftReviewBottomSheet(
-    draft: AiBudgetDraftUiModel,
-    onDismiss: () -> Unit,
-    onSave: (
-        name: String,
-        amount: String,
-        categoryId: String?,
-        startDate: String?,
-        endDate: String?,
-        periodType: String?,
-        currencyCode: String?,
-    ) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var name by remember(draft.id) { mutableStateOf(draft.name) }
-    var amount by remember(draft.id) { mutableStateOf(draft.amount) }
-    var categoryId by remember(draft.id) { mutableStateOf(draft.categoryId.orEmpty()) }
-    var startDate by remember(draft.id) { mutableStateOf(draft.startDate.orEmpty()) }
-    var endDate by remember(draft.id) { mutableStateOf(draft.endDate.orEmpty()) }
-    var periodType by remember(draft.id) { mutableStateOf(draft.periodType.orEmpty()) }
-    var currencyCode by remember(draft.id) { mutableStateOf(draft.currencyCode) }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = MtSpacing.lg, vertical = MtSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
-    ) {
-        Text(
-            text = stringResource(id = R.string.ai_budget_review_title),
-            color = MtColors.TextPrimary,
-            style = MtTypography.heading2,
-        )
-        Text(
-            text = stringResource(id = R.string.ai_budget_review_subtitle),
-            color = MtColors.TextSecondary,
-            style = MtTypography.caption,
-        )
-        BudgetReviewTextField(value = name, onValueChange = { name = it }, label = stringResource(id = R.string.add_budget_name))
-        BudgetReviewTextField(value = amount, onValueChange = { amount = it }, label = stringResource(id = R.string.add_budget_amount))
-        BudgetReviewTextField(value = categoryId, onValueChange = { categoryId = it }, label = stringResource(id = R.string.add_budget_select_category))
-        BudgetReviewTextField(value = periodType, onValueChange = { periodType = it }, label = stringResource(id = R.string.add_budget_time_period))
-        BudgetReviewTextField(value = startDate, onValueChange = { startDate = it }, label = stringResource(id = R.string.budget_detail_this_period))
-        BudgetReviewTextField(value = endDate, onValueChange = { endDate = it }, label = stringResource(id = R.string.budget_detail_monthly_period))
-        BudgetReviewTextField(value = currencyCode, onValueChange = { currencyCode = it }, label = stringResource(id = R.string.add_budget_currency))
-        Surface(
-            shape = MtShapes.large,
-            color = MtColors.Muted.copy(alpha = 0.42f),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.22f)),
-        ) {
-            Row(
-                modifier = Modifier.padding(MtSpacing.md),
-                horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(id = R.string.ai_budget_auto_create_off_title),
-                        color = MtColors.TextPrimary,
-                        style = MtTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    )
-                    Text(
-                        text = stringResource(id = R.string.ai_budget_auto_create_off_value),
-                        color = MtColors.TextMuted,
-                        style = MtTypography.smallCaption,
-                    )
-                }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
-        ) {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(text = stringResource(id = R.string.add_budget_cancel), color = MtColors.TextSecondary)
-            }
-            Surface(
-                onClick = {
-                    onSave(
-                        name,
-                        amount,
-                        categoryId.takeIf { it.isNotBlank() },
-                        startDate.takeIf { it.isNotBlank() },
-                        endDate.takeIf { it.isNotBlank() },
-                        periodType.takeIf { it.isNotBlank() },
-                        currencyCode.takeIf { it.isNotBlank() },
-                    )
-                },
-                shape = MtShapes.pill,
-                color = MtColors.Primary,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(id = R.string.ai_save_budget),
-                        color = MtColors.TextPrimary,
-                        style = MtTypography.button,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BudgetReviewTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(text = label) },
-        singleLine = true,
-        modifier = modifier.fillMaxWidth(),
-    )
 }
 
 @Composable

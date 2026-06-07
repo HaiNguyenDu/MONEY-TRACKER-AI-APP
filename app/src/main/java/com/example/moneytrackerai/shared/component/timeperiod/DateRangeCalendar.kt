@@ -25,11 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.designsystem.MoneyTrackerTypography
 import com.example.moneytrackerai.core.designsystem.MtColors
 import com.example.moneytrackerai.core.designsystem.MtShapes
@@ -83,7 +85,7 @@ internal fun DateRangeCalendar(
 
 @Composable
 private fun CalendarWeekdayHeader() {
-    val weekdays = listOf("S", "M", "T", "W", "T", "F", "S")
+    val weekdays = stringArrayResource(id = R.array.calendar_weekdays_short)
     Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.xxs)) {
         weekdays.forEach { day ->
             Text(

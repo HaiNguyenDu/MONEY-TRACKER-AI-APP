@@ -3,6 +3,8 @@ package com.example.moneytrackerai.feature.budget_report.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
+import com.example.moneytrackerai.core.event.AppDataChangeBus
+import com.example.moneytrackerai.core.event.AppDataChangeEvent
 import com.example.moneytrackerai.feature.budget_report.domain.model.BudgetPeriod
 import com.example.moneytrackerai.feature.budget_report.domain.model.BudgetSummary
 import com.example.moneytrackerai.feature.budget_report.domain.model.CategoryBudget
@@ -14,9 +16,14 @@ import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -24,6 +31,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class BudgetViewModel @Inject constructor(
     private val getBudgetSummaryUseCase: GetBudgetSummaryUseCase,
+    private val appDataChangeBus: AppDataChangeBus,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(BudgetUiState())
     val uiState = _uiState.asStateFlow()
@@ -32,6 +40,7 @@ class BudgetViewModel @Inject constructor(
     val effect = _effect.receiveAsFlow()
 
     init {
+        observeDataChanges()
         loadBudgetSummary()
     }
 
@@ -57,6 +66,19 @@ class BudgetViewModel @Inject constructor(
     private fun updatePeriod(period: BudgetPeriod) {
         _uiState.update { it.copy(selectedPeriod = period) }
         loadBudgetSummary(period)
+    }
+
+    @OptIn(FlowPreview::class)
+    private fun observeDataChanges() {
+        appDataChangeBus.events
+            .filter { event ->
+                event is AppDataChangeEvent.BudgetChanged ||
+                    event is AppDataChangeEvent.TransactionChanged ||
+                    event is AppDataChangeEvent.ReportsInvalidated
+            }
+            .debounce(DataChangeDebounceMillis)
+            .onEach { loadBudgetSummary() }
+            .launchIn(viewModelScope)
     }
 
     private fun loadBudgetSummary(period: BudgetPeriod = uiState.value.selectedPeriod) {
@@ -144,5 +166,9 @@ class BudgetViewModel @Inject constructor(
         viewModelScope.launch {
             _effect.send(effect)
         }
+    }
+
+    private companion object {
+        const val DataChangeDebounceMillis = 250L
     }
 }

@@ -66,6 +66,7 @@ data class AiDraftStateDto(
 
 data class AiBudgetDraftDto(
     val id: String?,
+    val budgetId: String?,
     val name: String?,
     val amount: String?,
     val spentAmount: String?,
@@ -127,6 +128,9 @@ data class AiTransactionDraftLocationDto(
     val address: String?,
     val latitude: Double?,
     val longitude: Double?,
+    val externalPlaceId: String? = null,
+    val provider: String? = null,
+    val source: String? = null,
 )
 
 data class AiTransactionDraftItemDto(
@@ -157,7 +161,16 @@ data class UpdateAiTransactionDraftRequestDto(
     val currencyCode: String? = null,
     val transactionDate: String? = null,
     val note: String? = null,
-    val location: AiTransactionDraftLocationDto? = null,
+    val location: JsonElement? = null,
+)
+
+data class UpdateAiBudgetDraftRequestDto(
+    val name: String? = null,
+    val amount: String? = null,
+    val currencyCode: String? = null,
+    val startDate: String? = null,
+    val endDate: String? = null,
+    val categoryId: JsonElement? = null,
 )
 
 data class ConfirmAiBudgetDraftRequestDto(

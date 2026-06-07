@@ -56,20 +56,31 @@ sealed interface AppRoute : NavigationDestination {
     }
 
     data object Transactions : AppRoute {
-        override val route: String = "transactions"
+        const val WalletIdArg = "walletId"
+        const val BaseRoute = "transactions"
+        override val route: String = "$BaseRoute?$WalletIdArg={$WalletIdArg}"
+
+        fun createRoute(walletId: String? = null): String {
+            return if (walletId.isNullOrBlank()) {
+                BaseRoute
+            } else {
+                "$BaseRoute?$WalletIdArg=${Uri.encode(walletId)}"
+            }
+        }
     }
 
     data object AddTransaction : AppRoute {
         const val TypeArg = "type"
+        const val WalletIdArg = "walletId"
         const val BaseRoute = "add_transaction"
-        override val route: String = "$BaseRoute?$TypeArg={$TypeArg}"
+        override val route: String = "$BaseRoute?$TypeArg={$TypeArg}&$WalletIdArg={$WalletIdArg}"
 
-        fun createRoute(type: String? = null): String {
-            return if (type.isNullOrBlank()) {
-                BaseRoute
-            } else {
-                "$BaseRoute?$TypeArg=${Uri.encode(type)}"
+        fun createRoute(type: String? = null, walletId: String? = null): String {
+            val params = buildList {
+                if (!type.isNullOrBlank()) add("$TypeArg=${Uri.encode(type)}")
+                if (!walletId.isNullOrBlank()) add("$WalletIdArg=${Uri.encode(walletId)}")
             }
+            return if (params.isEmpty()) BaseRoute else "$BaseRoute?${params.joinToString("&")}"
         }
     }
 
@@ -140,6 +151,26 @@ sealed interface AppRoute : NavigationDestination {
             } else {
                 "$BaseRoute?$PendingImageUriArg=${Uri.encode(pendingImageUri)}"
             }
+        }
+    }
+
+    data object AiTransactionDraftEdit : AppRoute {
+        const val DraftIdArg = "draftId"
+        const val BaseRoute = "ai_transaction_draft_edit"
+        override val route: String = "$BaseRoute/{$DraftIdArg}"
+
+        fun createRoute(draftId: String): String {
+            return "$BaseRoute/${Uri.encode(draftId)}"
+        }
+    }
+
+    data object AiBudgetDraftEdit : AppRoute {
+        const val DraftIdArg = "draftId"
+        const val BaseRoute = "ai_budget_draft_edit"
+        override val route: String = "$BaseRoute/{$DraftIdArg}"
+
+        fun createRoute(draftId: String): String {
+            return "$BaseRoute/${Uri.encode(draftId)}"
         }
     }
 

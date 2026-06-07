@@ -25,7 +25,7 @@ import com.example.moneytrackerai.core.designsystem.MtShapes
 @Composable
 internal fun SquareIconButton(
     onClick: () -> Unit,
-    contentDescription: String ="Add budget",
+    contentDescription: String? = null,
     modifier: Modifier = Modifier,
     emphasized: Boolean = false,
     icon: ImageVector = Icons.Rounded.ArrowBackIosNew,
@@ -42,11 +42,11 @@ internal fun SquareIconButton(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .size(48.dp)
+            .size(44.dp)
             .scale(scale),
         shape = MtShapes.medium,
         color = if (emphasized) {
-            MtColors.SurfaceCardAlt.copy(alpha = 0.9f)
+            MtColors.SurfaceCardAlt.copy(alpha = 0.82f)
         } else {
             MtColors.Transparent
         },
@@ -64,7 +64,7 @@ internal fun SquareIconButton(
                 } else {
                     MtColors.TextPrimary.copy(alpha = 0.9f)
                 },
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(19.dp),
             )
         }
     }

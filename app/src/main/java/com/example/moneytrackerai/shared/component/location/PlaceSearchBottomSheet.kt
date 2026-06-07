@@ -1,5 +1,6 @@
 package com.example.moneytrackerai.shared.component.location
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -70,6 +71,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,6 +80,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.example.moneytrackerai.R
 import com.example.moneytrackerai.core.common.notification.AppNotificationType
 import com.example.moneytrackerai.core.common.result.AppResult
 import com.example.moneytrackerai.core.designsystem.MoneyTrackerTypography
@@ -191,14 +195,14 @@ class PlaceSearchViewModel @Inject constructor(
                         selectedLocation = it.currentLocation,
                         suggestions = emptyList(),
                         isSearching = false,
-                        errorMessage = null,
-                        detailErrorMessage = null,
+                        errorMessageRes = null,
+                        detailErrorMessageRes = null,
                         noResults = false,
                     )
                 }
             }
             PlaceSearchEvent.ClearSelectedLocation -> {
-                _uiState.update { it.copy(selectedSuggestion = null, selectedLocation = null, detailErrorMessage = null) }
+                _uiState.update { it.copy(selectedSuggestion = null, selectedLocation = null, detailErrorMessageRes = null) }
             }
             PlaceSearchEvent.Retry -> search(query = _uiState.value.query, immediate = true)
             PlaceSearchEvent.UseSelectedLocation -> {
@@ -223,8 +227,8 @@ class PlaceSearchViewModel @Inject constructor(
                 query = query,
                 selectedSuggestion = null,
                 selectedLocation = if (query == it.query) it.selectedLocation else it.currentLocation,
-                errorMessage = null,
-                detailErrorMessage = null,
+                errorMessageRes = null,
+                detailErrorMessageRes = null,
                 noResults = false,
             )
         }
@@ -239,7 +243,7 @@ class PlaceSearchViewModel @Inject constructor(
                 it.copy(
                     suggestions = emptyList(),
                     isSearching = false,
-                    errorMessage = null,
+                    errorMessageRes = null,
                     noResults = false,
                 )
             }
@@ -248,7 +252,7 @@ class PlaceSearchViewModel @Inject constructor(
         searchJob = viewModelScope.launch {
             if (!immediate) delay(SearchDebounceMs)
             lastSearchQuery = cleaned
-            _uiState.update { it.copy(isSearching = true, errorMessage = null, noResults = false) }
+            _uiState.update { it.copy(isSearching = true, errorMessageRes = null, noResults = false) }
             when (val result = searchSuggestions(cleaned, limit = SearchLimit)) {
                 is AppResult.Success -> {
                     _uiState.update {
@@ -256,23 +260,22 @@ class PlaceSearchViewModel @Inject constructor(
                             suggestions = result.data.map { suggestion -> suggestion.toUiModel() },
                             isSearching = false,
                             noResults = result.data.isEmpty(),
-                            errorMessage = null,
+                            errorMessageRes = null,
                         )
                     }
                 }
                 is AppResult.Error -> {
-                    val message = when (result.error) {
-                        is com.example.moneytrackerai.core.common.result.AppError.Validation -> {
-                            result.error.message ?: "Try another address or place name."
-                        }
-                        else -> "Can't load places"
+                    val messageRes = when (result.error) {
+                        is com.example.moneytrackerai.core.common.result.AppError.Validation ->
+                            R.string.place_search_validation_message
+                        else -> R.string.place_search_error_title
                     }
                     _uiState.update {
                         it.copy(
                             isSearching = false,
                             suggestions = emptyList(),
                             noResults = false,
-                            errorMessage = message,
+                            errorMessageRes = messageRes,
                         )
                     }
                 }
@@ -286,8 +289,8 @@ class PlaceSearchViewModel @Inject constructor(
             it.copy(
                 selectedSuggestion = suggestion,
                 isResolvingDetail = true,
-                errorMessage = null,
-                detailErrorMessage = null,
+                errorMessageRes = null,
+                detailErrorMessageRes = null,
             )
         }
         viewModelScope.launch {
@@ -297,7 +300,7 @@ class PlaceSearchViewModel @Inject constructor(
                         it.copy(
                             selectedLocation = result.data.toUiModel(fallbackSuggestion = suggestion),
                             isResolvingDetail = false,
-                            errorMessage = null,
+                            errorMessageRes = null,
                         )
                     }
                 }
@@ -305,12 +308,12 @@ class PlaceSearchViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isResolvingDetail = false,
-                            detailErrorMessage = if (
+                            detailErrorMessageRes = if (
                                 result.error is com.example.moneytrackerai.core.common.result.AppError.NotFound
                             ) {
-                                "This place is no longer available. Try another one."
+                                R.string.place_search_detail_not_found
                             } else {
-                                "Can't load place detail. Try another result."
+                                R.string.place_search_detail_error
                             },
                         )
                     }
@@ -416,12 +419,12 @@ private fun PlaceHeader(onDismiss: () -> Unit) {
         SoftIcon(Icons.Rounded.LocationOn, tint = MtColors.Primary)
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Choose location",
+                text = stringResource(id = R.string.place_search_title),
                 color = MtColors.TextPrimary,
                 style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             )
             Text(
-                text = "Search for an address or place",
+                text = stringResource(id = R.string.place_search_subtitle),
                 color = MtColors.TextSecondary,
                 style = MoneyTrackerTypography.smallCaption,
             )
@@ -488,7 +491,7 @@ private fun PlaceSearchInput(
                 Box(modifier = Modifier.weight(1f)) {
                     if (query.isBlank()) {
                         Text(
-                            text = "Search address, store, or place...",
+                            text = stringResource(id = R.string.place_search_placeholder),
                             color = MtColors.TextMuted,
                             style = MoneyTrackerTypography.caption,
                             maxLines = 1,
@@ -548,8 +551,8 @@ private fun PlaceEmptyState() {
         testTag = PlaceSearchTestTags.EmptyState,
         icon = Icons.Rounded.Place,
         iconTint = MtColors.Primary,
-        title = "Search for a place",
-        description = "Add a location to make your transaction easier to remember.",
+        title = stringResource(id = R.string.place_search_empty_title),
+        description = stringResource(id = R.string.place_search_empty_description),
     )
 }
 
@@ -559,11 +562,11 @@ private fun PlaceNoResultsState(onClearClick: () -> Unit) {
         testTag = PlaceSearchTestTags.NoResultsState,
         icon = Icons.Rounded.Search,
         iconTint = MtColors.TextMuted,
-        title = "No places found",
-        description = "Try a more specific address or place name.",
+        title = stringResource(id = R.string.place_search_no_results_title),
+        description = stringResource(id = R.string.place_search_no_results_description),
         action = {
             MtOutlinedButton(
-                text = "Clear search",
+                text = stringResource(id = R.string.place_search_clear_search),
                 onClick = onClearClick,
                 modifier = Modifier.heightIn(min = 44.dp),
             )
@@ -577,11 +580,11 @@ private fun PlaceErrorState(onRetryClick: () -> Unit) {
         testTag = PlaceSearchTestTags.ErrorState,
         icon = Icons.Rounded.Refresh,
         iconTint = MtColors.SecondaryAccent,
-        title = "Can't load places",
-        description = "Please check your connection and try again.",
+        title = stringResource(id = R.string.place_search_error_title),
+        description = stringResource(id = R.string.place_search_error_description),
         action = {
             MtOutlinedButton(
-                text = "Retry",
+                text = stringResource(id = R.string.common_retry),
                 onClick = onRetryClick,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -638,7 +641,7 @@ private fun PlaceLoadingState() {
     ) {
         item {
             Text(
-                text = "Searching...",
+                text = stringResource(id = R.string.place_search_loading),
                 color = MtColors.TextMuted,
                 style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
             )
@@ -663,14 +666,18 @@ private fun PlaceResultsState(
     ) {
         item {
             Text(
-                text = "${uiState.suggestions.size} places found",
+                text = pluralStringResource(
+                    id = R.plurals.place_search_results_count,
+                    count = uiState.suggestions.size,
+                    uiState.suggestions.size,
+                ),
                 color = MtColors.TextMuted,
                 style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
             )
         }
-        uiState.detailErrorMessage?.let { message ->
+        uiState.detailErrorMessageRes?.let { messageRes ->
             item {
-                InlinePlaceError(message = message)
+                InlinePlaceError(message = stringResource(id = messageRes))
             }
         }
         items(uiState.suggestions, key = { it.placeId }) { suggestion ->
@@ -796,12 +803,12 @@ private fun CurrentLocationCard(
     onRemoveClick: () -> Unit,
 ) {
     LocationPreviewCard(
-        label = "Current location",
+        label = stringResource(id = R.string.place_search_current_location),
         location = location,
         icon = Icons.Rounded.MyLocation,
-        actionText = "Change",
+        actionText = stringResource(id = R.string.place_search_change),
         onActionClick = onChangeClick,
-        footerActionText = "Remove location",
+        footerActionText = stringResource(id = R.string.place_search_clear_location),
         onFooterActionClick = onRemoveClick,
     )
 }
@@ -812,10 +819,10 @@ private fun SelectedLocationCard(
     onClearClick: () -> Unit,
 ) {
     LocationPreviewCard(
-        label = "Selected",
+        label = stringResource(id = R.string.place_search_selected),
         location = location,
         icon = Icons.Rounded.CheckCircle,
-        actionText = "Clear",
+        actionText = stringResource(id = R.string.place_search_clear),
         onActionClick = onClearClick,
         modifier = Modifier.testTag(PlaceSearchTestTags.SelectedCard),
     )
@@ -905,7 +912,9 @@ private fun PlaceFooter(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         MtPrimaryButton(
-            text = if (enabled) "Use this location" else "Select a location",
+            text = stringResource(
+                id = if (enabled) R.string.place_search_use_location else R.string.place_search_choose_location,
+            ),
             onClick = { onEvent(PlaceSearchEvent.UseSelectedLocation) },
             enabled = enabled,
             modifier = Modifier
@@ -916,7 +925,7 @@ private fun PlaceFooter(
         )
         AnimatedVisibility(visible = uiState.selectedLocation != null || uiState.currentLocation != null) {
             MtGhostButton(
-                text = "Clear location",
+                text = stringResource(id = R.string.place_search_clear_location),
                 onClick = { onEvent(PlaceSearchEvent.RemoveCurrentLocation) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1006,15 +1015,15 @@ data class PlaceSearchUiState(
     val suggestions: List<PlaceSuggestionUiModel> = emptyList(),
     val isSearching: Boolean = false,
     val isResolvingDetail: Boolean = false,
-    val errorMessage: String? = null,
-    val detailErrorMessage: String? = null,
+    @StringRes val errorMessageRes: Int? = null,
+    @StringRes val detailErrorMessageRes: Int? = null,
     val noResults: Boolean = false,
 ) {
     val contentState: PlaceSearchContentState
         get() = when {
             query.trim().length < MinSearchLength -> PlaceSearchContentState.Empty
             isSearching -> PlaceSearchContentState.Loading
-            errorMessage != null -> PlaceSearchContentState.Error
+            errorMessageRes != null -> PlaceSearchContentState.Error
             noResults -> PlaceSearchContentState.NoResults
             selectedLocation != null && suggestions.isNotEmpty() -> PlaceSearchContentState.Selected
             suggestions.isNotEmpty() -> PlaceSearchContentState.Results

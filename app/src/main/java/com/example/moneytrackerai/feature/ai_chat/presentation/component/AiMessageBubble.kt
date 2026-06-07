@@ -997,7 +997,7 @@ private fun CardHeader(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        val chipText = badge ?: type?.uppercase()
+        val chipText = badge ?: type.toDraftTypeLabel()
         if (!chipText.isNullOrBlank()) {
             TypeBadge(text = chipText, isIncome = type.equals("income", ignoreCase = true))
         }
@@ -1712,14 +1712,25 @@ private fun amountColor(type: String?): Color {
     return if (type.equals("income", ignoreCase = true)) MtColors.Success else MtColors.Danger
 }
 
+@Composable
 private fun statusLabel(status: AiDraftStatusUiModel): String {
     return when (status) {
-        AiDraftStatusUiModel.Pending -> "Review"
-        AiDraftStatusUiModel.Confirmed -> "Saved"
-        AiDraftStatusUiModel.Rejected -> "Discarded"
-        AiDraftStatusUiModel.Expired -> "Expired"
-        AiDraftStatusUiModel.Failed -> "Failed"
-        AiDraftStatusUiModel.Unknown -> "Review"
+        AiDraftStatusUiModel.Pending -> stringResource(id = R.string.ai_status_review)
+        AiDraftStatusUiModel.Confirmed -> stringResource(id = R.string.ai_saved)
+        AiDraftStatusUiModel.Rejected -> stringResource(id = R.string.ai_discarded)
+        AiDraftStatusUiModel.Expired -> stringResource(id = R.string.ai_expired)
+        AiDraftStatusUiModel.Failed -> stringResource(id = R.string.ai_failed)
+        AiDraftStatusUiModel.Unknown -> stringResource(id = R.string.ai_status_review)
+    }
+}
+
+@Composable
+private fun String?.toDraftTypeLabel(): String? {
+    return when {
+        equals("income", ignoreCase = true) -> stringResource(id = R.string.transaction_detail_income)
+        equals("expense", ignoreCase = true) -> stringResource(id = R.string.transaction_detail_expense)
+        isNullOrBlank() -> null
+        else -> uppercase()
     }
 }
 

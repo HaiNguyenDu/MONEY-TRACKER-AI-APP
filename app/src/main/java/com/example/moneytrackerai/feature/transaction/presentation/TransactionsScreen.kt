@@ -73,6 +73,7 @@ import com.example.moneytrackerai.core.designsystem.component.MtPrimaryButton
 import com.example.moneytrackerai.feature.transaction.presentation.component.SortTransactionBottomSheet
 import com.example.moneytrackerai.feature.transaction.presentation.component.WalletFilterBottomSheet
 import com.example.moneytrackerai.shared.component.CategoryIconView
+import com.example.moneytrackerai.shared.component.CoinyBottomNavContentPadding
 import com.example.moneytrackerai.shared.component.category.CategoryPickerBottomSheet
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerBottomSheet
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerMode
@@ -113,7 +114,7 @@ fun TransactionsScreen(
                 start = MtSpacing.lg,
                 end = MtSpacing.lg,
                 top = 36.dp,
-                bottom = 116.dp,
+                bottom = CoinyBottomNavContentPadding,
             ),
             verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
         ) {
@@ -485,7 +486,18 @@ private fun SummaryCard(labelRes: Int, value: String, accent: Color, modifier: M
                     .background(accent.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = if (accent == MtColors.Success) "IN" else "OUT", color = accent, fontWeight = FontWeight.SemiBold, fontSize = 10.sp)
+                Text(
+                    text = stringResource(
+                        id = if (accent == MtColors.Success) {
+                            R.string.transaction_badge_in
+                        } else {
+                            R.string.transaction_badge_out
+                        },
+                    ),
+                    color = accent,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 10.sp,
+                )
             }
             Text(
                 text = stringResource(id = labelRes).uppercase(),
@@ -750,7 +762,7 @@ private fun TransactionRowCard(transaction: TransactionUiModel, onClick: () -> U
                 Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.xs)) {
                     if (transaction.hasLocation) MiniBadge(Icons.Rounded.LocationOn, MtColors.Primary)
                     if (transaction.hasAttachment) MiniBadge(Icons.Rounded.FilterList, MtColors.SecondaryAccent)
-                    if (transaction.isExcludedFromReport) MiniTextBadge("OFF")
+                    if (transaction.isExcludedFromReport) MiniTextBadge(stringResource(id = R.string.transaction_badge_off))
                 }
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(MtSpacing.sm)) {

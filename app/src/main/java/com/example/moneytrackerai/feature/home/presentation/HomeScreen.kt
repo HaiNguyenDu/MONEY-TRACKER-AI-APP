@@ -44,6 +44,7 @@ import com.example.moneytrackerai.feature.home.presentation.component.RecentTran
 import com.example.moneytrackerai.feature.home.presentation.component.SpendingLocationMapPreview
 import com.example.moneytrackerai.feature.home.presentation.component.TotalBalanceCard
 import com.example.moneytrackerai.feature.home.presentation.component.WalletHorizontalList
+import com.example.moneytrackerai.shared.component.CoinyBottomNavContentPadding
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerBottomSheet
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerMode
 import com.example.moneytrackerai.shared.component.timeperiod.TimePeriodPickerResult
@@ -81,7 +82,7 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 top = MtSpacing.lg,
-                bottom = 116.dp,
+                bottom = CoinyBottomNavContentPadding,
             ),
         ) {
             item {

@@ -859,7 +859,7 @@ class AddTransactionViewModel @Inject constructor(
         if (parsed == null) {
             val timeText = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.US)
                 .format(java.util.Calendar.getInstance().time)
-            return "Today" to timeText
+            return "Hôm nay" to timeText
         }
         val dateText = java.text.SimpleDateFormat("MMM dd, yyyy", java.util.Locale.US).format(parsed)
         val timeText = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.US).format(parsed)

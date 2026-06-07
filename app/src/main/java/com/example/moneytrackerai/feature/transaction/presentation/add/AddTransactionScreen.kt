@@ -500,7 +500,11 @@ private fun AddTransactionHeader(
                     .background(MtColors.SecondaryAccent),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = "AI", color = MtColors.White, style = MoneyTrackerTypography.smallCaption)
+                Text(
+                    text = stringResource(id = R.string.transaction_detail_ai_badge),
+                    color = MtColors.White,
+                    style = MoneyTrackerTypography.smallCaption,
+                )
             }
         }
     }
@@ -741,7 +745,7 @@ private fun TransactionMainInfoCard(
                 icon = Icons.Rounded.Title,
                 label = stringResource(id = R.string.add_transaction_title_merchant),
                 value = uiState.title,
-                placeholder = "Grocery Store",
+                placeholder = stringResource(id = R.string.add_transaction_title_merchant_placeholder),
                 onValueChange = { onEvent(AddTransactionUiEvent.OnTitleChanged(it)) },
             )
             FormDivider()
@@ -1145,7 +1149,7 @@ private fun TransactionLocationSection(
                     )
                 } else {
                     Text(
-                        text = "Change",
+                        text = stringResource(id = R.string.add_transaction_change_location),
                         color = MtColors.Primary,
                         style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
                         modifier = Modifier
@@ -1162,7 +1166,7 @@ private fun TransactionLocationSection(
                 exit = fadeOut(tween(140)) + shrinkVertically(tween(180)),
             ) {
                 Text(
-                    text = "Remove",
+                    text = stringResource(id = R.string.add_transaction_remove_location),
                     color = MtColors.Danger.copy(alpha = 0.82f),
                     style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.Medium),
                     modifier = Modifier

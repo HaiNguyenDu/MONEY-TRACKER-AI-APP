@@ -53,9 +53,9 @@ internal fun AiChatResponse.toUiModel(): AiChatMessageUiModel {
         status = status.toUiModel(),
         draftState = draftState?.toUiModel(),
         warnings = warnings + draftDomain?.warnings.orEmpty() + draftDomain?.let {
-            if (it.needsReview) listOf("Needs review") else emptyList()
+            if (it.needsReview) listOf("Cần xem lại") else emptyList()
         }.orEmpty() + budgetDraft?.warnings.orEmpty() + budgetDraft?.let {
-            if (it.needsReview) listOf("Needs review") else emptyList()
+            if (it.needsReview) listOf("Cần xem lại") else emptyList()
         }.orEmpty(),
     )
 }
@@ -113,9 +113,9 @@ internal fun AiConversationMessage.toUiModel(): AiChatMessageUiModel {
         status = status.toUiModel(),
         draftState = draftState?.toUiModel(),
         warnings = warnings + draftDomain?.warnings.orEmpty() + draftDomain?.let {
-            if (it.needsReview) listOf("Needs review") else emptyList()
+            if (it.needsReview) listOf("Cần xem lại") else emptyList()
         }.orEmpty() + budgetDraft?.warnings.orEmpty() + budgetDraft?.let {
-            if (it.needsReview) listOf("Needs review") else emptyList()
+            if (it.needsReview) listOf("Cần xem lại") else emptyList()
         }.orEmpty(),
     )
 }
@@ -294,7 +294,11 @@ private fun AiBudgetDraft.toUiModel(): AiBudgetDraftUiModel {
         periodType = periodType,
         startDate = startDate,
         endDate = endDate,
-        displayPeriod = displayPeriod,
+        displayPeriod = displayPeriod.toBudgetPeriodDisplay(
+            startDate = startDate,
+            endDate = endDate,
+            periodType = periodType,
+        ),
         confidence = confidence,
         needsReview = needsReview,
         warnings = warnings,
@@ -393,22 +397,60 @@ internal fun String?.toBigDecimalOrNullSafe(): BigDecimal? {
 
 private fun String?.toDraftDisplayDate(): String? {
     val rawValue = this?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    val parsedDate = listOf(
+    val parsedDate = rawValue.parseAiIsoDate() ?: return rawValue
+
+    return DateFormat
+        .getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault())
+        .format(parsedDate)
+}
+
+private fun String?.toBudgetPeriodDisplay(
+    startDate: String?,
+    endDate: String?,
+    periodType: String?,
+): String {
+    val start = startDate?.trim()?.parseAiIsoDate()
+    val end = endDate?.trim()?.parseAiIsoDate()
+    if (start != null && end != null) {
+        val utc = TimeZone.getTimeZone("UTC")
+        val monthFormat = SimpleDateFormat("'Tháng' MM/yyyy", Locale("vi", "VN")).apply {
+            timeZone = utc
+        }
+        val dayFormat = SimpleDateFormat("dd/MM/yyyy", Locale("vi", "VN")).apply {
+            timeZone = utc
+        }
+        val sameMonthFormat = SimpleDateFormat("yyyy-MM", Locale.US).apply {
+            timeZone = utc
+        }
+        val sameMonth = sameMonthFormat.format(start) == sameMonthFormat.format(end)
+        val isMonthly = periodType?.contains("month", ignoreCase = true) == true
+        return if (isMonthly && sameMonth) {
+            monthFormat.format(start)
+        } else {
+            "${dayFormat.format(start)} - ${dayFormat.format(end)}"
+        }
+    }
+
+    val rawValue = this?.trim().orEmpty()
+    return rawValue.takeUnless { it.isBlank() || it.contains("T00:00:00", ignoreCase = true) }
+        ?: "Chọn kỳ ngân sách"
+}
+
+private fun String.parseAiIsoDate(): Date? {
+    val rawValue = trim().takeIf { it.isNotEmpty() } ?: return null
+    return listOf(
         "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
         "yyyy-MM-dd'T'HH:mm:ss'Z'",
         "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
         "yyyy-MM-dd'T'HH:mm:ssXXX",
+        "yyyy-MM-dd",
     ).firstNotNullOfOrNull { pattern ->
         runCatching {
             SimpleDateFormat(pattern, Locale.US).apply {
                 timeZone = TimeZone.getTimeZone("UTC")
             }.parse(rawValue)
         }.getOrNull()
-    } ?: return rawValue
-
-    return DateFormat
-        .getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault())
-        .format(parsedDate)
+    }
 }
 
 private fun String?.toTransactionLocationSourceUi(): TransactionLocationSourceUi {

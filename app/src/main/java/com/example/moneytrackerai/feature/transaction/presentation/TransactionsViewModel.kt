@@ -397,7 +397,7 @@ class TransactionsViewModel @Inject constructor(
             .let { if (isIncome) it else "-$it" }
         return TransactionUiModel(
             id = id,
-            title = title.ifBlank { categoryName ?: if (isIncome) "Income" else "Expense" },
+            title = title.ifBlank { categoryName ?: if (isIncome) "Thu nhập" else "Chi tiêu" },
             subtitle = listOfNotNull(categoryName, walletName).joinToString(" - "),
             note = note?.takeIf { it.isNotBlank() },
             amount = displayAmount,
@@ -411,23 +411,23 @@ class TransactionsViewModel @Inject constructor(
     }
 
     private fun Transaction.dateGroupLabel(): String {
-        val calendar = occurredAt.toCalendar() ?: return "OTHER"
+        val calendar = occurredAt.toCalendar() ?: return "KHÁC"
         val today = Calendar.getInstance()
         val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
         return when {
-            calendar.sameDay(today) -> "TODAY"
-            calendar.sameDay(yesterday) -> "YESTERDAY"
+            calendar.sameDay(today) -> "HÔM NAY"
+            calendar.sameDay(yesterday) -> "HÔM QUA"
             else -> SimpleDateFormat("MMM d, yyyy", Locale.US).format(calendar.time).uppercase(Locale.US)
         }
     }
 
     private fun List<Transaction>.topExpenseCategoryInsight(): String {
         val top = filter { it.type == TransactionType.Expense }
-            .groupBy { it.categoryName ?: "Spending" }
+            .groupBy { it.categoryName ?: "Chi tiêu" }
             .maxByOrNull { entry -> entry.value.fold(BigDecimal.ZERO) { acc, item -> acc + item.amount.abs() } }
             ?.key
-            ?: "Spending"
-        return "$top is your top loaded expense for this period."
+            ?: "Chi tiêu"
+        return "$top đang là danh mục chi tiêu nhiều nhất kỳ này."
     }
 
     private fun loadWalletsForFilter(force: Boolean = false) {

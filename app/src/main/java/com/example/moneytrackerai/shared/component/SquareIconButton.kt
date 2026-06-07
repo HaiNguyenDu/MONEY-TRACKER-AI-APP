@@ -25,7 +25,7 @@ import com.example.moneytrackerai.core.designsystem.MtShapes
 @Composable
 internal fun SquareIconButton(
     onClick: () -> Unit,
-    contentDescription: String ="Add budget",
+    contentDescription: String? = null,
     modifier: Modifier = Modifier,
     emphasized: Boolean = false,
     icon: ImageVector = Icons.Rounded.ArrowBackIosNew,

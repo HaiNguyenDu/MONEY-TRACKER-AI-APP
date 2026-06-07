@@ -198,6 +198,31 @@
     <string name="home_spending_locations">Spending Locations</string>
     <string name="home_no_transaction_locations">No transaction locations this month</string>
     <string name="home_view_full_map">View Full Map</string>
+    <string name="place_search_title">Choose location</string>
+    <string name="place_search_subtitle">Search for an address or place</string>
+    <string name="place_search_placeholder">Search address, store, or place...</string>
+    <string name="place_search_empty_title">Find a place</string>
+    <string name="place_search_empty_description">Add a location so this transaction is easier to remember.</string>
+    <string name="place_search_no_results_title">No places found</string>
+    <string name="place_search_no_results_description">Try a more specific address or place name.</string>
+    <string name="place_search_clear_search">Clear search</string>
+    <string name="place_search_error_title">Can\'t load places</string>
+    <string name="place_search_error_description">Please check your connection and try again.</string>
+    <string name="place_search_loading">Searching...</string>
+    <plurals name="place_search_results_count">
+        <item quantity="one">%d place found</item>
+        <item quantity="other">%d places found</item>
+    </plurals>
+    <string name="place_search_current_location">Current location</string>
+    <string name="place_search_change">Change</string>
+    <string name="place_search_clear_location">Clear location</string>
+    <string name="place_search_selected">Selected</string>
+    <string name="place_search_clear">Clear</string>
+    <string name="place_search_use_location">Use this location</string>
+    <string name="place_search_choose_location">Choose a location</string>
+    <string name="place_search_validation_message">Try another address or place name.</string>
+    <string name="place_search_detail_not_found">This place is no longer available. Try another one.</string>
+    <string name="place_search_detail_error">Can\'t load place detail. Try another result.</string>
     <string name="home_cd_avatar">Profile avatar</string>
     <string name="home_cd_notifications">Open notifications</string>
     <string name="home_cd_wallet_card">Wallet icon</string>
@@ -217,6 +242,9 @@
     <string name="transaction_all">All</string>
     <string name="transaction_income">Income</string>
     <string name="transaction_expense">Expense</string>
+    <string name="transaction_badge_in">IN</string>
+    <string name="transaction_badge_out">OUT</string>
+    <string name="transaction_badge_off">OFF</string>
     <string name="transaction_net_balance">Net Balance</string>
     <string name="transaction_filter_wallet">Wallet</string>
     <string name="transaction_filter_category">Category</string>
@@ -296,6 +324,7 @@
     <string name="add_transaction_expense">Expense</string>
     <string name="add_transaction_income">Income</string>
     <string name="add_transaction_title_merchant">Title / Merchant</string>
+    <string name="add_transaction_title_merchant_placeholder">Grocery Store</string>
     <string name="add_transaction_wallet">Wallet</string>
     <string name="add_transaction_category">Category</string>
     <string name="add_transaction_date_time">Date &amp; Time</string>
@@ -353,6 +382,17 @@
     <string name="add_transaction_location">Location</string>
     <string name="add_transaction_add_location">Add location</string>
     <string name="add_transaction_location_hint">Attach a place to this transaction</string>
+    <string name="add_transaction_change_location">Change</string>
+    <string name="add_transaction_remove_location">Remove</string>
+    <string-array name="calendar_weekdays_short">
+        <item>S</item>
+        <item>M</item>
+        <item>T</item>
+        <item>W</item>
+        <item>T</item>
+        <item>F</item>
+        <item>S</item>
+    </string-array>
     <string name="add_transaction_exclude_from_reports">Exclude from reports</string>
     <string name="add_transaction_exclude_description">This transaction will not affect budgets and analytics.</string>
     <string name="add_transaction_save">Save Transaction</string>
@@ -517,6 +557,7 @@
     <string name="ai_draft_items">Items</string>
     <string name="ai_save">Save</string>
     <string name="ai_saved">Saved</string>
+    <string name="ai_status_review">Review</string>
     <string name="ai_view_transaction">View Transaction</string>
     <string name="ai_discard">Discard</string>
     <string name="ai_discarded">Discarded</string>
@@ -571,7 +612,7 @@
     <string name="ai_location_later">Location will be added later.</string>
     <string name="ai_budget_draft_label">Budget Draft</string>
     <string name="ai_budget_draft_subtitle">AI suggested monthly budget</string>
-    <string name="ai_save_budget">Save Budget</string>
+    <string name="ai_save_budget">Save</string>
     <string name="ai_view_budget">View Budget</string>
     <string name="ai_budget_progress_placeholder">Spending progress will appear after saving</string>
     <string name="ai_budget_auto_create_off_title">Auto-create next period</string>

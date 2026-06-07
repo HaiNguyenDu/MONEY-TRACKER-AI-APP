@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -370,7 +371,7 @@ private fun MonthNavButton(
 @Composable
 private fun WeekdayHeader() {
     Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.xxs)) {
-        listOf("S", "M", "T", "W", "T", "F", "S").forEach { day ->
+        stringArrayResource(id = R.array.calendar_weekdays_short).forEach { day ->
             Text(
                 text = day,
                 style = MoneyTrackerTypography.smallCaption,

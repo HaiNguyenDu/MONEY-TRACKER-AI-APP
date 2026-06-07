@@ -240,6 +240,8 @@ private fun AiChatButton(
     }
 }
 
+val CoinyBottomNavContentPadding = 260.dp
+
 private const val HomeRoute = "home"
 private const val WalletRoute = "transactions"
 private const val TransactionsRoute = "budget"

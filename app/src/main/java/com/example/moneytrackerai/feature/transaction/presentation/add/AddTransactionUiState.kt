@@ -25,7 +25,7 @@ data class AddTransactionUiState(
     val isCategoryLoading: Boolean = false,
     val categoryError: AppError? = null,
     val selectedDateIso: String = currentIsoDate(),
-    val selectedDateLabel: String = "Today",
+    val selectedDateLabel: String = "Hôm nay",
     val selectedTimeLabel: String = currentTimeLabel(),
     val showDateTimePicker: Boolean = false,
     val title: String = "",

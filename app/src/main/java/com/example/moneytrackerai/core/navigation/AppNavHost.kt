@@ -396,23 +396,27 @@ fun AppNavHost(
                 onNavigateToEditWallet = { walletId ->
                     navController.navigate(AppRoute.EditWallet.createRoute(walletId))
                 },
-                onNavigateToAddIncome = {
-                    navController.navigate(AppRoute.AddTransaction.createRoute(type = "income"))
+                onNavigateToAddIncome = { walletId ->
+                    navController.navigate(AppRoute.AddTransaction.createRoute(type = "income", walletId = walletId))
                 },
-                onNavigateToAddExpense = {
-                    navController.navigate(AppRoute.AddTransaction.createRoute(type = "expense"))
+                onNavigateToAddExpense = { walletId ->
+                    navController.navigate(AppRoute.AddTransaction.createRoute(type = "expense", walletId = walletId))
                 },
-                onNavigateToTransfer = {
-                    // Transfer route will be wired when wallet transfer is implemented.
+                onNavigateToTransfer = { walletId ->
+                    navController.navigate(AppRoute.AddTransaction.createRoute(type = "transfer", walletId = walletId))
                 },
                 onNavigateToWalletReport = {
-                    // Wallet Report route will be wired when reports are implemented.
+                    navController.navigate(AppRoute.FullReport.route) {
+                        launchSingleTop = true
+                    }
                 },
                 onNavigateToTransactionDetail = {
                     navController.navigate(AppRoute.TransactionDetail.createRoute(it))
                 },
-                onNavigateToAllWalletTransactions = {
-                    // Wallet filtered transactions route will be wired when transaction list filters are implemented.
+                onNavigateToAllWalletTransactions = { walletId ->
+                    navController.navigate(AppRoute.Transactions.createRoute(walletId = walletId)) {
+                        launchSingleTop = true
+                    }
                 },
                 onNavigateToAiChat = {
                     navController.navigate(AppRoute.AiChat.createRoute()) {
@@ -467,7 +471,16 @@ fun AppNavHost(
                 description = stringResource(R.string.wallet_skeleton),
             )
         }
-        composable(AppRoute.Transactions.route) {
+        composable(
+            route = AppRoute.Transactions.route,
+            arguments = listOf(
+                navArgument(AppRoute.Transactions.WalletIdArg) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            ),
+        ) {
             TransactionsRoute(
                 onNavigateToAddTransaction = {
                     navController.navigate(AppRoute.AddTransaction.createRoute())
@@ -512,6 +525,11 @@ fun AppNavHost(
                 navArgument(AppRoute.AddTransaction.TypeArg) {
                     type = NavType.StringType
                     defaultValue = "expense"
+                },
+                navArgument(AppRoute.AddTransaction.WalletIdArg) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
                 }
             ),
             enterTransition = {
@@ -808,7 +826,7 @@ fun AppNavHost(
                     navController.navigate(AppRoute.AddTransaction.createRoute())
                 },
                 onSeeAllTransactionsClick = {
-                    navController.navigate(AppRoute.Transactions.route) {
+                    navController.navigate(AppRoute.Transactions.createRoute()) {
                         launchSingleTop = true
                     }
                 },

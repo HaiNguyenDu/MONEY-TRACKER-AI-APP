@@ -60,6 +60,9 @@ class AddTransactionViewModel @Inject constructor(
     private val aiDraftId: String = savedStateHandle
         .get<String>(AppRoute.AiTransactionDraftEdit.DraftIdArg)
         .orEmpty()
+    private val initialWalletId: String = savedStateHandle
+        .get<String>(AppRoute.AddTransaction.WalletIdArg)
+        .orEmpty()
     private val mode: TransactionFormMode = when {
         aiDraftId.isNotBlank() -> TransactionFormMode.DraftEdit(aiDraftId)
         editTransactionId.isNotBlank() -> TransactionFormMode.Edit(editTransactionId)
@@ -271,6 +274,11 @@ class AddTransactionViewModel @Inject constructor(
                         val selected = when {
                             it.selectedWallet != null -> walletOptions.firstOrNull { wallet -> wallet.id == it.selectedWallet.id } ?: it.selectedWallet
                             it.mode is TransactionFormMode.Edit -> null
+                            initialWalletId.isNotBlank() -> {
+                                walletOptions.firstOrNull { wallet -> wallet.id == initialWalletId }
+                                    ?: walletOptions.firstOrNull { wallet -> wallet.isDefault }
+                                    ?: walletOptions.firstOrNull()
+                            }
                             else -> walletOptions.firstOrNull { wallet -> wallet.isDefault } ?: walletOptions.firstOrNull()
                         }
                         it.copy(

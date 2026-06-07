@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import com.example.moneytrackerai.R
@@ -56,19 +54,6 @@ fun WalletDetailScreen(
             .fillMaxSize()
             .background(WalletDetailBackground),
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                color = MtColors.Primary.copy(alpha = 0.16f),
-                radius = size.minDimension * 0.46f,
-                center = Offset(size.width * 0.92f, size.height * 0.03f),
-            )
-            drawCircle(
-                color = MtColors.AccentBlue.copy(alpha = 0.13f),
-                radius = size.minDimension * 0.5f,
-                center = Offset(size.width * 0.24f, size.height * 0.94f),
-            )
-        }
-
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -77,10 +62,10 @@ fun WalletDetailScreen(
             contentPadding = PaddingValues(
                 start = MtSpacing.lg,
                 end = MtSpacing.lg,
-                top = MtSpacing.lg,
+                top = MtSpacing.md,
                 bottom = MtSpacing.xl,
             ),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
         ) {
             item {
                 WalletDetailHeader(
@@ -137,7 +122,7 @@ private fun WalletDetailContent(
 ) {
     val wallet = uiState.wallet ?: return
     androidx.compose.foundation.layout.Column(
-        verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
     ) {
         AnimatedVisibility(
             visible = uiState.inlineMessage != null,
@@ -182,8 +167,8 @@ private fun WalletDetailContent(
 
 private val WalletDetailBackground = Brush.verticalGradient(
     colors = listOf(
-        MtColors.Primary.copy(alpha = 0.66f),
+        MtColors.Primary.copy(alpha = 0.28f),
         MtColors.Background,
-        MtColors.AccentBlue.copy(alpha = 0.34f),
+        MtColors.SurfaceCardAlt.copy(alpha = 0.82f),
     ),
 )

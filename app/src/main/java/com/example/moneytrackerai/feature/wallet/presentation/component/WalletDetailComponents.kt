@@ -6,15 +6,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.scrollable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -87,7 +83,7 @@ fun WalletDetailHeader(
         Text(
             text = title,
             color = MtColors.TextPrimary,
-            style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
+            style = MoneyTrackerTypography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
         )
         SquareIconButton(
@@ -110,21 +106,21 @@ fun WalletHeroDetailCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MtShapes.xLarge,
-        color = MtColors.SurfaceCard.copy(alpha = 0.34f),
-        border = BorderStroke(1.dp, MtColors.TextPrimary.copy(alpha = 0.14f)),
+        color = MtColors.SurfaceCard.copy(alpha = 0.28f),
+        border = BorderStroke(1.dp, MtColors.TextPrimary.copy(alpha = 0.11f)),
     ) {
         Box(
             modifier = Modifier
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            accent.copy(alpha = 0.34f),
-                            MtColors.TextPrimary.copy(alpha = 0.08f),
-                            MtColors.SurfaceCardAlt.copy(alpha = 0.34f),
+                            accent.copy(alpha = 0.24f),
+                            MtColors.TextPrimary.copy(alpha = 0.06f),
+                            MtColors.SurfaceCardAlt.copy(alpha = 0.42f),
                         )
                     )
                 )
-                .padding(MtSpacing.xl),
+                .padding(MtSpacing.lg),
         ) {
             Icon(
                 painter = painterResource(id = wallet.iconRes),
@@ -132,11 +128,11 @@ fun WalletHeroDetailCard(
                 tint = MtColors.TextPrimary.copy(alpha = 0.07f),
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .offset(x = 24.dp, y = 12.dp)
-                    .size(132.dp),
+                    .offset(x = 18.dp, y = 8.dp)
+                    .size(108.dp),
             )
             Column(
-                verticalArrangement = Arrangement.spacedBy(MtSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -147,14 +143,14 @@ fun WalletHeroDetailCard(
                         Text(
                             text = wallet.name,
                             color = MtColors.TextPrimary,
-                            style = MoneyTrackerTypography.heading1.copy(fontWeight = FontWeight.Bold),
+                            style = MoneyTrackerTypography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = walletTypeLabel.uppercase(),
+                            text = walletTypeLabel,
                             color = MtColors.TextPrimary.copy(alpha = 0.68f),
-                            style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                            style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Medium),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -172,13 +168,13 @@ fun WalletHeroDetailCard(
                     Text(
                         text = stringResource(id = R.string.wallet_detail_current_balance),
                         color = MtColors.TextPrimary.copy(alpha = 0.7f),
-                        style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                        style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Medium),
                     )
 
                     Text(
                         text = wallet.balance,
                         color = MtColors.TextPrimary,
-                        style = MoneyTrackerTypography.displayLarge.copy(fontWeight = FontWeight.Bold),
+                        style = MoneyTrackerTypography.displayMedium.copy(fontWeight = FontWeight.SemiBold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth(),
@@ -194,7 +190,7 @@ fun WalletHeroDetailCard(
                     Text(
                         text = wallet.currencyCode,
                         color = MtColors.TextPrimary.copy(alpha = 0.72f),
-                        style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+                        style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.SemiBold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -217,7 +213,7 @@ private fun WalletHeroStatusCluster(
     Column(
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
-        modifier = Modifier.widthIn(max = 134.dp),
+        modifier = Modifier.widthIn(max = 124.dp),
     ) {
         if (wallet.isDefault) {
             StatusPill(
@@ -252,7 +248,7 @@ private fun WalletTypePill(
             .clip(MtShapes.pill)
             .background(MtColors.TextPrimary.copy(alpha = 0.12f))
             .border(1.dp, accent.copy(alpha = 0.62f), MtShapes.pill)
-            .padding(horizontal = MtSpacing.sm, vertical = MtSpacing.xs),
+            .padding(horizontal = MtSpacing.sm, vertical = MtSpacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MtSpacing.xs),
     ) {
@@ -267,13 +263,13 @@ private fun WalletTypePill(
                 painter = painterResource(id = iconRes),
                 contentDescription = null,
                 tint = MtColors.TextPrimary,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(13.dp),
             )
         }
         Text(
             text = text,
             color = MtColors.TextPrimary,
-            style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+            style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -297,7 +293,7 @@ private fun WalletHeroIconMark(
             painter = painterResource(id = wallet.iconRes),
             contentDescription = null,
             tint = MtColors.TextPrimary.copy(alpha = 0.78f),
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(22.dp),
         )
     }
 }
@@ -311,12 +307,12 @@ private fun StatusPill(
     Text(
         text = text,
         color = if (muted) MtColors.TextPrimary.copy(alpha = 0.82f) else MtColors.TextPrimary,
-        style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+        style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
         modifier = Modifier
             .clip(MtShapes.pill)
             .background(MtColors.TextPrimary.copy(alpha = if (muted) 0.08f else 0.1f))
             .border(1.dp, accent.copy(alpha = if (muted) 0.46f else 0.7f), MtShapes.pill)
-            .padding(horizontal = MtSpacing.md, vertical = MtSpacing.xs),
+            .padding(horizontal = MtSpacing.sm, vertical = MtSpacing.xxs),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
@@ -328,7 +324,7 @@ fun WalletStatsRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
     ) {
         stats.forEachIndexed { index, stat ->
@@ -358,20 +354,20 @@ private fun WalletStatCard(
         WalletDetailStatType.Net -> stringResource(id = R.string.wallet_detail_net)
     }
     Surface(
-        modifier = modifier.heightIn(min = 118.dp),
+        modifier = modifier.heightIn(min = 96.dp),
         shape = MtShapes.large,
-        color = MtColors.SurfaceCard.copy(alpha = 0.62f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.18f)),
+        color = MtColors.SurfaceCard.copy(alpha = 0.46f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.16f)),
     ) {
         Column(
-            modifier = Modifier.padding(MtSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+            modifier = Modifier.padding(MtSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(28.dp)
                     .clip(MtShapes.pill)
-                    .background(accent.copy(alpha = 0.2f)),
+                    .background(accent.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -381,20 +377,20 @@ private fun WalletStatCard(
                         WalletDetailStatType.Net -> "="
                     },
                     color = accent,
-                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.SemiBold),
                 )
             }
             Text(
-                text = label.uppercase(),
+                text = label,
                 color = MtColors.TextSecondary,
-                style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = stat.value,
                 color = accent,
-                style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -426,31 +422,35 @@ fun WalletQuickActions(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(MtSpacing.xs),
     ) {
         WalletQuickActionButton(
             label = stringResource(id = R.string.wallet_detail_income),
             iconRes = R.drawable.ic_home_receive,
             accent = MtColors.Success,
             onClick = onIncomeClick,
+            modifier = Modifier.weight(1f),
         )
         WalletQuickActionButton(
             label = stringResource(id = R.string.wallet_detail_expense),
             iconRes = R.drawable.ic_home_send,
             accent = MtColors.Danger,
             onClick = onExpenseClick,
+            modifier = Modifier.weight(1f),
         )
         WalletQuickActionButton(
             label = stringResource(id = R.string.wallet_detail_transfer),
             iconRes = R.drawable.ic_nav_activity,
             accent = MtColors.AccentBlue,
             onClick = onTransferClick,
+            modifier = Modifier.weight(1f),
         )
         WalletQuickActionButton(
             label = stringResource(id = R.string.wallet_detail_report),
             iconRes = R.drawable.ic_report,
             accent = MtColors.Primary,
             onClick = onReportClick,
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -461,6 +461,7 @@ private fun WalletQuickActionButton(
     iconRes: Int,
     accent: Color,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -472,29 +473,31 @@ private fun WalletQuickActionButton(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MtSpacing.sm),
-        modifier = Modifier
+        modifier = modifier
             .scale(scale)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
     ) {
         Box(
             modifier = Modifier
-                .size(64.dp)
+                .size(48.dp)
                 .clip(MtShapes.large)
-                .background(MtColors.SurfaceCard.copy(alpha = 0.48f))
-                .border(1.dp, accent.copy(alpha = 0.48f), MtShapes.large),
+                .background(MtColors.SurfaceCard.copy(alpha = 0.42f))
+                .border(1.dp, accent.copy(alpha = 0.34f), MtShapes.large),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(id = iconRes),
                 contentDescription = label,
                 tint = accent,
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(22.dp),
             )
         }
         Text(
             text = label,
             color = MtColors.TextPrimary.copy(alpha = 0.82f),
-            style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+            style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -508,26 +511,26 @@ fun WalletInsightCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MtShapes.xLarge,
-        color = MtColors.SurfaceCardAlt.copy(alpha = 0.48f),
-        border = BorderStroke(1.dp, MtColors.Primary.copy(alpha = 0.55f)),
+        color = MtColors.SurfaceCardAlt.copy(alpha = 0.58f),
+        border = BorderStroke(1.dp, MtColors.Primary.copy(alpha = 0.28f)),
     ) {
         Row(
-            modifier = Modifier.padding(MtSpacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+            modifier = Modifier.padding(MtSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
             verticalAlignment = Alignment.Top,
         ) {
             Box(
                 modifier = Modifier
-                    .size(58.dp)
+                    .size(42.dp)
                     .clip(MtShapes.pill)
-                    .background(MtColors.Primary.copy(alpha = 0.18f))
-                    .border(1.dp, MtColors.Primary.copy(alpha = 0.6f), MtShapes.pill),
+                    .background(MtColors.Primary.copy(alpha = 0.15f))
+                    .border(1.dp, MtColors.Primary.copy(alpha = 0.36f), MtShapes.pill),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "AI",
                     color = MtColors.SecondaryAccent,
-                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.SemiBold),
                 )
             }
             Column(
@@ -537,14 +540,14 @@ fun WalletInsightCard(
                 Text(
                     text = stringResource(id = R.string.wallet_detail_insight_title),
                     color = MtColors.TextPrimary,
-                    style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 )
                 Text(
                     text = stringResource(id = R.string.wallet_detail_insight_text),
                     color = MtColors.TextPrimary.copy(alpha = 0.72f),
                     style = MoneyTrackerTypography.bodySmall,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.lg)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.md)) {
                     TextAction(
                         text = stringResource(id = R.string.wallet_detail_view_details),
                         onClick = onViewDetailsClick,
@@ -567,9 +570,9 @@ private fun TextAction(
     muted: Boolean = false,
 ) {
     Text(
-        text = text.uppercase(),
+        text = text,
         color = if (muted) MtColors.TextSecondary else MtColors.Primary,
-        style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.Bold),
+        style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.SemiBold),
         modifier = Modifier
             .clip(MtShapes.pill)
             .clickable(onClick = onClick)
@@ -621,14 +624,14 @@ private fun SectionHeader(
         Text(
             text = title,
             color = MtColors.TextPrimary,
-            style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
+            style = MoneyTrackerTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
             modifier = Modifier.weight(1f),
         )
         if (action != null && onActionClick != null) {
             Text(
                 text = action,
                 color = MtColors.Primary,
-                style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.caption.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier
                     .clip(MtShapes.pill)
                     .clickable(onClick = onActionClick)
@@ -645,22 +648,22 @@ fun WalletRecentTransactionRow(
     modifier: Modifier = Modifier,
 ) {
     val amountColor =
-        if (transaction.type == WalletTransactionType.Income) MtColors.Success else MtColors.TextPrimary
+        if (transaction.type == WalletTransactionType.Income) MtColors.Success else MtColors.Danger
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = MtShapes.xLarge,
+        shape = MtShapes.transactionRow,
         color = MtColors.SurfaceCardAlt.copy(alpha = 0.72f),
-        border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.4f)),
+        border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.28f)),
     ) {
         Row(
-            modifier = Modifier.padding(MtSpacing.md),
+            modifier = Modifier.padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
         ) {
             CategoryIconView(
                 iconKey = transaction.iconKey,
-                size = 58.dp,
+                size = 44.dp,
                 backgroundColor = MtColors.SurfaceCard.copy(alpha = 0.86f),
                 accentColor = if (transaction.type == WalletTransactionType.Income) MtColors.Success else MtColors.Warning,
             )
@@ -668,7 +671,7 @@ fun WalletRecentTransactionRow(
                 Text(
                     text = transaction.title,
                     color = MtColors.TextPrimary,
-                    style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -683,7 +686,7 @@ fun WalletRecentTransactionRow(
             Text(
                 text = transaction.amount,
                 color = amountColor,
-                style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -705,26 +708,26 @@ fun WalletDescriptionCard(
         modifier = modifier.fillMaxWidth(),
         shape = MtShapes.xLarge,
         color = MtColors.SurfaceCardAlt.copy(alpha = 0.72f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.3f)),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
     ) {
         Row(
-            modifier = Modifier.padding(MtSpacing.lg),
+            modifier = Modifier.padding(MtSpacing.md),
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
         ) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
+                    .size(38.dp)
                     .clip(MtShapes.large)
-                    .background(accent.copy(alpha = 0.18f))
-                    .border(1.dp, accent.copy(alpha = 0.45f), MtShapes.large),
+                    .background(accent.copy(alpha = 0.14f))
+                    .border(1.dp, accent.copy(alpha = 0.3f), MtShapes.large),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(id = wallet.iconRes),
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Column(
@@ -739,13 +742,13 @@ fun WalletDescriptionCard(
                     Text(
                         text = stringResource(id = R.string.wallet_detail_description_title),
                         color = MtColors.TextPrimary,
-                        style = MoneyTrackerTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                        style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                         modifier = Modifier.weight(1f),
                     )
                     Text(
                         text = stringResource(id = R.string.wallet_detail_description_badge),
                         color = accent,
-                        style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.Bold),
+                        style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
                         modifier = Modifier
                             .clip(MtShapes.pill)
                             .background(accent.copy(alpha = 0.14f))
@@ -812,7 +815,7 @@ fun WalletInformationCard(
         Text(
             text = stringResource(id = R.string.wallet_detail_information),
             color = MtColors.TextPrimary,
-            style = MoneyTrackerTypography.heading2.copy(fontWeight = FontWeight.Bold),
+            style = MoneyTrackerTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -878,14 +881,14 @@ private fun InfoRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .padding(horizontal = MtSpacing.lg, vertical = MtSpacing.md),
+                .heightIn(min = 54.dp)
+                .padding(horizontal = MtSpacing.md, vertical = MtSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = label,
                 color = MtColors.TextSecondary,
-                style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 modifier = Modifier.weight(1f),
             )
             if (customValue != null) {
@@ -894,7 +897,7 @@ private fun InfoRow(
                 Text(
                     text = value.orEmpty(),
                     color = MtColors.TextPrimary,
-                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     textAlign = TextAlign.End,
                 )
             }
@@ -938,7 +941,7 @@ fun WalletDetailActions(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(MtSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         MtPrimaryButton(
@@ -949,7 +952,7 @@ fun WalletDetailActions(
         Text(
             text = stringResource(id = R.string.wallet_detail_delete_wallet),
             color = MtColors.Danger,
-            style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             modifier = Modifier
                 .clip(MtShapes.pill)
                 .clickable(onClick = onDeleteClick)

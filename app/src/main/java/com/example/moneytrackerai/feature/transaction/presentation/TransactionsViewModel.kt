@@ -1,5 +1,6 @@
 package com.example.moneytrackerai.feature.transaction.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moneytrackerai.core.common.result.AppResult
@@ -7,6 +8,7 @@ import com.example.moneytrackerai.core.event.AppDataChangeBus
 import com.example.moneytrackerai.core.event.AppDataChangeEvent
 import com.example.moneytrackerai.core.model.Category
 import com.example.moneytrackerai.core.model.CategoryType
+import com.example.moneytrackerai.core.navigation.AppRoute
 import com.example.moneytrackerai.feature.category.domain.usecase.GetCategoriesUseCase
 import com.example.moneytrackerai.feature.transaction.domain.model.Transaction
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionPeriod
@@ -44,13 +46,22 @@ import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     private val getTransactionsUseCase: GetTransactionsUseCase,
     private val getWalletsUseCase: GetWalletsUseCase,
     private val getCategoriesUseCase: GetCategoriesUseCase,
     private val appDataChangeBus: AppDataChangeBus,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(TransactionsUiState())
+    private val initialWalletId: String = savedStateHandle
+        .get<String>(AppRoute.Transactions.WalletIdArg)
+        .orEmpty()
+
+    private val _uiState = MutableStateFlow(
+        TransactionsUiState(
+            selectedWalletId = initialWalletId.takeIf { it.isNotBlank() },
+        )
+    )
     val uiState = _uiState.asStateFlow()
 
     private val _effect = Channel<TransactionsUiEffect>(Channel.BUFFERED)
@@ -65,6 +76,9 @@ class TransactionsViewModel @Inject constructor(
 
     init {
         observeDataChanges()
+        if (initialWalletId.isNotBlank()) {
+            loadWalletsForFilter()
+        }
         loadTransactions()
     }
 

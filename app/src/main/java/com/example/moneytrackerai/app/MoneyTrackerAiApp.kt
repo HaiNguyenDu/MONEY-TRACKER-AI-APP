@@ -110,7 +110,7 @@ fun MoneyTrackerAiApp(
                     CoinyBottomNavigationBar(
                         selectedRoute = currentRoute,
                         onHomeClick = { navController.navigateBottomTab(AppRoute.Home.route) },
-                        onWalletClick = { navController.navigateBottomTab(AppRoute.Transactions.route) },
+                        onWalletClick = { navController.navigateBottomTab(AppRoute.Transactions.createRoute()) },
                         onTransactionsClick = { navController.navigateBottomTab(AppRoute.Budget.route) },
                         onProfileClick = { navController.navigateBottomTab(AppRoute.Profile.route) },
                         onAiChatClick = {

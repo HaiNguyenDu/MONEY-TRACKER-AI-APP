@@ -96,6 +96,18 @@ class AiChatViewModel @Inject constructor(
             is AiChatUiEvent.OnSuggestedOptionClick -> sendMessage(event.option.name)
             AiChatUiEvent.OnAttachBillClick -> sendEffect(AiChatUiEffect.OpenImagePicker)
             AiChatUiEvent.OnAttachImageClick -> sendEffect(AiChatUiEffect.OpenImagePicker)
+            AiChatUiEvent.OnVoiceInputClick -> sendEffect(AiChatUiEffect.OpenVoiceInput)
+            is AiChatUiEvent.OnVoiceTextRecognized -> {
+                _uiState.update {
+                    it.copy(
+                        inputText = appendVoiceTextToChatInput(
+                            currentInput = it.inputText,
+                            recognizedText = event.text,
+                        ),
+                        errorMessage = null,
+                    )
+                }
+            }
             is AiChatUiEvent.OnImagePicked -> {
                 handlePendingBillImage(event.uri.toString())
             }

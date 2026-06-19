@@ -11,6 +11,8 @@ sealed interface AiChatUiEvent {
     data class OnSuggestedOptionClick(val option: AiSuggestedOptionUiModel) : AiChatUiEvent
     data object OnAttachBillClick : AiChatUiEvent
     data object OnAttachImageClick : AiChatUiEvent
+    data object OnVoiceInputClick : AiChatUiEvent
+    data class OnVoiceTextRecognized(val text: String) : AiChatUiEvent
     data class OnImagePicked(val uri: Uri) : AiChatUiEvent
     data class OnBillImagePicked(val uri: Uri) : AiChatUiEvent
     data class PendingBillImageReceived(val uriString: String) : AiChatUiEvent

@@ -26,6 +26,20 @@ data class AiChatUiState(
     val confirmedBudgetDraftIds: Set<String> = emptySet(),
 )
 
+fun appendVoiceTextToChatInput(
+    currentInput: String,
+    recognizedText: String,
+): String {
+    val text = recognizedText.trim()
+    if (text.isBlank()) return currentInput
+    val current = currentInput.trim()
+    return if (current.isBlank()) {
+        text
+    } else {
+        "$current $text"
+    }
+}
+
 data class AiChatMessageUiModel(
     val id: String,
     val role: AiChatMessageUiRole,

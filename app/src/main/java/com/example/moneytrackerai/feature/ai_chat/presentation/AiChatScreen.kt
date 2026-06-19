@@ -274,6 +274,7 @@ fun AiChatScreen(
                 value = visibleState.inputText,
                 onValueChange = { onEvent(AiChatUiEvent.OnInputChanged(it)) },
                 onAttachClick = { onEvent(AiChatUiEvent.OnAttachImageClick) },
+                onMicClick = { onEvent(AiChatUiEvent.OnVoiceInputClick) },
                 onSendClick = { onEvent(AiChatUiEvent.OnSendClick) },
                 enabled = !visibleState.isSending,
                 isSending = visibleState.isSending,

@@ -6,6 +6,7 @@ import com.example.moneytrackerai.shared.component.UiMessage
 sealed interface AiChatUiEffect {
     data object NavigateBack : AiChatUiEffect
     data object OpenImagePicker : AiChatUiEffect
+    data object OpenVoiceInput : AiChatUiEffect
     data class ShowMessage(
         val message: UiMessage,
         val type: AppNotificationType = AppNotificationType.Info,

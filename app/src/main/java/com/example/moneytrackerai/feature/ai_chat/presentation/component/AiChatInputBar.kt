@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,6 +43,7 @@ fun AiChatInputBar(
     value: String,
     onValueChange: (String) -> Unit,
     onAttachClick: () -> Unit,
+    onMicClick: () -> Unit,
     onSendClick: () -> Unit,
     enabled: Boolean,
     isSending: Boolean,
@@ -113,6 +116,21 @@ fun AiChatInputBar(
                 },
             )
 
+            IconButton(
+                onClick = onMicClick,
+                modifier = Modifier
+                    .size(42.dp)
+                    .testTag(AiChatInputTestTags.MicButton),
+                enabled = enabled && !isSending,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Mic,
+                    contentDescription = stringResource(id = R.string.ai_voice_input_content_description),
+                    tint = MtColors.TextSecondary,
+                    modifier = Modifier.size(21.dp),
+                )
+            }
+
             Surface(
                 onClick = onSendClick,
                 modifier = Modifier.size(42.dp),
@@ -153,4 +171,8 @@ fun AiChatInputBar(
             }
         }
     }
+}
+
+object AiChatInputTestTags {
+    const val MicButton = "AiChatMicButton"
 }

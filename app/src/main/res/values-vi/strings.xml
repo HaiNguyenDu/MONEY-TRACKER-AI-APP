@@ -911,4 +911,15 @@
     <string name="ai_transaction_review_title">Kiểm tra nháp giao dịch</string>
     <string name="ai_transaction_review_subtitle">Chỉnh các thông tin chính trước khi lưu.</string>
     <string name="ai_location_later">Vị trí sẽ được bổ sung sau.</string>
+    <string name="image_source_title">Thêm ảnh hóa đơn</string>
+    <string name="image_source_subtitle">Chọn cách bạn muốn thêm ảnh hóa đơn</string>
+    <string name="image_source_gallery_title">Chọn từ thư viện</string>
+    <string name="image_source_gallery_subtitle">Chọn ảnh hóa đơn đã có trong máy</string>
+    <string name="image_source_camera_title">Chụp ảnh mới</string>
+    <string name="image_source_camera_subtitle">Chụp nhanh hóa đơn bằng camera</string>
+    <string name="image_source_supported_formats">Hỗ trợ JPG, PNG, WEBP</string>
+    <string name="image_source_cancel">Hủy</string>
+    <string name="image_source_error_create_file">Không thể tạo tệp ảnh. Vui lòng thử lại.</string>
+    <string name="image_source_error_camera_unavailable">Không thể mở camera trên thiết bị này.</string>
+    <string name="image_source_error_gallery_unavailable">Không thể mở thư viện ảnh trên thiết bị này.</string>
 </resources>

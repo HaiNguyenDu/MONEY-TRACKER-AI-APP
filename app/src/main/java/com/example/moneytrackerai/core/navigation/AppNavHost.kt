@@ -1,9 +1,6 @@
 package com.example.moneytrackerai.core.navigation
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -17,6 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -54,6 +54,7 @@ import com.example.moneytrackerai.feature.wallet.presentation.WalletListRoute
 import com.example.moneytrackerai.feature.wallet.presentation.add_edit.AddEditWalletRoute
 import com.example.moneytrackerai.feature.wallet.presentation.add_edit.WalletFormMode
 import com.example.moneytrackerai.feature.wallet.presentation.add.AddWalletRoute
+import com.example.moneytrackerai.shared.component.image.ImageSourcePickerHost
 
 @Composable
 fun AppNavHost(
@@ -284,14 +285,7 @@ fun AppNavHost(
             )
         }
         composable(AppRoute.Home.route) {
-            val pickBillImageLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.PickVisualMedia(),
-            ) { uri ->
-                uri ?: return@rememberLauncherForActivityResult
-                navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
-                    launchSingleTop = true
-                }
-            }
+            var showImageSourcePicker by rememberSaveable { mutableStateOf(false) }
             HomeRoute(
                 onNavigateToNotifications = {
                     // Notifications screen will be wired when that feature exists.
@@ -307,9 +301,7 @@ fun AppNavHost(
                     }
                 },
                 onNavigateToScanBill = {
-                    pickBillImageLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
+                    showImageSourcePicker = true
                 },
                 onNavigateToAiChat = {
                     navController.navigate(AppRoute.AiChat.createRoute()) {
@@ -326,6 +318,24 @@ fun AppNavHost(
                 },
                 onNavigateToMap = {
                     // Map route is not implemented yet.
+                },
+            )
+            ImageSourcePickerHost(
+                visible = showImageSourcePicker,
+                onDismiss = { showImageSourcePicker = false },
+                onImageSelected = { uri ->
+                    navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
+                        launchSingleTop = true
+                    }
+                },
+                onError = { pickerError ->
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Error,
+                            title = errorTitle,
+                            message = context.getString(pickerError.messageResId),
+                        )
+                    )
                 },
             )
         }
@@ -547,14 +557,7 @@ fun AppNavHost(
                     )
             },
         ) {
-            val pickBillImageLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.PickVisualMedia(),
-            ) { uri ->
-                uri ?: return@rememberLauncherForActivityResult
-                navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
-                    launchSingleTop = true
-                }
-            }
+            var showImageSourcePicker by rememberSaveable { mutableStateOf(false) }
             val transactionSavedMessage = stringResource(id = R.string.notification_transaction_created)
             AddTransactionRoute(
                 onBackClick = {
@@ -567,9 +570,7 @@ fun AppNavHost(
                     // Currency picker can be upgraded when multi-currency selection is implemented.
                 },
                 onOpenAttachmentOptions = {
-                    pickBillImageLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
+                    showImageSourcePicker = true
                 },
                 onOpenLocationPicker = {
                     // Location picker will be wired when location/place feature is implemented.
@@ -589,6 +590,24 @@ fun AppNavHost(
                             type = AppNotificationType.Error,
                             title = errorTitle,
                             message = error.toDisplayMessage(context),
+                        )
+                    )
+                },
+            )
+            ImageSourcePickerHost(
+                visible = showImageSourcePicker,
+                onDismiss = { showImageSourcePicker = false },
+                onImageSelected = { uri ->
+                    navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
+                        launchSingleTop = true
+                    }
+                },
+                onError = { pickerError ->
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Error,
+                            title = errorTitle,
+                            message = context.getString(pickerError.messageResId),
                         )
                     )
                 },
@@ -656,14 +675,7 @@ fun AppNavHost(
                     )
             },
         ) {
-            val pickBillImageLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.PickVisualMedia(),
-            ) { uri ->
-                uri ?: return@rememberLauncherForActivityResult
-                navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
-                    launchSingleTop = true
-                }
-            }
+            var showImageSourcePicker by rememberSaveable { mutableStateOf(false) }
             val transactionUpdatedMessage = stringResource(id = R.string.notification_transaction_updated)
             AddTransactionRoute(
                 onBackClick = {
@@ -684,9 +696,7 @@ fun AppNavHost(
                     // Currency picker can be upgraded when multi-currency selection is implemented.
                 },
                 onOpenAttachmentOptions = {
-                    pickBillImageLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
+                    showImageSourcePicker = true
                 },
                 onOpenLocationPicker = {
                     // Location picker will be wired when location/place feature is implemented.
@@ -706,6 +716,24 @@ fun AppNavHost(
                             type = AppNotificationType.Error,
                             title = errorTitle,
                             message = error.toDisplayMessage(context),
+                        )
+                    )
+                },
+            )
+            ImageSourcePickerHost(
+                visible = showImageSourcePicker,
+                onDismiss = { showImageSourcePicker = false },
+                onImageSelected = { uri ->
+                    navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
+                        launchSingleTop = true
+                    }
+                },
+                onError = { pickerError ->
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Error,
+                            title = errorTitle,
+                            message = context.getString(pickerError.messageResId),
                         )
                     )
                 },
@@ -928,14 +956,7 @@ fun AppNavHost(
                     )
             },
         ) { backStackEntry ->
-            val pickBillImageLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.PickVisualMedia(),
-            ) { uri ->
-                uri ?: return@rememberLauncherForActivityResult
-                navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
-                    launchSingleTop = true
-                }
-            }
+            var showImageSourcePicker by rememberSaveable { mutableStateOf(false) }
             val pendingImageUri = backStackEntry.arguments
                 ?.getString(AppRoute.AiChat.PendingImageUriArg)
                 ?.let(Uri::decode)
@@ -957,9 +978,7 @@ fun AppNavHost(
                     }
                 },
                 onOpenImagePicker = {
-                    pickBillImageLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
+                    showImageSourcePicker = true
                 },
                 onNavigateToTransactionDetail = { transactionId ->
                     navController.navigate(AppRoute.TransactionDetail.createRoute(transactionId)) {
@@ -984,6 +1003,24 @@ fun AppNavHost(
                     backStackEntry.savedStateHandle[AiBudgetDraftEditedResultKey] = ""
                 },
                 onShowNotification = onShowNotification,
+            )
+            ImageSourcePickerHost(
+                visible = showImageSourcePicker,
+                onDismiss = { showImageSourcePicker = false },
+                onImageSelected = { uri ->
+                    navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
+                        launchSingleTop = true
+                    }
+                },
+                onError = { pickerError ->
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Error,
+                            title = errorTitle,
+                            message = context.getString(pickerError.messageResId),
+                        )
+                    )
+                },
             )
         }
         composable(
@@ -1011,14 +1048,7 @@ fun AppNavHost(
             val draftId = backStackEntry.arguments
                 ?.getString(AppRoute.AiTransactionDraftEdit.DraftIdArg)
                 .orEmpty()
-            val pickBillImageLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.PickVisualMedia(),
-            ) { uri ->
-                uri ?: return@rememberLauncherForActivityResult
-                navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
-                    launchSingleTop = true
-                }
-            }
+            var showImageSourcePicker by rememberSaveable { mutableStateOf(false) }
             val transactionUpdatedMessage = stringResource(id = R.string.notification_transaction_updated)
             AddTransactionRoute(
                 onBackClick = {
@@ -1040,9 +1070,7 @@ fun AppNavHost(
                     // Currency picker can be upgraded when multi-currency selection is implemented.
                 },
                 onOpenAttachmentOptions = {
-                    pickBillImageLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
+                    showImageSourcePicker = true
                 },
                 onOpenLocationPicker = {
                     // Location search is handled inside Add/Edit Transaction.
@@ -1062,6 +1090,24 @@ fun AppNavHost(
                             type = AppNotificationType.Error,
                             title = errorTitle,
                             message = error.toDisplayMessage(context),
+                        )
+                    )
+                },
+            )
+            ImageSourcePickerHost(
+                visible = showImageSourcePicker,
+                onDismiss = { showImageSourcePicker = false },
+                onImageSelected = { uri ->
+                    navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
+                        launchSingleTop = true
+                    }
+                },
+                onError = { pickerError ->
+                    onShowNotification(
+                        AppNotification(
+                            type = AppNotificationType.Error,
+                            title = errorTitle,
+                            message = context.getString(pickerError.messageResId),
                         )
                     )
                 },

@@ -917,4 +917,15 @@
     <string name="cd_notification_dismiss">Dismiss notification</string>
     <string name="cd_wallet_setup_mascot">Wallet setup mascot</string>
     <string name="wallet_list_screen_subtitle">Smart wallet management</string>
+    <string name="image_source_title">Add bill image</string>
+    <string name="image_source_subtitle">Choose how you want to add your bill image</string>
+    <string name="image_source_gallery_title">Pick from gallery</string>
+    <string name="image_source_gallery_subtitle">Choose an existing bill image</string>
+    <string name="image_source_camera_title">Take photo</string>
+    <string name="image_source_camera_subtitle">Capture a new bill image</string>
+    <string name="image_source_supported_formats">Supported formats: JPG, PNG, WEBP</string>
+    <string name="image_source_cancel">Cancel</string>
+    <string name="image_source_error_create_file">Unable to create an image file. Please try again.</string>
+    <string name="image_source_error_camera_unavailable">Unable to open the camera on this device.</string>
+    <string name="image_source_error_gallery_unavailable">Unable to open the photo gallery on this device.</string>
 </resources>

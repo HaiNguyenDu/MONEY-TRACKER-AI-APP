@@ -108,6 +108,10 @@ import com.example.moneytrackerai.shared.component.datetime.DateTimePickerBottom
 import com.example.moneytrackerai.shared.component.datetime.DateTimePickerResult
 import com.example.moneytrackerai.shared.component.location.LocationMapPreview
 import com.example.moneytrackerai.shared.component.location.LocationMapPreviewUiModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import com.example.moneytrackerai.shared.component.location.PlaceSearchBottomSheet
 import com.example.moneytrackerai.shared.component.location.TransactionLocationUiModel
 import com.example.moneytrackerai.shared.component.location.hasValidCoordinates
@@ -1038,62 +1042,217 @@ private fun TransactionAttachmentSection(
     onEvent: (AddTransactionUiEvent) -> Unit,
 ) {
     SectionTitle(title = stringResource(id = R.string.add_transaction_attachment))
+    val attachment = uiState.attachments.firstOrNull()
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(animationSpec = tween(220)),
         shape = MtShapes.large,
         color = MtColors.SurfaceCard.copy(alpha = 0.52f),
         border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.22f)),
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(MtSpacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(74.dp)
-                    .clip(MtShapes.large)
-                    .background(MtColors.SurfaceCardAlt.copy(alpha = 0.82f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.Image, contentDescription = null, tint = MtColors.TextSecondary, modifier = Modifier.size(30.dp))
+            if (attachment == null) {
+                AttachmentEmptyRow(
+                    isUploading = uiState.isUploadingAttachment,
+                    onUploadClick = { onEvent(AddTransactionUiEvent.OnAddAttachmentClick) },
+                )
+            } else {
+                AttachmentPreviewRow(
+                    attachment = attachment,
+                    isUploading = uiState.isUploadingAttachment,
+                    onChangeClick = { onEvent(AddTransactionUiEvent.OnAddAttachmentClick) },
+                    onRemoveClick = { onEvent(AddTransactionUiEvent.OnRemoveImageClick(attachment.url)) },
+                )
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MtSpacing.sm)) {
-                uiState.attachments.take(3).forEach { attachment ->
-                    Surface(
-                        onClick = { onEvent(AddTransactionUiEvent.OnRemoveImageClick(attachment.url)) },
-                        shape = MtShapes.medium,
-                        color = MtColors.SurfaceCardAlt.copy(alpha = 0.72f),
-                        border = BorderStroke(1.dp, MtColors.Stroke.copy(alpha = 0.2f)),
+        }
+    }
+}
+
+@Composable
+private fun AttachmentEmptyRow(
+    isUploading: Boolean,
+    onUploadClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(MtShapes.large)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            MtColors.Primary.copy(alpha = 0.22f),
+                            MtColors.AccentBlue.copy(alpha = 0.18f),
+                        ),
+                    ),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isUploading) {
+                CircularProgressIndicator(
+                    color = MtColors.Primary,
+                    strokeWidth = 2.5.dp,
+                    modifier = Modifier.size(26.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Image,
+                    contentDescription = null,
+                    tint = MtColors.AccentBlue,
+                    modifier = Modifier.size(30.dp),
+                )
+            }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
+        ) {
+            Text(
+                text = stringResource(id = R.string.add_transaction_attachment_empty_title),
+                color = MtColors.TextPrimary,
+                style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(id = R.string.add_transaction_attachment_empty_subtitle),
+                color = MtColors.TextSecondary,
+                style = MoneyTrackerTypography.caption,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            MtOutlinedButton(
+                text = if (isUploading) {
+                    stringResource(id = R.string.add_transaction_attachment_uploading)
+                } else {
+                    stringResource(id = R.string.add_transaction_attachment_upload_button)
+                },
+                onClick = onUploadClick,
+                enabled = !isUploading,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("TransactionAttachmentUploadButton"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AttachmentPreviewRow(
+    attachment: TransactionAttachmentUiModel,
+    isUploading: Boolean,
+    onChangeClick: () -> Unit,
+    onRemoveClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(88.dp)
+                .clip(MtShapes.large)
+                .background(MtColors.SurfaceCardAlt),
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(attachment.url)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = stringResource(id = R.string.add_transaction_attachment_preview_cd),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("TransactionAttachmentThumbnail"),
+            )
+            if (isUploading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MtColors.Background.copy(alpha = 0.55f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(
+                        color = MtColors.Primary,
+                        strokeWidth = 2.5.dp,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+            }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
+        ) {
+            Text(
+                text = stringResource(id = R.string.add_transaction_attachment_attached_title),
+                color = MtColors.TextPrimary,
+                style = MoneyTrackerTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = if (isUploading) {
+                    stringResource(id = R.string.add_transaction_attachment_uploading)
+                } else {
+                    stringResource(id = R.string.add_transaction_attachment_attached_subtitle)
+                },
+                color = MtColors.TextSecondary,
+                style = MoneyTrackerTypography.caption,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
+            ) {
+                MtOutlinedButton(
+                    text = stringResource(id = R.string.add_transaction_attachment_change),
+                    onClick = onChangeClick,
+                    enabled = !isUploading,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("TransactionAttachmentChangeButton"),
+                )
+                Surface(
+                    onClick = onRemoveClick,
+                    enabled = !isUploading,
+                    shape = MtShapes.pill,
+                    color = MtColors.Danger.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, MtColors.Danger.copy(alpha = 0.32f)),
+                    modifier = Modifier
+                        .height(44.dp)
+                        .testTag("TransactionAttachmentRemoveButton"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = MtSpacing.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MtSpacing.xs),
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = MtSpacing.sm, vertical = MtSpacing.xs),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
-                        ) {
-                            Icon(Icons.Rounded.Image, contentDescription = null, tint = MtColors.AccentBlue, modifier = Modifier.size(16.dp))
-                            Text(
-                                text = attachment.label,
-                                color = MtColors.TextSecondary,
-                                style = MoneyTrackerTypography.caption,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(id = R.string.common_delete), tint = MtColors.Danger, modifier = Modifier.size(16.dp))
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.Delete,
+                            contentDescription = null,
+                            tint = MtColors.Danger,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(id = R.string.add_transaction_attachment_remove),
+                            color = MtColors.Danger,
+                            style = MoneyTrackerTypography.smallCaption.copy(fontWeight = FontWeight.SemiBold),
+                        )
                     }
                 }
-                MtOutlinedButton(
-                    text = if (uiState.attachments.isEmpty()) stringResource(id = R.string.add_transaction_scan_bill) else stringResource(id = R.string.add_transaction_retake_photo),
-                    onClick = { onEvent(AddTransactionUiEvent.OnRetakePhotoClick) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                MtOutlinedButton(
-                    text = stringResource(id = R.string.add_transaction_upload_new),
-                    onClick = { onEvent(AddTransactionUiEvent.OnUploadNewAttachmentClick) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
     }

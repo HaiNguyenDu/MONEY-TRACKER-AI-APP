@@ -33,6 +33,7 @@ data class AddTransactionUiState(
     val note: String = "",
     val items: List<TransactionItemUiModel> = emptyList(),
     val attachments: List<TransactionAttachmentUiModel> = emptyList(),
+    val isUploadingAttachment: Boolean = false,
     val selectedLocation: TransactionLocationUiModel? = null,
     val originalLocation: TransactionLocationUiModel? = null,
     val isLocationTouched: Boolean = false,

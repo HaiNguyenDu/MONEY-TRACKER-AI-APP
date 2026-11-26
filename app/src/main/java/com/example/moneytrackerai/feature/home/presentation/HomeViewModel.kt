@@ -325,7 +325,7 @@ class HomeViewModel @Inject constructor(
             HomeQuickActionType.Income,
             -> emitEffect(HomeUiEffect.NavigateAddTransaction)
             HomeQuickActionType.ScanBill -> emitEffect(HomeUiEffect.NavigateScanBill)
-            HomeQuickActionType.More -> emitEffect(HomeUiEffect.NavigateReports)
+            HomeQuickActionType.Report -> emitEffect(HomeUiEffect.NavigateReports)
         }
     }
 

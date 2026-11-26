@@ -71,6 +71,11 @@ import com.example.moneytrackerai.core.designsystem.MtShapes
 import com.example.moneytrackerai.core.designsystem.MtSpacing
 import com.example.moneytrackerai.core.designsystem.MtTypography
 import com.example.moneytrackerai.core.designsystem.component.MtOutlinedButton
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.moneytrackerai.core.designsystem.component.MtPrimaryButton
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionType
 import com.example.moneytrackerai.feature.wallet.domain.model.WalletType
@@ -786,53 +791,51 @@ private fun TransactionAttachmentCard(
                 modifier = Modifier.padding(MtSpacing.lg),
             )
         } else {
-            Row(
+            val context = LocalContext.current
+            Column(
                 modifier = Modifier.padding(MtSpacing.lg),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MtSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(MtSpacing.md),
             ) {
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
+                        .fillMaxWidth()
+                        .height(200.dp)
                         .clip(MtShapes.xLarge)
-                        .background(MtColors.SurfaceCardAlt),
+                        .background(MtColors.SurfaceCardAlt)
+                        .clickable(onClick = onViewClick),
                     contentAlignment = Alignment.Center,
+                ) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(imageUrl)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = stringResource(id = R.string.transaction_detail_attachment_image),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Image,
                         contentDescription = null,
-                        tint = MtColors.TextSecondary,
-                        modifier = Modifier.size(30.dp),
-                    )
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(MtSpacing.xs),
-                ) {
-                    Text(
-                        text = imageUrl.toAttachmentName(),
-                        color = MtColors.TextPrimary,
-                        style = MtTypography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        tint = MtColors.AccentBlue,
+                        modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = stringResource(id = R.string.transaction_detail_attachment_image),
                         color = MtColors.TextSecondary,
                         style = MtTypography.caption,
+                        modifier = Modifier.weight(1f),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(MtSpacing.sm)) {
-                        SmallPillAction(
-                            text = stringResource(id = R.string.transaction_detail_view_image),
-                            icon = Icons.Rounded.OpenInNew,
-                            onClick = onViewClick,
-                        )
-                        SmallPillAction(
-                            text = stringResource(id = R.string.transaction_detail_open),
-                            icon = Icons.Rounded.Download,
-                            onClick = onViewClick,
-                        )
-                    }
+                    SmallPillAction(
+                        text = stringResource(id = R.string.transaction_detail_view_image),
+                        icon = Icons.Rounded.OpenInNew,
+                        onClick = onViewClick,
+                    )
                 }
             }
         }

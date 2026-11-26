@@ -705,11 +705,18 @@ private fun SuccessActionButton(
 private fun VoiceSheetHandle() {
     Box(
         modifier = Modifier
-            .padding(top = MtSpacing.sm, bottom = MtSpacing.xs)
-            .size(width = 42.dp, height = 5.dp)
-            .clip(MtShapes.pill)
-            .background(MtColors.TextMuted.copy(alpha = 0.34f)),
-    )
+            .fillMaxWidth()
+            .background(VoiceSheetTopColor)
+            .padding(top = MtSpacing.sm, bottom = MtSpacing.xs),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 42.dp, height = 5.dp)
+                .clip(MtShapes.pill)
+                .background(MtColors.TextMuted.copy(alpha = 0.34f)),
+        )
+    }
 }
 
 enum class VoiceVisualState {
@@ -736,9 +743,10 @@ object VoiceInputTestTags {
 }
 
 private val VoiceSheetColor = MtColors.SurfaceCardAlt
+private val VoiceSheetTopColor = MtColors.SurfaceCard.copy(alpha = 0.54f)
 private val VoiceSheetBrush = Brush.verticalGradient(
     colors = listOf(
-        MtColors.SurfaceCard.copy(alpha = 0.54f),
+        VoiceSheetTopColor,
         MtColors.SurfaceCardAlt.copy(alpha = 0.98f),
         MtColors.Background.copy(alpha = 0.96f),
     ),

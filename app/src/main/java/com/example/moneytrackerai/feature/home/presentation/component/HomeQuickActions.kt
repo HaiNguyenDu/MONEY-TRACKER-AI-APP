@@ -60,7 +60,7 @@ private fun QuickActionItem(
             HomeQuickActionType.Expense -> MtColors.SecondaryAccent
             HomeQuickActionType.Income -> MtColors.Success
             HomeQuickActionType.ScanBill -> MtColors.Primary
-            HomeQuickActionType.More -> MtColors.AccentBlue
+            HomeQuickActionType.Report -> MtColors.AccentBlue
         },
         label = "quickActionTint",
     )
@@ -102,6 +102,6 @@ private fun labelFor(type: HomeQuickActionType): String {
         HomeQuickActionType.Expense -> stringResource(id = R.string.home_quick_expense)
         HomeQuickActionType.Income -> stringResource(id = R.string.home_quick_income)
         HomeQuickActionType.ScanBill -> stringResource(id = R.string.home_quick_scan_bill)
-        HomeQuickActionType.More -> stringResource(id = R.string.home_quick_more)
+        HomeQuickActionType.Report -> stringResource(id = R.string.home_quick_report)
     }
 }

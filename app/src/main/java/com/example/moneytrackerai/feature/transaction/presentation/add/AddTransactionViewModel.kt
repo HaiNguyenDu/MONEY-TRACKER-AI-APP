@@ -24,6 +24,7 @@ import com.example.moneytrackerai.feature.transaction.presentation.add.component
 import com.example.moneytrackerai.feature.transaction.domain.usecase.CreateTransactionUseCase
 import com.example.moneytrackerai.feature.transaction.domain.usecase.GetTransactionDetailUseCase
 import com.example.moneytrackerai.feature.transaction.domain.usecase.UpdateTransactionUseCase
+import com.example.moneytrackerai.feature.upload.domain.usecase.UploadBillImageUseCase
 import com.example.moneytrackerai.feature.wallet.domain.model.Wallet
 import com.example.moneytrackerai.feature.wallet.domain.model.WalletType
 import com.example.moneytrackerai.feature.wallet.domain.usecase.GetWalletsUseCase
@@ -51,6 +52,7 @@ class AddTransactionViewModel @Inject constructor(
     private val getCategoriesUseCase: GetCategoriesUseCase,
     private val getAiTransactionDraftUseCase: GetAiTransactionDraftUseCase,
     private val updateAiTransactionDraftUseCase: UpdateAiTransactionDraftUseCase,
+    private val uploadBillImageUseCase: UploadBillImageUseCase,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -164,10 +166,12 @@ class AddTransactionViewModel @Inject constructor(
             AddTransactionUiEvent.OnRetakePhotoClick,
             AddTransactionUiEvent.OnUploadNewAttachmentClick,
             -> sendEffect(AddTransactionUiEffect.OpenAttachmentOptions)
+            is AddTransactionUiEvent.OnImageSelected -> uploadBillImage(event.uri.toString())
             is AddTransactionUiEvent.OnRemoveImageClick -> {
                 _uiState.update { state ->
                     state.copy(
                         attachments = state.attachments.filterNot { it.url == event.url },
+                        uploadIds = emptyList(),
                         hasUnsavedChanges = true,
                     )
                 }
@@ -216,6 +220,47 @@ class AddTransactionViewModel @Inject constructor(
                 sendEffect(AddTransactionUiEffect.NavigateBack)
             }
             AddTransactionUiEvent.OnDismissError -> _uiState.update { it.copy(generalError = null) }
+        }
+    }
+
+    private fun uploadBillImage(uriString: String) {
+        if (uiState.value.isUploadingAttachment) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUploadingAttachment = true) }
+            when (val result = uploadBillImageUseCase(uriString)) {
+                is AppResult.Success -> {
+                    val uploaded = result.data
+                    val url = uploaded.url?.takeIf { it.isNotBlank() }
+                    if (url == null) {
+                        _uiState.update { it.copy(isUploadingAttachment = false) }
+                        sendEffect(
+                            AddTransactionUiEffect.ShowError(
+                                com.example.moneytrackerai.core.common.result.AppError.Validation(
+                                    message = "Upload response is missing a download URL.",
+                                )
+                            )
+                        )
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                isUploadingAttachment = false,
+                                attachments = listOf(
+                                    TransactionAttachmentUiModel(
+                                        url = url,
+                                        label = "Bill image",
+                                    )
+                                ),
+                                uploadIds = listOf(uploaded.id).filter { id -> id.isNotBlank() },
+                                hasUnsavedChanges = true,
+                            )
+                        }
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isUploadingAttachment = false) }
+                    sendEffect(AddTransactionUiEffect.ShowError(result.error))
+                }
+            }
         }
     }
 

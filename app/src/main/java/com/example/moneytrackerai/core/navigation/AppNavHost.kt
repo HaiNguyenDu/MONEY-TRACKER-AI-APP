@@ -557,7 +557,6 @@ fun AppNavHost(
                     )
             },
         ) {
-            var showImageSourcePicker by rememberSaveable { mutableStateOf(false) }
             val transactionSavedMessage = stringResource(id = R.string.notification_transaction_created)
             AddTransactionRoute(
                 onBackClick = {
@@ -568,9 +567,6 @@ fun AppNavHost(
                 },
                 onOpenCurrencyPicker = {
                     // Currency picker can be upgraded when multi-currency selection is implemented.
-                },
-                onOpenAttachmentOptions = {
-                    showImageSourcePicker = true
                 },
                 onOpenLocationPicker = {
                     // Location picker will be wired when location/place feature is implemented.
@@ -590,24 +586,6 @@ fun AppNavHost(
                             type = AppNotificationType.Error,
                             title = errorTitle,
                             message = error.toDisplayMessage(context),
-                        )
-                    )
-                },
-            )
-            ImageSourcePickerHost(
-                visible = showImageSourcePicker,
-                onDismiss = { showImageSourcePicker = false },
-                onImageSelected = { uri ->
-                    navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
-                        launchSingleTop = true
-                    }
-                },
-                onError = { pickerError ->
-                    onShowNotification(
-                        AppNotification(
-                            type = AppNotificationType.Error,
-                            title = errorTitle,
-                            message = context.getString(pickerError.messageResId),
                         )
                     )
                 },
@@ -675,7 +653,6 @@ fun AppNavHost(
                     )
             },
         ) {
-            var showImageSourcePicker by rememberSaveable { mutableStateOf(false) }
             val transactionUpdatedMessage = stringResource(id = R.string.notification_transaction_updated)
             AddTransactionRoute(
                 onBackClick = {
@@ -695,9 +672,6 @@ fun AppNavHost(
                 onOpenCurrencyPicker = {
                     // Currency picker can be upgraded when multi-currency selection is implemented.
                 },
-                onOpenAttachmentOptions = {
-                    showImageSourcePicker = true
-                },
                 onOpenLocationPicker = {
                     // Location picker will be wired when location/place feature is implemented.
                 },
@@ -716,24 +690,6 @@ fun AppNavHost(
                             type = AppNotificationType.Error,
                             title = errorTitle,
                             message = error.toDisplayMessage(context),
-                        )
-                    )
-                },
-            )
-            ImageSourcePickerHost(
-                visible = showImageSourcePicker,
-                onDismiss = { showImageSourcePicker = false },
-                onImageSelected = { uri ->
-                    navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
-                        launchSingleTop = true
-                    }
-                },
-                onError = { pickerError ->
-                    onShowNotification(
-                        AppNotification(
-                            type = AppNotificationType.Error,
-                            title = errorTitle,
-                            message = context.getString(pickerError.messageResId),
                         )
                     )
                 },
@@ -1048,7 +1004,6 @@ fun AppNavHost(
             val draftId = backStackEntry.arguments
                 ?.getString(AppRoute.AiTransactionDraftEdit.DraftIdArg)
                 .orEmpty()
-            var showImageSourcePicker by rememberSaveable { mutableStateOf(false) }
             val transactionUpdatedMessage = stringResource(id = R.string.notification_transaction_updated)
             AddTransactionRoute(
                 onBackClick = {
@@ -1069,9 +1024,6 @@ fun AppNavHost(
                 onOpenCurrencyPicker = {
                     // Currency picker can be upgraded when multi-currency selection is implemented.
                 },
-                onOpenAttachmentOptions = {
-                    showImageSourcePicker = true
-                },
                 onOpenLocationPicker = {
                     // Location search is handled inside Add/Edit Transaction.
                 },
@@ -1090,24 +1042,6 @@ fun AppNavHost(
                             type = AppNotificationType.Error,
                             title = errorTitle,
                             message = error.toDisplayMessage(context),
-                        )
-                    )
-                },
-            )
-            ImageSourcePickerHost(
-                visible = showImageSourcePicker,
-                onDismiss = { showImageSourcePicker = false },
-                onImageSelected = { uri ->
-                    navController.navigate(AppRoute.AiChat.createRoute(pendingImageUri = uri.toString())) {
-                        launchSingleTop = true
-                    }
-                },
-                onError = { pickerError ->
-                    onShowNotification(
-                        AppNotification(
-                            type = AppNotificationType.Error,
-                            title = errorTitle,
-                            message = context.getString(pickerError.messageResId),
                         )
                     )
                 },

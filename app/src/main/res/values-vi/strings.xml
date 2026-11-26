@@ -136,7 +136,7 @@
     <string name="home_quick_expense">Chi tiêu</string>
     <string name="home_quick_income">Thu nhập</string>
     <string name="home_quick_scan_bill">Quét hóa đơn</string>
-    <string name="home_quick_more">Thêm</string>
+    <string name="home_quick_report">Báo cáo</string>
     <string name="home_my_wallets">Ví của tôi</string>
     <string name="home_see_all">Xem tất cả</string>
     <string name="home_ai_insight_title">Gợi ý tài chính AI</string>
@@ -323,6 +323,15 @@
     <string name="add_transaction_scan_bill">Quét hóa đơn</string>
     <string name="add_transaction_retake_photo">Chụp lại</string>
     <string name="add_transaction_upload_new">Tải ảnh mới</string>
+    <string name="add_transaction_attachment_empty_title">Ảnh hóa đơn</string>
+    <string name="add_transaction_attachment_empty_subtitle">Đính kèm ảnh hóa đơn cho giao dịch này.</string>
+    <string name="add_transaction_attachment_upload_button">Tải ảnh hóa đơn</string>
+    <string name="add_transaction_attachment_uploading">Đang tải lên…</string>
+    <string name="add_transaction_attachment_attached_title">Đã đính kèm ảnh</string>
+    <string name="add_transaction_attachment_attached_subtitle">Nhấn đổi ảnh để thay thế hoặc xóa để gỡ bỏ.</string>
+    <string name="add_transaction_attachment_change">Đổi ảnh</string>
+    <string name="add_transaction_attachment_remove">Xóa</string>
+    <string name="add_transaction_attachment_preview_cd">Xem trước ảnh hóa đơn đã đính kèm</string>
     <string name="add_transaction_location">Địa điểm</string>
     <string name="add_transaction_add_location">Thêm địa điểm</string>
     <string name="add_transaction_location_hint">Gắn địa điểm cho giao dịch này</string>

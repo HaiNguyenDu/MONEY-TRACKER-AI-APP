@@ -1,5 +1,6 @@
 package com.example.moneytrackerai.feature.transaction.presentation.add
 
+import android.net.Uri
 import com.example.moneytrackerai.feature.transaction.domain.model.TransactionType
 import com.example.moneytrackerai.feature.transaction.presentation.add.component.TransactionItemFormResult
 import com.example.moneytrackerai.shared.component.datetime.DateTimePickerResult
@@ -33,6 +34,7 @@ sealed interface AddTransactionUiEvent {
     data object OnAddAttachmentClick : AddTransactionUiEvent
     data object OnRetakePhotoClick : AddTransactionUiEvent
     data object OnUploadNewAttachmentClick : AddTransactionUiEvent
+    data class OnImageSelected(val uri: Uri) : AddTransactionUiEvent
     data class OnRemoveImageClick(val url: String) : AddTransactionUiEvent
     data object OnLocationClick : AddTransactionUiEvent
     data class OnLocationSelected(val location: TransactionLocationUiModel) : AddTransactionUiEvent

@@ -182,7 +182,7 @@
     <string name="home_quick_expense">Expense</string>
     <string name="home_quick_income">Income</string>
     <string name="home_quick_scan_bill">Scan Bill</string>
-    <string name="home_quick_more">More</string>
+    <string name="home_quick_report">Report</string>
     <string name="home_my_wallets">My Wallets</string>
     <string name="home_see_all">See all</string>
     <string name="home_ai_insight_title">AI Financial Insight</string>
@@ -379,6 +379,15 @@
     <string name="add_transaction_scan_bill">Scan Bill</string>
     <string name="add_transaction_retake_photo">Retake Photo</string>
     <string name="add_transaction_upload_new">Upload New</string>
+    <string name="add_transaction_attachment_empty_title">Bill image</string>
+    <string name="add_transaction_attachment_empty_subtitle">Attach a photo of the receipt for this transaction.</string>
+    <string name="add_transaction_attachment_upload_button">Upload bill image</string>
+    <string name="add_transaction_attachment_uploading">Uploading…</string>
+    <string name="add_transaction_attachment_attached_title">Bill image attached</string>
+    <string name="add_transaction_attachment_attached_subtitle">Tap change to replace, or remove to detach.</string>
+    <string name="add_transaction_attachment_change">Change</string>
+    <string name="add_transaction_attachment_remove">Remove</string>
+    <string name="add_transaction_attachment_preview_cd">Attached bill image preview</string>
     <string name="add_transaction_location">Location</string>
     <string name="add_transaction_add_location">Add location</string>
     <string name="add_transaction_location_hint">Attach a place to this transaction</string>

@@ -60,7 +60,7 @@ enum class HomeQuickActionType {
     Expense,
     Income,
     ScanBill,
-    More,
+    Report,
 }
 
 data class HomeTransactionUiModel(
@@ -100,7 +100,7 @@ private val defaultQuickActions = listOf(
     HomeQuickActionUiModel(HomeQuickActionType.Expense, R.drawable.ic_home_send),
     HomeQuickActionUiModel(HomeQuickActionType.Income, R.drawable.ic_home_receive),
     HomeQuickActionUiModel(HomeQuickActionType.ScanBill, R.drawable.ic_home_scan_bill),
-    HomeQuickActionUiModel(HomeQuickActionType.More, R.drawable.ic_home_more),
+    HomeQuickActionUiModel(HomeQuickActionType.Report, R.drawable.ic_home_report),
 )
 
 private fun currentHomeMonth(): TimePeriodDate = TimePeriodDate.today()
